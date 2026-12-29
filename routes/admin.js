@@ -81,6 +81,42 @@ router.get("/users", async (req, res) => {
     }
 });
 
+router.get("/users/:id/friends", async (req, res) => {
+    try {
+        const userId = req.params.id;
+
+        const result = await pool.query(`
+            SELECT u.id, u.username, u.full_name, 'friendships' AS source
+            FROM friendships f
+            JOIN users u ON u.id = CASE
+                WHEN f.user_a::text = $1 THEN f.user_b
+                ELSE f.user_a
+            END
+            WHERE f.user_a::text = $1 OR f.user_b::text = $1
+
+            UNION
+
+            SELECT u.id, u.username, u.full_name, 'friend_requests' AS source
+            FROM friend_requests fr
+            JOIN users u ON u.id = CASE
+                WHEN fr.requester_id::text = $1 THEN fr.recipient_id
+                ELSE fr.requester_id
+            END
+            WHERE fr.status = 'accepted'
+              AND (fr.requester_id::text = $1 OR fr.recipient_id::text = $1)
+
+            ORDER BY full_name NULLS LAST, username
+        `, [userId]);
+
+        res.json({ success: true, friends: result.rows });
+    } catch (error) {
+        console.error("Yönetici arkadaş listesi hatası:", error);
+        res.status(500).json({
+            success: false,
+            message: "Arkadaş listesi alınamadı: " + error.message
+        });
+    }
+});
 router.get("/pending-registrations", async (req, res) => {
     try {
         const result = await pool.query(`
@@ -614,7 +650,4 @@ router.get("/audit/conversations/:id/messages", async (req, res) => {
     }
 });
 module.exports = router;
-
-
-
 

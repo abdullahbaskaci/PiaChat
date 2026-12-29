@@ -66,6 +66,29 @@ button:disabled{opacity:.65;cursor:wait}
 .toggle-password{display:flex!important;align-items:center;justify-content:center;width:40px;min-width:40px;padding:8px!important;color:#68717d;background:transparent;border:0;cursor:pointer}
 .toggle-password svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 </style>
+<style>
+.password-field{
+    display:grid;
+    grid-template-columns:minmax(0,1fr) 210px;
+    gap:14px;
+    align-items:start;
+}
+.password-strength{
+    margin-top:25px;
+    padding:10px 12px;
+    background:#f7f8fa;
+    border:1px solid #e8ebef;
+    border-radius:10px;
+    font-size:11px;
+}
+.strength-title{font-weight:700;color:#344054;margin-bottom:7px}
+.strength-item{color:#d04444;margin:5px 0;transition:color .15s}
+.strength-item.valid{color:#218653}
+@media(max-width:520px){
+    .password-field{grid-template-columns:1fr;gap:0}
+    .password-strength{margin-top:-7px;margin-bottom:15px}
+}
+</style>
 </head>
 <body>
 <div class="login">
@@ -114,11 +137,21 @@ button:disabled{opacity:.65;cursor:wait}
         </div>
         <div class="field">
             <label for="registerPhone">Telefon</label>
-            <input type="tel" id="registerPhone" maxlength="20" placeholder="05XX XXX XX XX" autocomplete="tel" required>
+            <input type="tel" id="registerPhone" maxlength="16" inputmode="numeric" placeholder="0 5XX XXX XX XX" autocomplete="tel" required>
         </div>
-        <div class="field">
-            <label for="registerPassword">Şifre</label>
-            <input type="password" id="registerPassword" minlength="8" placeholder="En az 8 karakter" autocomplete="new-password" required>
+        <div class="field password-field">
+            <div class="password-input-area">
+                <label for="registerPassword">Şifre</label>
+                <input type="password" id="registerPassword" minlength="8" placeholder="Şifrenizi oluşturun" autocomplete="new-password" required>
+            </div>
+            <div class="password-strength" id="passwordStrength">
+                <div class="strength-title">Şifre kriterleri</div>
+                <div class="strength-item" data-rule="length">✕ En az 8 karakter</div>
+                <div class="strength-item" data-rule="upper">✕ En az 1 büyük harf</div>
+                <div class="strength-item" data-rule="lower">✕ En az 1 küçük harf</div>
+                <div class="strength-item" data-rule="number">✕ En az 1 rakam</div>
+                <div class="strength-item" data-rule="special">✕ En az 1 noktalama işareti</div>
+            </div>
         </div>
         <div class="field">
             <label for="registerPasswordConfirm">Şifre Tekrar</label>
@@ -155,11 +188,49 @@ function showAuthForm(mode) {
     message.textContent = "";
 }
 
+const registerPhone = document.getElementById("registerPhone");
+registerPhone.addEventListener("input", () => {
+    let digits = registerPhone.value.replace(/\D/g, "");
+    if (digits.startsWith("0")) digits = digits.slice(1);
+    digits = digits.slice(0, 10);
+    const parts = [digits.slice(0,3), digits.slice(3,6), digits.slice(6,8), digits.slice(8,10)].filter(Boolean);
+    registerPhone.value = digits ? "0 " + parts.join(" ") : "";
+});
 loginTab.addEventListener("click", () => showAuthForm("login"));
 registerTab.addEventListener("click", () => showAuthForm("register"));
 
+const passwordInput = document.getElementById("registerPassword");
+
+function checkPasswordRules(value) {
+    return {
+        length: value.length >= 8,
+        upper: /[A-Z]/.test(value),
+        lower: /[a-z]/.test(value),
+        number: /[0-9]/.test(value),
+        special: /[^A-Za-z0-9]/.test(value)
+    };
+}
+
+function updatePasswordStrength() {
+    const rules = checkPasswordRules(passwordInput.value);
+    document.querySelectorAll("#passwordStrength .strength-item").forEach(item => {
+        const valid = rules[item.dataset.rule];
+        item.classList.toggle("valid", valid);
+        item.textContent = (valid ? "✓ " : "✕ ") + item.textContent.replace(/^[✓✕]\\s*/, "");
+    });
+    return Object.values(rules).every(Boolean);
+}
+
+passwordInput.addEventListener("input", updatePasswordStrength);
 registerForm.addEventListener("submit", async (event) => {
     event.preventDefault();
+
+    if (!updatePasswordStrength()) {
+        message.style.color = "#c0392b";
+        message.textContent = "Lütfen tüm şifre kriterlerini karşılayın.";
+        passwordInput.focus();
+        return;
+    }
 
     const registerButton = document.getElementById("registerButton");
     const regPassword = document.getElementById("registerPassword").value;
@@ -183,7 +254,7 @@ registerForm.addEventListener("submit", async (event) => {
             body: JSON.stringify({
                 fullName: document.getElementById("registerFullName").value.trim(),
                 username: document.getElementById("registerUsername").value.trim(),
-                phone: document.getElementById("registerPhone").value.trim(),
+                phone: document.getElementById("registerPhone").value.replace(/\D/g, ""),
                 password: regPassword,
                 passwordConfirm: regConfirm,
                 termsAccepted: document.getElementById("registerTerms").checked
@@ -231,6 +302,13 @@ togglePassword.addEventListener("click", () => {
 
 form.addEventListener("submit", async (event) => {
     event.preventDefault();
+
+    if (!updatePasswordStrength()) {
+        message.style.color = "#c0392b";
+        message.textContent = "Lütfen tüm şifre kriterlerini karşılayın.";
+        passwordInput.focus();
+        return;
+    }
 
     button.disabled = true;
     button.textContent = "Kontrol ediliyor...";
@@ -280,6 +358,8 @@ form.addEventListener("submit", async (event) => {
 </script>
 </body>
 </html>
+
+
 
 
 

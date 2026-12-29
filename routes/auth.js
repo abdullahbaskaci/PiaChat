@@ -1,0 +1,466 @@
+﻿const express = require("express");
+const bcrypt = require("bcrypt");
+const jwt = require("jsonwebtoken");
+const crypto = require("crypto");
+const multer = require("multer");
+const path = require("path");
+const fs = require("fs");
+const rateLimit = require("express-rate-limit");
+const pool = require("../config/database");
+const auth = require("../middleware/auth");
+const { supabase, bucketName } = require("../services/storage");
+
+const router = express.Router();
+const avatarUploadDir = path.join(__dirname, "..", "uploads");
+
+if (!fs.existsSync(avatarUploadDir)) {
+    fs.mkdirSync(avatarUploadDir, { recursive: true });
+}
+
+const avatarUpload = multer({
+    storage: multer.memoryStorage(),
+    limits: { fileSize: 5 * 1024 * 1024, files: 1 },
+    fileFilter: (req, file, cb) => {
+        const ext = path.extname(file.originalname).toLowerCase();
+        const valid = {
+            ".jpg": "image/jpeg",
+            ".jpeg": "image/jpeg",
+            ".png": "image/png",
+            ".webp": "image/webp"
+        };
+
+        if (valid[ext] !== file.mimetype) {
+            return cb(new Error("Yalnizca JPG, PNG ve WEBP fotograf yukleyebilirsiniz."));
+        }
+
+        cb(null, true);
+    }
+});
+const loginLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 10,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: {
+        success: false,
+        message: "Çok fazla giriş denemesi. Lütfen bekleyin."
+    }
+});
+
+const cookieOptions = {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "strict",
+    path: "/"
+};
+
+router.post("/login", loginLimiter, async (req, res) => {
+    try {
+        const username = String(req.body.username || "").trim();
+        const password = String(req.body.password || "");
+
+        if (!username || !password) {
+            return res.status(400).json({
+                success: false,
+                message: "Kullanıcı adı ve şifre zorunludur."
+            });
+        }
+
+        const result = await pool.query(`
+            SELECT id, username, password_hash,
+                   full_name, role, is_active
+            FROM users
+            WHERE username = $1
+            LIMIT 1
+        `, [username]);
+
+        if (!result.rowCount) {
+            return res.status(401).json({
+                success: false,
+                message: "Kullanıcı adı veya şifre hatalı."
+            });
+        }
+
+        const user = result.rows[0];
+
+        if (!user.is_active) {
+            return res.status(403).json({
+                success: false,
+                message: "Bu kullanıcı hesabı devre dışı."
+            });
+        }
+
+        const validPassword = await bcrypt.compare(
+            password,
+            user.password_hash
+        );
+
+        if (!validPassword) {
+            return res.status(401).json({
+                success: false,
+                message: "Kullanıcı adı veya şifre hatalı."
+            });
+        }
+
+        const rememberMe = req.body.rememberMe === true;
+        const sessionDuration = rememberMe
+            ? "30d"
+            : (process.env.JWT_EXPIRES_IN || "8h");
+
+        const token = jwt.sign(
+            { sub: user.id },
+            process.env.JWT_SECRET,
+            { expiresIn: sessionDuration }
+        );
+
+        const decoded = jwt.decode(token);
+
+        const tokenHash = crypto
+            .createHash("sha256")
+            .update(token)
+            .digest("hex");
+
+        await pool.query(`
+            INSERT INTO user_sessions
+                (user_id, token_hash, expires_at)
+            VALUES ($1, $2, $3)
+        `, [
+            user.id,
+            tokenHash,
+            new Date(decoded.exp * 1000)
+        ]);
+
+        await pool.query(`
+            UPDATE users
+            SET last_seen_at = NOW(),
+                updated_at = NOW()
+            WHERE id = $1
+        `, [user.id]);
+
+        res.cookie("piachat_session", token, {
+            ...cookieOptions,
+            maxAge: decoded.exp * 1000 - Date.now()
+        });
+
+        res.json({
+            success: true,
+            message: "Giriş başarılı.",
+            user: {
+                id: user.id,
+                username: user.username,
+                full_name: user.full_name,
+                role: user.role
+            }
+        });
+
+    } catch (error) {
+        console.error("Giriş hatası:", error);
+
+        res.status(500).json({
+            success: false,
+            message: "Giriş sırasında sunucu hatası oluştu."
+        });
+    }
+});
+
+router.get("/me", auth, (req, res) => {
+    res.json({
+        success: true,
+        user: req.user
+    });
+});
+
+router.post("/logout", async (req, res) => {
+    try {
+        const token = req.cookies?.piachat_session;
+
+        if (token) {
+            const tokenHash = crypto
+                .createHash("sha256")
+                .update(token)
+                .digest("hex");
+
+            await pool.query(`
+                UPDATE user_sessions
+                SET revoked_at = NOW()
+                WHERE token_hash = $1
+                  AND revoked_at IS NULL
+            `, [tokenHash]);
+        }
+
+        res.clearCookie("piachat_session", cookieOptions);
+
+        res.json({
+            success: true,
+            message: "Oturum kapatıldı."
+        });
+
+    } catch (error) {
+        console.error("Çıkış hatası:", error);
+
+        res.status(500).json({
+            success: false,
+            message: "Çıkış işlemi tamamlanamadı."
+        });
+    }
+});
+
+router.patch("/profile", auth, async (req, res) => {
+    try {
+        const fullName = String(req.body.full_name || "").trim();
+
+        if (!fullName) {
+            return res.status(400).json({
+                success: false,
+                message: "Ad soyad bos birakilamaz."
+            });
+        }
+
+        if (fullName.length > 150) {
+            return res.status(400).json({
+                success: false,
+                message: "Ad soyad en fazla 150 karakter olabilir."
+            });
+        }
+
+        const result = await pool.query(`
+            UPDATE users
+            SET full_name = $1,
+                updated_at = NOW()
+            WHERE id = $2
+            RETURNING id, username, full_name, avatar_url, role
+        `, [fullName, req.user.id]);
+
+        if (!result.rowCount) {
+            return res.status(404).json({
+                success: false,
+                message: "Kullanici bulunamadi."
+            });
+        }
+
+        res.json({
+            success: true,
+            message: "Profil bilgileri guncellendi.",
+            user: result.rows[0]
+        });
+    } catch (error) {
+        console.error("Profil guncelleme hatasi:", error);
+
+        res.status(500).json({
+            success: false,
+            message: "Profil guncellenemedi."
+        });
+    }
+});
+router.post("/avatar", auth, (req, res, next) => {
+    avatarUpload.single("avatar")(req, res, error => {
+        if (error) {
+            return res.status(400).json({
+                success: false,
+                message: error.message
+            });
+        }
+        next();
+    });
+}, async (req, res) => {
+    if (!req.file) {
+        return res.status(400).json({
+            success: false,
+            message: "Fotograf secilmedi."
+        });
+    }
+
+    let newStoragePath = null;
+
+    try {
+        const ext = path.extname(req.file.originalname).toLowerCase();
+        const filename = crypto.randomUUID() + ext;
+        newStoragePath = "avatars/" + filename;
+
+        const avatarUrl = "/api/auth/avatar/" + filename;
+
+        const { error: uploadError } = await supabase.storage
+            .from(bucketName)
+            .upload(newStoragePath, req.file.buffer, {
+                contentType: req.file.mimetype,
+                upsert: false
+            });
+
+        if (uploadError) {
+            throw uploadError;
+        }
+
+        const result = await pool.query(`
+            UPDATE users
+            SET avatar_url = $1,
+                updated_at = NOW()
+            WHERE id = $2
+            RETURNING id, username, full_name, avatar_url, role
+        `, [avatarUrl, req.user.id]);
+
+        if (!result.rowCount) {
+            throw new Error("Kullanici bulunamadi.");
+        }
+
+        const oldUrl = req.user.avatar_url;
+        const oldMatch = typeof oldUrl === "string"
+            ? oldUrl.match(/^\/api\/auth\/avatar\/([a-f0-9-]{36}\.(jpg|jpeg|png|webp))$/i)
+            : null;
+
+        if (oldMatch) {
+            const oldFilename = oldMatch[1];
+
+            const { error: removeError } = await supabase.storage
+                .from(bucketName)
+                .remove(["avatars/" + oldFilename]);
+
+            if (removeError) {
+                console.error("Eski profil fotografi Storage'dan silinemedi:", removeError.message);
+            }
+
+            const oldPath = path.join(avatarUploadDir, oldFilename);
+            if (fs.existsSync(oldPath)) {
+                fs.unlink(oldPath, () => {});
+            }
+        }
+
+        res.json({
+            success: true,
+            message: "Profil fotografi guncellendi.",
+            user: result.rows[0]
+        });
+
+    } catch (error) {
+        if (newStoragePath) {
+            const { error: removeError } = await supabase.storage
+                .from(bucketName)
+                .remove([newStoragePath]);
+
+            if (removeError) {
+                console.error("Yeni profil fotografi temizlenemedi:", removeError.message);
+            }
+        }
+
+        console.error("Profil fotografi hatasi:", error);
+        res.status(500).json({
+            success: false,
+            message: "Profil fotografi kaydedilemedi."
+        });
+    }
+});
+
+router.get("/avatar/:filename", auth, async (req, res) => {
+    try {
+        const filename = req.params.filename;
+
+        if (!/^[a-f0-9-]{36}\.(jpg|jpeg|png|webp)$/i.test(filename)) {
+            return res.status(400).send("Gecersiz fotograf adi.");
+        }
+
+        const avatarUrl = "/api/auth/avatar/" + filename;
+        const result = await pool.query(
+            "SELECT 1 FROM users WHERE avatar_url = $1 LIMIT 1",
+            [avatarUrl]
+        );
+
+        if (!result.rowCount) {
+            return res.status(404).send("Fotograf bulunamadi.");
+        }
+
+        let fileBuffer = null;
+
+        const { data, error } = await supabase.storage
+            .from(bucketName)
+            .download("avatars/" + filename);
+
+        if (!error && data) {
+            fileBuffer = Buffer.from(await data.arrayBuffer());
+        } else {
+            // Eski yerel fotoğraflar için geriye dönük destek.
+            const filePath = path.join(avatarUploadDir, filename);
+
+            if (fs.existsSync(filePath)) {
+                fileBuffer = fs.readFileSync(filePath);
+            }
+        }
+
+        if (!fileBuffer) {
+            return res.status(404).send("Fotograf dosyasi bulunamadi.");
+        }
+
+        const mime = {
+            ".jpg": "image/jpeg",
+            ".jpeg": "image/jpeg",
+            ".png": "image/png",
+            ".webp": "image/webp"
+        }[path.extname(filename).toLowerCase()];
+
+        res.setHeader("Content-Type", mime);
+        res.setHeader("Content-Length", fileBuffer.length);
+        res.setHeader("X-Content-Type-Options", "nosniff");
+        res.setHeader("Cache-Control", "private, max-age=3600");
+        res.send(fileBuffer);
+
+    } catch (error) {
+        console.error("Profil fotografi goruntuleme hatasi:", error);
+        res.status(500).send("Fotograf acilamadi.");
+    }
+});
+
+router.delete("/avatar", auth, async (req, res) => {
+    try {
+        const oldUrl = req.user.avatar_url;
+
+        const result = await pool.query(`
+            UPDATE users
+            SET avatar_url = NULL,
+                updated_at = NOW()
+            WHERE id = $1
+            RETURNING id, username, full_name, avatar_url, role
+        `, [req.user.id]);
+
+        if (!result.rowCount) {
+            return res.status(404).json({
+                success: false,
+                message: "Kullanici bulunamadi."
+            });
+        }
+
+        const match = typeof oldUrl === "string"
+            ? oldUrl.match(/^\/api\/auth\/avatar\/([a-f0-9-]{36}\.(jpg|jpeg|png|webp))$/i)
+            : null;
+
+        if (match) {
+            const filename = match[1];
+
+            const { error: removeError } = await supabase.storage
+                .from(bucketName)
+                .remove(["avatars/" + filename]);
+
+            if (removeError) {
+                console.error("Profil fotografi Storage'dan silinemedi:", removeError.message);
+            }
+
+            const filePath = path.join(avatarUploadDir, filename);
+            if (fs.existsSync(filePath)) {
+                fs.unlink(filePath, error => {
+                    if (error) console.error("Eski profil fotografi silinemedi:", error);
+                });
+            }
+        }
+
+        res.json({
+            success: true,
+            message: "Profil fotografi kaldirildi.",
+            user: result.rows[0]
+        });
+
+    } catch (error) {
+        console.error("Profil fotografi kaldirma hatasi:", error);
+        res.status(500).json({
+            success: false,
+            message: "Profil fotografi kaldirilamadi."
+        });
+    }
+});
+module.exports = router;

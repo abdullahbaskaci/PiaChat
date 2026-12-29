@@ -1,0 +1,317 @@
+
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#1F2A44">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="PiaChat">
+    <link rel="manifest" href="/manifest.json">
+    <link rel="apple-touch-icon" href="/icons/icon-192.png">
+    <title>PiaChat - Mesajlaşma</title>
+    <link rel="stylesheet" href="/css/chat.css">
+</head>
+<body>
+
+<div class="app">
+
+    <aside class="sidebar">
+
+        <header class="sidebar-header">
+            <div class="brand">pia<span>chat</span></div>
+
+            <div class="header-actions hidden">
+                <button id="newChatBtn" title="Yeni sohbet">＋</button>
+                <button id="logoutBtn" title="Çıkış">↪</button>
+            </div>
+        </header>
+
+        <div class="profile-bar">
+    <button type="button" class="avatar my-avatar" id="myAvatar"
+            aria-label="Profil menüsünü aç" aria-expanded="false">P</button>
+
+    <div class="profile-info">
+        <strong id="myName">Kullanıcı</strong>
+        <small>Çevrimiçi</small>
+    </div>
+
+    <div class="profile-menu hidden" id="profileMenu">
+        <button type="button" class="profile-menu-item" id="myProfileBtn">
+            <span class="profile-menu-icon">●</span>
+            <span>Profilim</span>
+        </button>
+        <button type="button" class="profile-menu-item" id="newFriendBtn">
+            <span class="profile-menu-icon">+</span>
+            <span>Yeni arkadaş ekle</span>
+        </button>        <a href="/admin.html" id="adminPanelLink" class="profile-menu-item hidden">
+            <span class="profile-menu-icon">⚙</span>
+            <span>Yönetim Paneli</span>
+        </a>
+        <button type="button" class="profile-menu-item" id="profileLogoutBtn">
+            <span class="profile-menu-icon">↪</span>
+            <span>Çıkış Yap</span>
+        </button>
+    </div>
+</div>
+
+        <div class="search-section">
+    <div class="search-box" id="searchBox">
+        <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="11" cy="11" r="7"></circle>
+            <path d="m16 16 4 4"></path>
+        </svg>
+
+        <input
+            id="searchInput"
+            type="search"
+            placeholder="Ara veya yeni sohbet başlat"
+            autocomplete="off"
+            aria-label="Kişi ve sohbet ara"
+        >
+
+        <button type="button" id="clearSearchBtn"
+                class="clear-search-btn" aria-label="Aramayı temizle"
+                hidden>×</button>
+    </div>
+    <div class="search-hint" id="searchHint">
+        <span class="search-hint-dot"></span>
+        Kişiler ve sohbetler
+    </div>
+</div>
+
+<div class="tabs">
+    <button class="tab active" data-tab="chats">Sohbetler</button>
+    <button class="tab" data-tab="archived">Arşiv</button>
+</div>
+
+<div id="conversationList" class="conversation-list"></div>
+<div id="userList" class="conversation-list hidden"></div>
+<div id="archivedList" class="conversation-list hidden"></div>
+
+<section id="friendsPanel" class="friends-panel hidden">
+    <div class="friends-heading">Arkada&#351;l&#305;k</div>
+
+    <div class="friends-navigation">
+        <button type="button" class="friend-nav active" data-friend-view="search">Arkada&#351; Ara</button>
+        <button type="button" class="friend-nav" data-friend-view="friends">Ki&#351;ilerim</button>
+        <button type="button" class="friend-nav" data-friend-view="incoming">Gelen &#304;stekler</button>
+        <button type="button" class="friend-nav" data-friend-view="outgoing">G&#246;nderilenler</button>
+        <button type="button" class="friend-nav" data-friend-view="blocks">Engellenenler</button>
+    </div>
+
+    <div id="friendSearchArea" class="friend-search-area">
+        <input id="friendSearchInput" type="search"
+               placeholder="Kullan&#305;c&#305; ad&#305; ile ara"
+               autocomplete="off">
+    </div>
+
+    <div id="friendsListContent" class="friends-list-content">
+        <div class="empty-list">Kullan&#305;c&#305; ad&#305; yazarak arkada&#351; arayabilirsiniz.</div>
+    </div>
+</section>
+
+    </aside>
+
+    <main class="chat-area">
+
+        <div id="welcomeScreen" class="welcome-screen">
+            <div class="welcome-logo">pia</div>
+            <h2>PiaChat'e Hoş Geldiniz</h2>
+            <p>Mesajlaşmaya başlamak için sol taraftan bir sohbet seçin.</p>
+        </div>
+
+        <section id="chatWindow" class="chat-window hidden">
+
+            <header class="chat-header">
+                <button id="mobileBackBtn" class="mobile-back">‹</button>
+
+                <div class="avatar" id="chatAvatar">P</div>
+
+                <div class="chat-contact">
+                    <strong id="chatName">Kullanıcı</strong>
+                    <small id="chatStatus">PiaChat</small>
+                </div>
+                <div class="chat-call-actions">
+                    <button type="button" id="audioCallBtn" title="Sesli arama">☎</button>
+                    <button type="button" id="videoCallBtn" title="Görüntülü arama">▣</button>
+                </div>
+            </header>
+
+            <div id="messageList" class="message-list"></div>
+
+<div id="incomingCallModal" class="call-modal hidden">
+    <div class="call-modal-content">
+        <h3>Gelen arama</h3>
+        <div id="incomingCallerName" class="call-person-name">Kullanici</div>
+        <p id="incomingCallType">Sesli arama</p>
+        <div class="call-modal-actions">
+            <button type="button" id="rejectCallBtn" class="call-reject-btn">Reddet</button>
+            <button type="button" id="acceptCallBtn" class="call-accept-btn">Kabul et</button>
+        </div>
+    </div>
+</div>
+
+<div id="activeCallModal" class="call-modal hidden">
+    <div class="active-call-content">
+        <div class="active-call-header">
+            <strong id="activeCallTitle">PiaChat Arama</strong>
+            <span id="activeCallStatus">Baglaniyor...</span>
+        </div>
+        <div id="remoteVideos" class="remote-videos"></div>
+        <video id="localCallVideo" class="local-call-video hidden" autoplay muted playsinline></video>
+        <div class="active-call-controls">
+            <button type="button" id="muteCallBtn">Mikrofonu kapat</button>
+            <button type="button" id="cameraCallBtn">Kamerayi kapat</button>
+            <button type="button" id="switchCameraBtn">Kamera degistir</button>
+            <button type="button" id="endCallBtn" class="call-reject-btn">Aramayi bitir</button>
+        </div>
+    </div>
+</div>
+
+
+            <!-- DOSYA ÖNİZLEME -->
+            <div id="attachmentPreview" class="attachment-preview hidden">
+
+                <div class="attachment-preview-header">
+                    <strong>Dosya gönder</strong>
+
+                    <button
+                        type="button"
+                        id="removeAttachmentBtn"
+                        title="Dosyayı kaldır"
+                    >×</button>
+                </div>
+
+                <div class="attachment-preview-content">
+
+                    <img
+                        id="attachmentPreviewImage"
+                        class="attachment-preview-image hidden"
+                        alt="Fotoğraf önizlemesi"
+                    >
+
+                    <div
+                        id="attachmentPreviewFile"
+                        class="attachment-preview-file hidden"
+                    >
+                        <div class="attachment-file-icon" id="attachmentFileIcon">
+                            📄
+                        </div>
+
+                        <div class="attachment-file-info">
+                            <strong id="attachmentFileName"></strong>
+                            <small id="attachmentFileSize"></small>
+                        </div>
+                    </div>
+
+                </div>
+
+                <div class="attachment-caption">
+                    <input
+                        type="text"
+                        id="attachmentCaption"
+                        maxlength="1000"
+                        placeholder="Açıklama ekle..."
+                    >
+                </div>
+
+                <div class="attachment-preview-actions">
+
+                    <button
+                        type="button"
+                        id="cancelAttachmentBtn"
+                    >
+                        Vazgeç
+                    </button>
+
+                    <button
+                        type="button"
+                        id="sendAttachmentBtn"
+                    >
+                        Gönder
+                    </button>
+
+                </div>
+
+            </div>
+
+            <!-- MESAJ YAZMA -->
+            <div class="message-compose">
+
+                <input
+                    type="file"
+                    id="fileInput"
+                    hidden
+                    accept=".jpg,.jpeg,.png,.gif,.webp,.pdf,.doc,.docx,.xls,.xlsx"
+                >
+
+                <button
+                    id="attachBtn"
+                    type="button"
+                    title="Fotoğraf veya dosya ekle"
+                >📎</button>
+
+                <textarea
+                    id="messageInput"
+                    rows="1"
+                    placeholder="Mesajınızı yazın..."
+                ></textarea>
+
+                <button
+                    id="sendBtn"
+                    type="button"
+                    title="Gönder"
+                >➤</button>
+
+            </div>
+
+        </section>
+
+    </main>
+
+</div>
+
+
+<div id="myProfileModal" class="call-modal hidden">
+    <div class="call-modal-content profile-edit-content">
+        <button type="button" id="closeProfileModal" class="profile-close-btn" aria-label="Kapat">×</button>
+        <h3>Profilim</h3>
+
+        <div class="profile-edit-avatar-area">
+            <div id="profilePreviewAvatar" class="avatar profile-preview-avatar">P</div>
+            <label for="profilePhotoInput" class="profile-photo-label">Fotoğraf seç</label>
+            <input type="file" id="profilePhotoInput" accept="image/jpeg,image/png,image/webp" hidden>
+            <button type="button" id="removeProfilePhotoBtn" class="profile-photo-remove-btn">Fotoğrafı kaldır</button>
+        </div>
+
+        <label class="profile-field-label" for="profileFullName">Ad soyad</label>
+        <input type="text" id="profileFullName" maxlength="150" autocomplete="name">
+
+        <label class="profile-field-label" for="profileUsername">Kullanıcı adı</label>
+        <input type="text" id="profileUsername" readonly>
+
+        <div class="profile-edit-actions">
+            <button type="button" id="saveProfileBtn">Değişiklikleri kaydet</button>
+            <button type="button" id="cancelProfileBtn">Kapat</button>
+        </div>
+        <p id="profileEditMessage" class="profile-edit-message" aria-live="polite"></p>
+    </div>
+</div>
+<div id="toast" class="toast"></div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script src="/js/chat.js"></script>
+
+<script>
+if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+        navigator.serviceWorker.register("/sw.js")
+            .then(() => console.log("PiaChat PWA hazir"))
+            .catch(error => console.error("PWA hatasi:", error));
+    });
+}
+</script>
+</body>
+</html>

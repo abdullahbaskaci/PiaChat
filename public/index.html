@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#1f2a44">
+<title>PiaChat - Giriş</title>
+<style>
+*{box-sizing:border-box}
+body{
+    margin:0;min-height:100vh;display:flex;align-items:center;
+    justify-content:center;padding:20px;
+    background:linear-gradient(135deg,#eef1f6,#f8f9fb);
+    font-family:Inter,"Segoe UI",Arial,sans-serif;color:#26334d
+}
+.login{
+    width:100%;max-width:420px;background:#fff;padding:38px;
+    border:1px solid #e9edf2;border-radius:20px;
+    box-shadow:0 18px 55px rgba(31,42,68,.10)
+}
+.logo{text-align:center;font-size:43px;font-weight:800;color:#c9a24d;letter-spacing:-3px}
+h1{text-align:center;margin:8px 0 7px;font-size:25px;color:#1f2a44}
+.subtitle{text-align:center;color:#8992a2;font-size:14px;margin-bottom:30px}
+.field{margin-bottom:18px}
+.field label{display:block;font-size:13px;font-weight:600;margin-bottom:8px;color:#48546a}
+.field input{
+    width:100%;height:49px;padding:0 14px;border:1px solid #dfe4eb;
+    border-radius:10px;font-size:15px;outline:none;background:#fff
+}
+.field input:focus{border-color:#c9a24d;box-shadow:0 0 0 3px rgba(201,162,77,.13)}
+.password-wrap{position:relative}
+.password-wrap input{padding-right:76px}
+.toggle-password{
+    position:absolute;right:10px;top:50%;transform:translateY(-50%);
+    width:auto;padding:7px 8px;background:transparent;color:#69758a;
+    font-size:12px;font-weight:600
+}
+.toggle-password:hover{background:#f3f5f8;color:#1f2a44}
+.options{display:flex;align-items:center;justify-content:space-between;margin:2px 0 22px}
+.remember{display:flex;align-items:center;gap:8px;font-size:13px;color:#596579;cursor:pointer}
+.remember input{width:16px;height:16px;accent-color:#1f2a44;margin:0}
+button[type=submit]{
+    width:100%;height:50px;border:0;border-radius:10px;
+    background:#1f2a44;color:white;font-size:15px;font-weight:700;cursor:pointer;
+    transition:background .2s
+}
+button[type=submit]:hover{background:#34476c}
+button:disabled{opacity:.65;cursor:wait}
+#message{min-height:20px;margin-top:15px;text-align:center;font-size:13px}
+.footer{text-align:center;margin-top:25px;color:#a0a7b3;font-size:12px}
+@media(max-width:480px){.login{padding:30px 24px;border-radius:17px}}
+</style>
+</head>
+<body>
+<div class="login">
+    <div class="logo">pia</div>
+    <h1>PiaChat</h1>
+    <div class="subtitle">Güvenli mesajlaşma platformu</div>
+
+    <form id="loginForm">
+        <div class="field">
+            <label for="username">Kullanıcı adı</label>
+            <input type="text" id="username" placeholder="Kullanıcı adınızı girin"
+                   autocomplete="username" required>
+        </div>
+
+        <div class="field">
+            <label for="password">Şifre</label>
+            <div class="password-wrap">
+                <input type="password" id="password" placeholder="Şifrenizi girin"
+                       autocomplete="current-password" required>
+                <button type="button" class="toggle-password" id="togglePassword">Göster</button>
+            </div>
+        </div>
+
+        <div class="options">
+            <label class="remember">
+                <input type="checkbox" id="rememberMe">
+                <span>Beni hatırla</span>
+            </label>
+        </div>
+
+        <button type="submit" id="loginButton">Giriş Yap</button>
+    </form>
+
+    <div id="message" role="status" aria-live="polite"></div>
+    <div class="footer">© PiaChat</div>
+</div>
+
+<script>
+const form = document.getElementById("loginForm");
+const button = document.getElementById("loginButton");
+const message = document.getElementById("message");
+const password = document.getElementById("password");
+const togglePassword = document.getElementById("togglePassword");
+
+togglePassword.addEventListener("click", () => {
+    const visible = password.type === "password";
+    password.type = visible ? "text" : "password";
+    togglePassword.textContent = visible ? "Gizle" : "Göster";
+});
+
+form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+
+    button.disabled = true;
+    button.textContent = "Kontrol ediliyor...";
+    message.textContent = "";
+    message.style.color = "#c0392b";
+
+    try {
+        const response = await fetch("/api/auth/login", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            credentials: "same-origin",
+            body: JSON.stringify({
+                username: document.getElementById("username").value.trim(),
+                password: password.value,
+                rememberMe: document.getElementById("rememberMe").checked
+            })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.message || "Giriş başarısız.");
+        }
+
+        message.style.color = "#238653";
+        message.textContent = "Giriş başarılı. Yönlendiriliyorsunuz...";
+
+        window.location.href = "/chat.html";
+
+    } catch (error) {
+        message.textContent = error.message || "Bağlantı hatası oluştu.";
+    } finally {
+        button.disabled = false;
+        button.textContent = "Giriş Yap";
+    }
+});
+</script>
+</body>
+</html>

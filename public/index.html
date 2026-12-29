@@ -367,13 +367,6 @@ confirmPasswordInput.addEventListener("input", updatePasswordMatch);
 registerForm.addEventListener("submit", async (event) => {
     event.preventDefault();
 
-    if (!updatePasswordStrength()) {
-        message.style.color = "#c0392b";
-        message.textContent = "Lütfen tüm şifre kriterlerini karşılayın.";
-        passwordInput.focus();
-        return;
-    }
-
     const registerButton = document.getElementById("registerButton");
     const regPassword = document.getElementById("registerPassword").value;
     const regConfirm = document.getElementById("registerPasswordConfirm").value;
@@ -445,13 +438,6 @@ togglePassword.addEventListener("click", () => {
 form.addEventListener("submit", async (event) => {
     event.preventDefault();
 
-    if (!updatePasswordStrength()) {
-        message.style.color = "#c0392b";
-        message.textContent = "Lütfen tüm şifre kriterlerini karşılayın.";
-        passwordInput.focus();
-        return;
-    }
-
     button.disabled = true;
     button.textContent = "Kontrol ediliyor...";
     message.textContent = "";
@@ -500,4 +486,5 @@ form.addEventListener("submit", async (event) => {
 </script>
 </body>
 </html>
+
 

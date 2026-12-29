@@ -70,23 +70,129 @@ button:disabled{opacity:.65;cursor:wait}
 .password-field{
     display:grid;
     grid-template-columns:minmax(0,1fr) 210px;
-    gap:14px;
+    grid-template-rows:auto auto;
+    column-gap:14px;
     align-items:start;
 }
-.password-strength{
-    margin-top:25px;
-    padding:10px 12px;
-    background:#f7f8fa;
-    border:1px solid #e8ebef;
-    border-radius:10px;
-    font-size:11px;
-}
-.strength-title{font-weight:700;color:#344054;margin-bottom:7px}
-.strength-item{color:#d04444;margin:5px 0;transition:color .15s}
-.strength-item.valid{color:#218653}
+.password-input-area{grid-column:1;grid-row:1;min-width:0}
+.password-confirm-area{grid-column:1;grid-row:2;min-width:0;margin-top:0}
+.password-strength{grid-column:2;grid-row:1 / span 2;min-width:0;margin-top:25px}
+.password-confirm-area label{display:block;font-size:13px;font-weight:600;margin-bottom:8px;color:#48546a}
+.password-confirm-area input{width:100%;height:49px;padding:0 14px;border:1px solid #dfe4eb;border-radius:10px;font-size:15px;background:#fff}
 @media(max-width:520px){
-    .password-field{grid-template-columns:1fr;gap:0}
-    .password-strength{margin-top:-7px;margin-bottom:15px}
+ .password-field{grid-template-columns:minmax(0,1fr) 175px}
+}
+@media(max-width:390px){
+ .password-field{grid-template-columns:1fr}
+ .password-input-area,.password-confirm-area,.password-strength{grid-column:1;grid-row:auto}
+ .password-strength{margin-top:0}
+}
+</style>
+<style>
+.login:has(#registerForm:not([hidden])){
+    max-width:760px;
+}
+.password-field{
+    grid-template-columns:minmax(0,1fr) 230px;
+    gap:20px;
+}
+@media(max-width:520px){
+    .login:has(#registerForm:not([hidden])){
+        max-width:100%;
+    }
+    .password-field{
+        grid-template-columns:1fr;
+        gap:0;
+    }
+}
+</style>
+<style>
+#passwordStrength .strength-item{
+    color:#dc3545 !important;
+    font-weight:500;
+}
+#passwordStrength .strength-item.valid{
+    color:#198754 !important;
+    font-weight:700;
+}
+</style>
+<style>
+.login{
+    max-width:390px;
+    padding:26px 30px;
+    border-radius:16px;
+}
+.logo{font-size:36px}
+h1{font-size:22px;margin:5px 0}
+.subtitle{font-size:13px;margin-bottom:18px}
+.auth-tabs{margin:15px 0;padding:3px}
+.auth-tab{padding:9px;font-size:13px}
+.field{margin-bottom:12px}
+.field label,.password-confirm-area label{
+    font-size:12px;
+    margin-bottom:5px;
+}
+.field input,.password-confirm-area input{
+    height:42px;
+    font-size:14px;
+    border-radius:8px;
+}
+.password-field{
+    grid-template-columns:minmax(0,1fr) 175px;
+    column-gap:10px;
+}
+.password-strength{
+    padding:8px 9px;
+    margin-top:22px;
+    font-size:10px;
+}
+.strength-title{margin-bottom:5px}
+.strength-item{margin:4px 0;font-size:10px}
+.password-confirm-area{margin-top:0}
+.register-consent{font-size:11px;margin:10px 0}
+button[type=submit]{height:44px;font-size:14px}
+#message{margin-top:10px}
+.footer{margin-top:15px}
+@media(max-width:520px){
+    .login{padding:22px 20px}
+}
+</style>
+<style>
+.login{
+    max-width:340px !important;
+    padding:20px 18px !important;
+}
+.password-field{
+    grid-template-columns:minmax(0,1fr) 145px !important;
+    column-gap:8px !important;
+}
+.password-strength{
+    padding:7px !important;
+    font-size:9px !important;
+}
+.strength-item{font-size:9px !important}
+.field input,.password-confirm-area input{
+    height:39px !important;
+    font-size:13px !important;
+}
+.auth-tabs{margin:12px 0 !important}
+.field{margin-bottom:10px !important}
+</style>
+<style>
+.login{
+    max-width:416px !important;
+}
+</style>
+<style>
+.login{
+    width:100% !important;
+    max-width:416px !important;
+    min-height:700px !important;
+}
+@media(max-width:520px){
+    .login{
+        min-height:680px !important;
+    }
 }
 </style>
 </head>
@@ -152,10 +258,11 @@ button:disabled{opacity:.65;cursor:wait}
                 <div class="strength-item" data-rule="number">✕ En az 1 rakam</div>
                 <div class="strength-item" data-rule="special">✕ En az 1 noktalama işareti</div>
             </div>
-        </div>
-        <div class="field">
-            <label for="registerPasswordConfirm">Şifre Tekrar</label>
-            <input type="password" id="registerPasswordConfirm" minlength="8" placeholder="Şifrenizi tekrar girin" autocomplete="new-password" required>
+            <div class="password-confirm-area">
+                <label for="registerPasswordConfirm">Şifre Tekrar</label>
+                <input type="password" id="registerPasswordConfirm" minlength="8" placeholder="Şifrenizi tekrar girin" autocomplete="new-password" required>
+<div id="passwordMatchMessage" style="font-size:12px;margin-top:6px;font-weight:600"></div>
+            </div>
         </div>
         <label class="register-consent">
             <input type="checkbox" id="registerTerms" required>
@@ -213,15 +320,50 @@ function checkPasswordRules(value) {
 
 function updatePasswordStrength() {
     const rules = checkPasswordRules(passwordInput.value);
+
     document.querySelectorAll("#passwordStrength .strength-item").forEach(item => {
         const valid = rules[item.dataset.rule];
         item.classList.toggle("valid", valid);
-        item.textContent = (valid ? "✓ " : "✕ ") + item.textContent.replace(/^[✓✕]\\s*/, "");
+
+        const labels = {
+            length: "En az 8 karakter",
+            upper: "En az 1 büyük harf",
+            lower: "En az 1 küçük harf",
+            number: "En az 1 rakam",
+            special: "En az 1 noktalama işareti"
+        };
+
+        item.textContent = (valid ? "✓ " : "✕ ") + labels[item.dataset.rule];
     });
+
     return Object.values(rules).every(Boolean);
 }
 
 passwordInput.addEventListener("input", updatePasswordStrength);
+// Şifre eşleşmesini anlık kontrol et
+const confirmPasswordInput = document.getElementById("registerPasswordConfirm");
+const passwordMatchMessage = document.getElementById("passwordMatchMessage");
+
+function updatePasswordMatch() {
+    const password = passwordInput.value;
+    const confirm = confirmPasswordInput.value;
+
+    if (!confirm) {
+        passwordMatchMessage.textContent = "";
+        return;
+    }
+
+    if (password === confirm) {
+        passwordMatchMessage.textContent = "✓ Şifreler eşleşiyor";
+        passwordMatchMessage.style.color = "#198754";
+    } else {
+        passwordMatchMessage.textContent = "✕ Şifreler eşleşmiyor";
+        passwordMatchMessage.style.color = "#dc3545";
+    }
+}
+
+passwordInput.addEventListener("input", updatePasswordMatch);
+confirmPasswordInput.addEventListener("input", updatePasswordMatch);
 registerForm.addEventListener("submit", async (event) => {
     event.preventDefault();
 
@@ -358,8 +500,4 @@ form.addEventListener("submit", async (event) => {
 </script>
 </body>
 </html>
-
-
-
-
 

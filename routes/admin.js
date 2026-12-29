@@ -1,4 +1,4 @@
-﻿const express = require("express");
+const express = require("express");
 const bcrypt = require("bcrypt");
 const pool = require("../config/database");
 const auth = require("../middleware/auth");
@@ -15,6 +15,43 @@ router.use((req, res, next) => {
         });
     }
     next();
+});
+
+
+router.get("/online-users", async (req, res) => {
+    try {
+        const io = req.app.get("io");
+        const onlineUsers = io && io.onlineUsers;
+
+        if (!onlineUsers) {
+            return res.json({ success: true, users: [] });
+        }
+
+        const userIds = [...onlineUsers.keys()].map(String);
+
+        if (!userIds.length) {
+            return res.json({ success: true, users: [] });
+        }
+
+        const result = await pool.query(`
+            SELECT id, username, full_name, role
+            FROM users
+            WHERE id::text = ANY($1::text[])
+              AND is_active = TRUE
+            ORDER BY full_name NULLS LAST, username
+        `, [userIds]);
+
+        res.json({
+            success: true,
+            users: result.rows
+        });
+    } catch (error) {
+        console.error("Çevrimiçi kullanıcılar alınamadı:", error);
+        res.status(500).json({
+            success: false,
+            message: "Çevrimiçi kullanıcılar alınamadı."
+        });
+    }
 });
 
 function validPassword(password) {

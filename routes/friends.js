@@ -1,4 +1,4 @@
-﻿const express = require("express");
+const express = require("express");
 const pool = require("../config/database");
 const auth = require("../middleware/auth");
 
@@ -23,7 +23,7 @@ router.get("/search", async (req, res) => {
             FROM users u
             WHERE u.is_active = TRUE
               AND u.id <> $1
-              AND u.username ILIKE $2
+              AND (u.username ILIKE $2 OR COALESCE(u.full_name, '') ILIKE $2)
               AND NOT EXISTS (
                   SELECT 1 FROM friendships f
                   WHERE (f.user_a = LEAST($1::uuid, u.id)

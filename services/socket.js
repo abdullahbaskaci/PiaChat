@@ -784,5 +784,7 @@ module.exports = function initializeSocket(server) {
         });
     });
 
+    io.onlineUsers = onlineUsers;
+
     return io;
 };

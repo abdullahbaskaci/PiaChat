@@ -1,4 +1,4 @@
-const express = require("express");
+﻿const express = require("express");
 const pool = require("../config/database");
 const auth = require("../middleware/auth");
 const { sendPushNotification } = require("../services/push");
@@ -313,15 +313,36 @@ router.get("/", async (req, res) => {
     try {
         const result = await pool.query(`
             SELECT u.id, u.username, u.full_name, u.avatar_url, u.last_seen_at
-            FROM friendships f
-            JOIN users u ON u.id = CASE WHEN f.user_a = $1 THEN f.user_b ELSE f.user_a END
-            WHERE f.user_a = $1 OR f.user_b = $1
+            FROM (
+                SELECT CASE
+                    WHEN f.user_a = $1 THEN f.user_b
+                    ELSE f.user_a
+                END AS friend_id
+                FROM friendships f
+                WHERE f.user_a = $1 OR f.user_b = $1
+
+                UNION
+
+                SELECT CASE
+                    WHEN fr.requester_id = $1 THEN fr.recipient_id
+                    ELSE fr.requester_id
+                END AS friend_id
+                FROM friend_requests fr
+                WHERE fr.status = 'accepted'
+                  AND (fr.requester_id = $1 OR fr.recipient_id = $1)
+            ) friends
+            JOIN users u ON u.id = friends.friend_id
+            WHERE NOT EXISTS (
+                SELECT 1 FROM user_blocks b
+                WHERE (b.blocker_id = $1 AND b.blocked_id = u.id)
+                   OR (b.blocker_id = u.id AND b.blocked_id = $1)
+            )
             ORDER BY u.full_name
         `, [req.user.id]);
 
         res.json({ success: true, friends: result.rows });
     } catch (error) {
-        console.error(error);
+        console.error("Friends list error:", error);
         res.status(500).json({ success: false, message: "Kisiler listesi alinamadi." });
     }
 });
@@ -433,3 +454,4 @@ router.delete("/blocks/:userId", async (req, res) => {
 });
 
 module.exports = router;
+

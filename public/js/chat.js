@@ -246,6 +246,332 @@ function getConversationAvatar(conversation) {
     );
 }
 
+
+// Sohbet kişi bilgileri ve paylaşılan medya paneli
+let conversationMediaItems = [];
+let conversationMediaConversationId = null;
+let activeConversationMediaTab = "media";
+
+function renderConversationInfoPanel() {
+    const content = document.getElementById("conversationInfoContent");
+    if (!content || !currentConversation) return;
+
+    const participants = Array.isArray(currentConversation.participants)
+        ? currentConversation.participants
+        : [];
+
+    let profileHtml = "";
+
+    if (currentConversation.type === "group") {
+        const title = currentConversation.title || "Grup sohbeti";
+
+        profileHtml = `
+            <div class="conversation-info-profile">
+                <div class="conversation-info-avatar">${safeText(initials(title))}</div>
+                <h3>${safeText(title)}</h3>
+                <span>Grup sohbeti</span>
+            </div>
+            <div class="conversation-info-section">
+                <strong>Katılımcılar (${participants.length})</strong>
+                <div class="conversation-info-members">
+                    ${participants.map(user => {
+                        const name = user.full_name || user.username || "Kullanıcı";
+                        const avatar = user.avatar_url
+                            ? `<img src="${safeText(user.avatar_url)}" alt="">`
+                            : safeText(initials(name));
+
+                        return `
+                            <div class="conversation-info-member">
+                                <div class="conversation-info-member-avatar">${avatar}</div>
+                                <div>
+                                    <strong>${safeText(name)}</strong>
+                                    <small>@${safeText(user.username || "")}</small>
+                                </div>
+                            </div>
+                        `;
+                    }).join("")}
+                </div>
+            </div>
+        `;
+    } else {
+        const user = participants[0] || {};
+        const name = user.full_name || user.username || getConversationName(currentConversation);
+        const avatar = user.avatar_url
+            ? `<img src="${safeText(user.avatar_url)}" alt="Profil fotoğrafı">`
+            : safeText(initials(name));
+
+        const lastSeen = user.last_seen_at
+            ? new Date(user.last_seen_at).toLocaleString("tr-TR")
+            : "Bilgi yok";
+
+        const detail = (label, value) => value
+            ? `<div class="conversation-info-detail"><small>${label}</small><strong>${safeText(value)}</strong></div>`
+            : "";
+
+        profileHtml = `
+            <div class="conversation-info-profile">
+                <div class="conversation-info-avatar">${avatar}</div>
+                <h3>${safeText(name)}</h3>
+                <span>@${safeText(user.username || "")}</span>
+            </div>
+            <div class="conversation-info-section">
+                ${detail("Telefon", user.phone)}
+                ${detail("E-posta", user.email)}
+                <div class="conversation-info-detail">
+                    <small>Son görülme</small>
+                    <strong>${safeText(lastSeen)}</strong>
+                </div>
+            </div>
+        `;
+    }
+
+    content.innerHTML = `
+        ${profileHtml}
+        <section class="conversation-media-browser">
+            <h3 class="conversation-media-heading">Sohbette paylaşılanlar</h3>
+
+            <div class="conversation-media-tabs">
+                <button type="button" data-media-tab="media" class="active">Medya</button>
+                <button type="button" data-media-tab="files">Belgeler</button>
+                <button type="button" data-media-tab="audio">Ses</button>
+                <button type="button" data-media-tab="links">Bağlantılar</button>
+            </div>
+
+            <div id="conversationMediaResults">
+                <div class="conversation-media-loading">Paylaşılanlar yükleniyor...</div>
+            </div>
+        </section>
+    `;
+
+    content.querySelectorAll("[data-media-tab]").forEach(button => {
+        button.addEventListener("click", () => {
+            activeConversationMediaTab = button.dataset.mediaTab;
+
+            content.querySelectorAll("[data-media-tab]").forEach(tab => {
+                tab.classList.toggle("active", tab.dataset.mediaTab === activeConversationMediaTab);
+            });
+
+            renderConversationMediaTab();
+        });
+    });
+
+    if (conversationMediaConversationId === currentConversation.id) {
+        renderConversationMediaTab();
+    }
+}
+
+function getConversationSharedLinks() {
+    const links = new Map();
+
+    conversationMediaItems.forEach(item => {
+        if (item.message_type !== "text" || !item.content) return;
+
+        const matches = item.content.match(/https?:\/\/[^\s<>"']+/gi) || [];
+
+        matches.forEach(rawUrl => {
+            const cleaned = rawUrl.replace(/[),.!?;:]+$/g, "");
+
+            try {
+                const parsed = new URL(cleaned);
+                if (!["http:", "https:"].includes(parsed.protocol)) return;
+
+                if (!links.has(parsed.href)) {
+                    links.set(parsed.href, {
+                        url: parsed.href,
+                        date: item.created_at,
+                        sender: item.sender_name || ""
+                    });
+                }
+            } catch (_) {}
+        });
+    });
+
+    return Array.from(links.values());
+}
+
+function formatConversationMediaDate(value) {
+    if (!value) return "";
+    const date = new Date(value);
+    return Number.isNaN(date.getTime())
+        ? ""
+        : date.toLocaleDateString("tr-TR");
+}
+
+function formatConversationMediaSize(value) {
+    const size = Number(value || 0);
+    if (!size) return "";
+
+    if (size < 1024 * 1024) {
+        return `${(size / 1024).toFixed(0)} KB`;
+    }
+
+    return `${(size / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+function renderConversationMediaTab() {
+    const result = document.getElementById("conversationMediaResults");
+    if (!result) return;
+
+    const items = conversationMediaItems;
+    const imagesVideos = items.filter(item =>
+        ["image", "video"].includes(item.message_type)
+    );
+    const files = items.filter(item => item.message_type === "file");
+    const audios = items.filter(item => item.message_type === "audio");
+    const links = getConversationSharedLinks();
+
+    if (activeConversationMediaTab === "media") {
+        if (!imagesVideos.length) {
+            result.innerHTML = '<div class="conversation-media-empty">Bu sohbette henüz fotoğraf veya video paylaşılmamış.</div>';
+            return;
+        }
+
+        result.innerHTML = `
+            <div class="conversation-media-grid">
+                ${imagesVideos.map(item => {
+                    const url = getAttachmentUrl(item.attachment_url);
+                    const date = formatConversationMediaDate(item.created_at);
+
+                    if (item.message_type === "video") {
+                        return `
+                            <div class="conversation-media-card conversation-media-video">
+                                <video controls preload="metadata" src="${safeText(url)}"></video>
+                                <small>${safeText(date)}</small>
+                            </div>
+                        `;
+                    }
+
+                    return `
+                        <a class="conversation-media-card conversation-media-image"
+                           href="${safeText(url)}" target="_blank" rel="noopener noreferrer">
+                            <img src="${safeText(url)}" alt="${safeText(item.attachment_name || "Paylaşılan fotoğraf")}" loading="lazy">
+                            <small>${safeText(date)}</small>
+                        </a>
+                    `;
+                }).join("")}
+            </div>
+        `;
+        return;
+    }
+
+    if (activeConversationMediaTab === "files") {
+        if (!files.length) {
+            result.innerHTML = '<div class="conversation-media-empty">Bu sohbette henüz belge paylaşılmamış.</div>';
+            return;
+        }
+
+        result.innerHTML = `
+            <div class="conversation-media-list">
+                ${files.map(item => {
+                    const url = getAttachmentUrl(item.attachment_url);
+                    const name = item.attachment_name || "Dosya";
+                    const ext = name.includes(".") ? name.split(".").pop().toUpperCase() : "DOSYA";
+
+                    return `
+                        <a class="conversation-media-file" href="${safeText(url)}">
+                            <span class="conversation-media-file-icon">${safeText(ext.slice(0, 5))}</span>
+                            <span class="conversation-media-file-info">
+                                <strong>${safeText(name)}</strong>
+                                <small>${safeText(formatConversationMediaSize(item.attachment_size))} · ${safeText(formatConversationMediaDate(item.created_at))}</small>
+                            </span>
+                            <span class="conversation-media-download">↓</span>
+                        </a>
+                    `;
+                }).join("")}
+            </div>
+        `;
+        return;
+    }
+
+    if (activeConversationMediaTab === "audio") {
+        if (!audios.length) {
+            result.innerHTML = '<div class="conversation-media-empty">Bu sohbette henüz ses kaydı paylaşılmamış.</div>';
+            return;
+        }
+
+        result.innerHTML = `
+            <div class="conversation-media-list">
+                ${audios.map(item => `
+                    <div class="conversation-media-audio">
+                        <div class="conversation-media-audio-title">
+                            <strong>${safeText(item.attachment_name || "Ses kaydı")}</strong>
+                            <small>${safeText(formatConversationMediaDate(item.created_at))}</small>
+                        </div>
+                        <audio controls preload="none" src="${safeText(getAttachmentUrl(item.attachment_url))}"></audio>
+                    </div>
+                `).join("")}
+            </div>
+        `;
+        return;
+    }
+
+    if (activeConversationMediaTab === "links") {
+        if (!links.length) {
+            result.innerHTML = '<div class="conversation-media-empty">Bu sohbette henüz bağlantı paylaşılmamış.</div>';
+            return;
+        }
+
+        result.innerHTML = `
+            <div class="conversation-media-list">
+                ${links.map(item => `
+                    <a class="conversation-media-link" href="${safeText(item.url)}" target="_blank" rel="noopener noreferrer">
+                        <span class="conversation-media-link-icon">↗</span>
+                        <span>
+                            <strong>${safeText(item.url)}</strong>
+                            <small>${safeText(item.sender)} · ${safeText(formatConversationMediaDate(item.date))}</small>
+                        </span>
+                    </a>
+                `).join("")}
+            </div>
+        `;
+    }
+}
+
+async function loadConversationMedia() {
+    if (!currentConversation) return;
+
+    const conversationId = currentConversation.id;
+
+    if (conversationMediaConversationId === conversationId) {
+        renderConversationMediaTab();
+        return;
+    }
+
+    const result = document.getElementById("conversationMediaResults");
+    if (result) {
+        result.innerHTML = '<div class="conversation-media-loading">Paylaşılanlar yükleniyor...</div>';
+    }
+
+    try {
+        const data = await api(`/api/conversations/${conversationId}/media`);
+
+        if (currentConversation?.id !== conversationId) return;
+
+        conversationMediaItems = data.items || [];
+        conversationMediaConversationId = conversationId;
+
+        renderConversationMediaTab();
+    } catch (error) {
+        if (result) {
+            result.innerHTML = '<div class="conversation-media-empty">Paylaşılanlar yüklenemedi. Tekrar açarak deneyin.</div>';
+        }
+        toast(error.message);
+    }
+}
+
+document.getElementById("conversationInfoBtn")?.addEventListener("click", async () => {
+    if (!currentConversation) return;
+
+    renderConversationInfoPanel();
+    document.getElementById("conversationInfoPanel")?.classList.remove("hidden");
+
+    await loadConversationMedia();
+});
+
+document.getElementById("closeConversationInfoBtn")?.addEventListener("click", () => {
+    document.getElementById("conversationInfoPanel")?.classList.add("hidden");
+});
+
 // Profil avatarini guncelle
 function renderProfileAvatar(element, user) {
     if (!element) return;
@@ -546,9 +872,11 @@ async function loadConversations(archived = false) {
     if (archived) {
         archivedConversations = data.conversations || [];
         renderArchivedConversations();
+        refreshChatTabCounts();
     } else {
         conversations = data.conversations || [];
         renderConversations();
+        refreshChatTabCounts();
     }
 }
 
@@ -753,12 +1081,66 @@ function openFriendsPanel(view = "search") {
     userList.classList.add("hidden");
     archivedList.classList.add("hidden");
     document.getElementById("friendsPanel").classList.remove("hidden");
+    refreshFriendCounts();
 
-    document.querySelectorAll(".tab").forEach(tab => tab.classList.remove("active"));
+    document.querySelectorAll(".tab").forEach(tab => {
+        tab.classList.toggle("active", tab.dataset.tab === "friends");
+    });
 
     setFriendView(view);
 }
 
+
+// Arkadaş ve sekme adetlerini güncelle
+async function refreshFriendCounts() {
+    const endpoints = [
+        { url: "/api/friends", key: "friends", id: "friendCount" },
+        { url: "/api/friends/requests/incoming", key: "requests", id: "incomingCount" },
+        { url: "/api/friends/requests/outgoing", key: "requests", id: "outgoingCount" },
+        { url: "/api/friends/blocks", key: "users", id: "blocksCount" }
+    ];
+
+    let totalFriends = 0;
+
+    await Promise.all(endpoints.map(async item => {
+        try {
+            const data = await api(item.url);
+            const count = Array.isArray(data[item.key]) ? data[item.key].length : 0;
+
+            const element = document.getElementById(item.id);
+            if (element) element.textContent = `(${count})`;
+
+            if (item.id === "friendCount") totalFriends = count;
+        } catch (error) {
+            console.warn(item.url, "sayacı güncellenemedi:", error);
+        }
+    }));
+
+    const tabCount = document.getElementById("friendsTabCount");
+    if (tabCount) {
+        tabCount.textContent = totalFriends > 99 ? "99+" : String(totalFriends);
+        tabCount.hidden = totalFriends <= 0;
+    }
+}
+
+function refreshChatTabCounts() {
+    const unread = conversations.reduce(
+        (sum, item) => sum + Number(item.unread_count || 0), 0
+    );
+
+    const chatsCount = document.getElementById("chatsTabCount");
+    const archivedCount = document.getElementById("archivedTabCount");
+
+    if (chatsCount) {
+        chatsCount.textContent = unread > 99 ? "99+" : String(unread);
+        chatsCount.hidden = unread <= 0;
+    }
+    const archivedTotal = archivedConversations.length;
+    if (archivedCount) {
+        archivedCount.textContent = archivedTotal > 99 ? "99+" : String(archivedTotal);
+        archivedCount.hidden = archivedTotal <= 0;
+    }
+}
 async function setFriendView(view) {
     activeFriendView = view;
 
@@ -808,12 +1190,11 @@ function renderFriendItems(items, type) {
 
     if (!items.length) {
         const messages = {
-            friends: "Henuz kisilerinizde kimse yok.",
-            incoming: "Bekleyen gelen arkadaslik istegi yok.",
-            outgoing: "Bekleyen gonderilmis istek yok.",
-            blocks: "Engellediginiz kullanici yok."
+            friends: "Henüz kişilerinizde kimse yok.",
+            incoming: "Bekleyen gelen arkadaşlık isteği yok.",
+            outgoing: "Bekleyen gönderilmiş istek yok.",
+            blocks: "Engellediğiniz kullanıcı yok."
         };
-
         content.innerHTML = `<div class="empty-list">${messages[type]}</div>`;
         return;
     }
@@ -824,25 +1205,25 @@ function renderFriendItems(items, type) {
             : item;
 
         const row = document.createElement("div");
-        row.className = "conversation-item";
+        row.className = "friend-contact-card";
 
         let actions = "";
 
         if (type === "search") {
-            actions = `<button class="friend-action-btn" data-action="request" data-user-id="${safeText(user.id)}">Istek gonder</button>`;
+            actions = `<button class="friend-action-btn" data-action="request" data-user-id="${safeText(user.id)}">İstek gönder</button>`;
         } else if (type === "incoming") {
             actions = `
                 <button class="friend-action-btn" data-action="accept" data-request-id="${safeText(item.id)}">Kabul et</button>
                 <button class="friend-action-btn secondary" data-action="reject" data-request-id="${safeText(item.id)}">Reddet</button>`;
         } else if (type === "outgoing") {
-            actions = `<button class="friend-action-btn secondary" data-action="cancel" data-request-id="${safeText(item.id)}">Geri cek</button>`;
+            actions = `<button class="friend-action-btn secondary" data-action="cancel" data-request-id="${safeText(item.id)}">Geri çek</button>`;
         } else if (type === "friends") {
             actions = `
                 <button class="friend-action-btn secondary" data-action="message" data-user-id="${safeText(user.id)}">Mesaj</button>
                 <button class="friend-action-btn danger" data-action="remove" data-user-id="${safeText(user.id)}">Sil</button>
                 <button class="friend-action-btn danger" data-action="block" data-user-id="${safeText(user.id)}">Engelle</button>`;
         } else if (type === "blocks") {
-            actions = `<button class="friend-action-btn secondary" data-action="unblock" data-user-id="${safeText(user.id)}">Engeli kaldir</button>`;
+            actions = `<button class="friend-action-btn secondary" data-action="unblock" data-user-id="${safeText(user.id)}">Engeli kaldır</button>`;
         }
 
         row.innerHTML = `
@@ -851,13 +1232,14 @@ function renderFriendItems(items, type) {
                 <strong>${safeText(user.full_name || user.username)}</strong>
                 <small>@${safeText(user.username)}</small>
             </div>
-            <div class="friend-item-actions">${actions}</div>
+            <button type="button" class="friend-actions-toggle"
+                    aria-expanded="false" aria-label="İşlemleri aç">⌄</button>
+            <div class="friend-item-actions hidden">${actions}</div>
         `;
 
         content.appendChild(row);
     });
 }
-
 async function searchFriendUsers(term) {
     const content = document.getElementById("friendsListContent");
 
@@ -886,6 +1268,17 @@ document.getElementById("friendSearchInput").addEventListener("input", event => 
 });
 
 document.getElementById("friendsListContent").addEventListener("click", async event => {
+    const toggle = event.target.closest(".friend-actions-toggle");
+    if (toggle) {
+        const card = toggle.closest(".friend-contact-card");
+        const panel = card.querySelector(".friend-item-actions");
+        const opening = panel.classList.contains("hidden");
+
+        panel.classList.toggle("hidden", !opening);
+        toggle.setAttribute("aria-expanded", String(opening));
+        toggle.textContent = opening ? "⌃" : "⌄";
+        return;
+    }
     const button = event.target.closest("[data-action]");
     if (!button) return;
 
@@ -936,7 +1329,8 @@ document.getElementById("friendsListContent").addEventListener("click", async ev
 });
 
 socket.on("friend_request_received", () => {
-    toast("Yeni bir arkadaslik isteginiz var.");
+    toast("Yeni bir arkadaşlık isteğiniz var.");
+    refreshFriendCounts();
     if (activeFriendView === "incoming" &&
         !document.getElementById("friendsPanel").classList.contains("hidden")) {
         setFriendView("incoming");
@@ -944,6 +1338,7 @@ socket.on("friend_request_received", () => {
 });
 
 socket.on("friend_request_updated", () => {
+    refreshFriendCounts();
     if (!document.getElementById("friendsPanel").classList.contains("hidden")) {
         setFriendView(activeFriendView);
     }
@@ -994,8 +1389,11 @@ async function openConversation(conversation) {
         getConversationAvatar(conversation);
 
     document.getElementById("chatStatus").textContent = "PiaChat";
+    document.getElementById("conversationInfoPanel")?.classList.add("hidden");
+    renderConversationInfoPanel();
 
     renderConversations();
+        refreshChatTabCounts();
 
     messageList.innerHTML = "";
 
@@ -1211,6 +1609,41 @@ function addMessage(message) {
             const caption = document.createElement("div");
             caption.textContent = message.content;
             content.appendChild(caption);
+        }    // Video
+    } else if (
+        message.message_type === "video" &&
+        message.attachment_url
+    ) {
+        const video = document.createElement("video");
+        video.src = getAttachmentUrl(message.attachment_url);
+        video.className = "message-video";
+        video.controls = true;
+        video.playsInline = true;
+        video.preload = "metadata";
+        content.appendChild(video);
+
+        if (message.content) {
+            const caption = document.createElement("div");
+            caption.textContent = message.content;
+            content.appendChild(caption);
+        }
+
+    // Ses
+    } else if (
+        message.message_type === "audio" &&
+        message.attachment_url
+    ) {
+        const audio = document.createElement("audio");
+        audio.src = getAttachmentUrl(message.attachment_url);
+        audio.className = "message-audio";
+        audio.controls = true;
+        audio.preload = "metadata";
+        content.appendChild(audio);
+
+        if (message.content) {
+            const caption = document.createElement("div");
+            caption.textContent = message.content;
+            content.appendChild(caption);
         }
 
     // PDF ve diğer belgeler
@@ -1321,7 +1754,8 @@ function sendMessage() {
 function validateAttachment(file) {
     const allowedExtensions = [
         ".jpg", ".jpeg", ".png", ".gif", ".webp",
-        ".pdf", ".doc", ".docx", ".xls", ".xlsx"
+        ".pdf", ".doc", ".docx", ".xls", ".xlsx",
+        ".mp4", ".webm", ".mov", ".mp3", ".wav", ".m4a", ".ogg"
     ];
 
     const extension = "." + file.name.split(".").pop().toLowerCase();
@@ -1348,6 +1782,8 @@ function validateAttachment(file) {
 function getFileIcon(filename) {
     const ext = filename.split(".").pop().toLowerCase();
 
+    if (["mp4", "webm", "mov"].includes(ext)) return "🎬";
+    if (["mp3", "wav", "m4a", "ogg"].includes(ext)) return "🎵";
     if (ext === "pdf") return "📕";
     if (["doc", "docx"].includes(ext)) return "📘";
     if (["xls", "xlsx"].includes(ext)) return "📗";
@@ -1360,59 +1796,62 @@ function showAttachmentPreview(file) {
     const preview = document.getElementById("attachmentPreview");
     const previewImage = document.getElementById("attachmentPreviewImage");
     const previewFile = document.getElementById("attachmentPreviewFile");
+    const previewVideo = document.getElementById("attachmentPreviewVideo");
+    const previewAudio = document.getElementById("attachmentPreviewAudio");
     const fileName = document.getElementById("attachmentFileName");
     const fileSize = document.getElementById("attachmentFileSize");
     const fileIcon = document.getElementById("attachmentFileIcon");
     const caption = document.getElementById("attachmentCaption");
 
     if (!preview || !previewImage || !previewFile) {
-        toast("Dosya önizleme alanı bulunamadı. chat.html dosyasını kontrol edin.");
+        toast("Dosya önizleme alanı bulunamadı.");
         return;
     }
 
     clearAttachmentPreview();
-
     selectedAttachment = file;
 
     const extension = "." + file.name.split(".").pop().toLowerCase();
     const isImage = [".jpg", ".jpeg", ".png", ".gif", ".webp"].includes(extension);
+    const isVideo = [".mp4", ".webm", ".mov"].includes(extension);
+    const isAudio = [".mp3", ".wav", ".m4a", ".ogg"].includes(extension);
+
+    if (isImage || isVideo || isAudio) {
+        attachmentObjectUrl = URL.createObjectURL(file);
+    }
 
     if (isImage) {
-        attachmentObjectUrl = URL.createObjectURL(file);
-
         previewImage.src = attachmentObjectUrl;
         previewImage.classList.remove("hidden");
-        previewFile.classList.add("hidden");
+    } else if (isVideo && previewVideo) {
+        previewVideo.src = attachmentObjectUrl;
+        previewVideo.classList.remove("hidden");
+    } else if (isAudio && previewAudio) {
+        previewAudio.src = attachmentObjectUrl;
+        previewAudio.classList.remove("hidden");
     } else {
-        previewImage.classList.add("hidden");
-        previewImage.removeAttribute("src");
-
         fileName.textContent = file.name;
         fileSize.textContent = formatFileSize(file.size);
         fileIcon.textContent = getFileIcon(file.name);
-
         previewFile.classList.remove("hidden");
     }
 
-    caption.value = "";
-
+    if (caption) caption.value = "";
     preview.classList.remove("hidden");
 
-    document.getElementById("sendAttachmentBtn").disabled = false;
+    const sendButton = document.getElementById("sendAttachmentBtn");
+    if (sendButton) sendButton.disabled = false;
 }
 
 // Önizlemeyi temizle
 function clearAttachmentPreview() {
     selectedAttachment = null;
 
-    if (attachmentObjectUrl) {
-        URL.revokeObjectURL(attachmentObjectUrl);
-        attachmentObjectUrl = null;
-    }
-
     const preview = document.getElementById("attachmentPreview");
     const previewImage = document.getElementById("attachmentPreviewImage");
     const previewFile = document.getElementById("attachmentPreviewFile");
+    const previewVideo = document.getElementById("attachmentPreviewVideo");
+    const previewAudio = document.getElementById("attachmentPreviewAudio");
     const fileInput = document.getElementById("fileInput");
 
     if (preview) preview.classList.add("hidden");
@@ -1422,8 +1861,25 @@ function clearAttachmentPreview() {
         previewImage.removeAttribute("src");
     }
 
-    if (previewFile) {
-        previewFile.classList.add("hidden");
+    if (previewVideo) {
+        previewVideo.pause();
+        previewVideo.removeAttribute("src");
+        previewVideo.load();
+        previewVideo.classList.add("hidden");
+    }
+
+    if (previewAudio) {
+        previewAudio.pause();
+        previewAudio.removeAttribute("src");
+        previewAudio.load();
+        previewAudio.classList.add("hidden");
+    }
+
+    if (previewFile) previewFile.classList.add("hidden");
+
+    if (attachmentObjectUrl) {
+        URL.revokeObjectURL(attachmentObjectUrl);
+        attachmentObjectUrl = null;
     }
 
     const caption = document.getElementById("attachmentCaption");
@@ -1437,7 +1893,6 @@ function clearAttachmentPreview() {
         sendButton.textContent = "Gönder ➤";
     }
 }
-
 // Dosyayı gönder
 async function sendAttachment() {
     if (!selectedAttachment || !currentConversation) {
@@ -1617,20 +2072,17 @@ document.querySelectorAll(".tab").forEach(button => {
         conversationList.classList.toggle("hidden", activeTab !== "chats");
         userList.classList.toggle("hidden", activeTab !== "users");
         archivedList.classList.toggle("hidden", activeTab !== "archived");
-        document.getElementById("friendsPanel").classList.add("hidden");
 
-        if (activeTab === "archived") {
+        const friendsPanel = document.getElementById("friendsPanel");
+        friendsPanel.classList.toggle("hidden", activeTab !== "friends");
+
+        if (activeTab === "friends") {
+            await setFriendView("friends");
+        } else if (activeTab === "archived") {
             await loadConversations(true);
         }
     });
 });
-
-// Mobil geri butonu
-document.getElementById("mobileBackBtn")
-    .addEventListener("click", () => {
-        app.classList.remove("chat-open");
-    });
-
 // Sohbet ve kullanıcı arama
 document.getElementById("searchInput")
     .addEventListener("input", event => {
@@ -2130,3 +2582,4 @@ async function initialize() {
 }
 
 initialize();
+

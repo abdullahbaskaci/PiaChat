@@ -1,4 +1,4 @@
-﻿const express = require("express");
+const express = require("express");
 const multer = require("multer");
 const path = require("path");
 const fs = require("fs");
@@ -26,7 +26,14 @@ const allowed = {
     ".doc": ["application/msword"],
     ".docx": ["application/vnd.openxmlformats-officedocument.wordprocessingml.document"],
     ".xls": ["application/vnd.ms-excel"],
-    ".xlsx": ["application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"]
+    ".xlsx": ["application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"],
+    ".mp4": ["video/mp4"],
+    ".webm": ["video/webm"],
+    ".mov": ["video/quicktime"],
+    ".mp3": ["audio/mpeg"],
+    ".wav": ["audio/wav", "audio/x-wav"],
+    ".m4a": ["audio/mp4", "audio/x-m4a"],
+    ".ogg": ["audio/ogg"]
 };
 
 // Dosyalar artık bellekte alınır; kalıcı olarak Supabase Storage'a yazılır.
@@ -123,7 +130,16 @@ router.post(
                 ".webp"
             ].includes(ext);
 
-            const messageType = isImage ? "image" : "file";
+            const isVideo = [".mp4", ".webm", ".mov"].includes(ext);
+            const isAudio = [".mp3", ".wav", ".m4a", ".ogg"].includes(ext);
+
+            const messageType = isImage
+                ? "image"
+                : isVideo
+                    ? "video"
+                    : isAudio
+                        ? "audio"
+                        : "file";
             const fileName = path.basename(req.file.originalname);
             const caption = String(req.body.caption || "").trim().slice(0, 1000);
 
@@ -273,7 +289,7 @@ router.get("/file/:filename", async (req, res) => {
         res.setHeader("X-Content-Type-Options", "nosniff");
         res.setHeader("Content-Type", mime);
 
-        if (file.message_type === "image") {
+        if (["image", "video", "audio"].includes(file.message_type)) {
             res.setHeader("Content-Disposition", "inline");
         } else {
             const safeName = encodeURIComponent(file.attachment_name || filename);

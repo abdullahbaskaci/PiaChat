@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#1F2A44">
+    <meta name="theme-color" content="#f0f2f5">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="PiaChat">
@@ -87,8 +87,9 @@
 </div>
 
 <div class="tabs">
-    <button class="tab active" data-tab="chats">Sohbetler</button>
-    <button class="tab" data-tab="archived">Arşiv</button>
+    <button class="tab active" data-tab="chats">Sohbetler <span class="tab-count" id="chatsTabCount" hidden></span></button>
+    <button class="tab" data-tab="friends">Arkadaşlar <span class="tab-count" id="friendsTabCount" hidden></span></button>
+    <button class="tab" data-tab="archived">Arşiv <span class="tab-count" id="archivedTabCount" hidden></span></button>
 </div>
 
 <div id="conversationList" class="conversation-list"></div>
@@ -96,14 +97,13 @@
 <div id="archivedList" class="conversation-list hidden"></div>
 
 <section id="friendsPanel" class="friends-panel hidden">
-    <div class="friends-heading">Arkada&#351;l&#305;k</div>
+    
 
     <div class="friends-navigation">
-        <button type="button" class="friend-nav active" data-friend-view="search">Arkada&#351; Ara</button>
-        <button type="button" class="friend-nav" data-friend-view="friends">Ki&#351;ilerim</button>
-        <button type="button" class="friend-nav" data-friend-view="incoming">Gelen &#304;stekler</button>
-        <button type="button" class="friend-nav" data-friend-view="outgoing">G&#246;nderilenler</button>
-        <button type="button" class="friend-nav" data-friend-view="blocks">Engellenenler</button>
+        <button type="button" class="friend-nav active" data-friend-view="friends">Kişilerim <span id="friendCount">(0)</span></button>
+        <button type="button" class="friend-nav" data-friend-view="incoming">Gelen İstekler <span id="incomingCount">(0)</span></button>
+        <button type="button" class="friend-nav" data-friend-view="outgoing">Gönderilenler <span id="outgoingCount">(0)</span></button>
+        <button type="button" class="friend-nav" data-friend-view="blocks">Engellenenler <span id="blocksCount">(0)</span></button>
     </div>
 
     <div id="friendSearchArea" class="friend-search-area">
@@ -141,10 +141,19 @@
                 <div class="chat-call-actions">
                     <button type="button" id="audioCallBtn" title="Sesli arama">☎</button>
                     <button type="button" id="videoCallBtn" title="Görüntülü arama">▣</button>
+                    <button type="button" id="conversationInfoBtn" title="Kişi bilgileri" aria-label="Kişi bilgileri">ⓘ</button>
                 </div>
             </header>
 
-            <div id="messageList" class="message-list"></div>
+            <aside id="conversationInfoPanel" class="conversation-info-panel hidden">
+    <div class="conversation-info-header">
+        <strong>Kişi Bilgileri</strong>
+        <button type="button" id="closeConversationInfoBtn" aria-label="Kapat">×</button>
+    </div>
+    <div id="conversationInfoContent" class="conversation-info-content"></div>
+</aside>
+
+<div id="messageList" class="message-list"></div>
 
 <div id="incomingCallModal" class="call-modal hidden">
     <div class="call-modal-content">
@@ -198,20 +207,32 @@
                     >
 
                     <div
-                        id="attachmentPreviewFile"
-                        class="attachment-preview-file hidden"
-                    >
-                        <div class="attachment-file-icon" id="attachmentFileIcon">
-                            📄
-                        </div>
+    id="attachmentPreviewFile"
+    class="attachment-preview-file hidden"
+>
+    <div class="attachment-file-icon" id="attachmentFileIcon">📄</div>
+    <div class="attachment-file-info">
+        <strong id="attachmentFileName"></strong>
+        <small id="attachmentFileSize"></small>
+    </div>
+</div>
 
-                        <div class="attachment-file-info">
-                            <strong id="attachmentFileName"></strong>
-                            <small id="attachmentFileSize"></small>
-                        </div>
-                    </div>
+<video
+    id="attachmentPreviewVideo"
+    class="attachment-preview-video hidden"
+    controls
+    playsinline
+    preload="metadata"
+></video>
 
-                </div>
+<audio
+    id="attachmentPreviewAudio"
+    class="attachment-preview-audio hidden"
+    controls
+    preload="metadata"
+></audio>
+
+</div>
 
                 <div class="attachment-caption">
                     <input
@@ -320,3 +341,4 @@ if ("serviceWorker" in navigator) {
 </script>
 </body>
 </html>
+

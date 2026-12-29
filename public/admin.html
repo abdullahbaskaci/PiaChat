@@ -112,6 +112,494 @@ tbody tr:hover{background:var(--brand-soft)}
 .audit-tag{display:inline-block;border-radius:20px;padding:4px 8px;font-size:10px;font-weight:700;background:var(--brand-soft);color:var(--brand)}
 .audit-deleted{border-color:#fda4af}
 </style>
+<style>
+.audit-layout{display:grid;grid-template-columns:minmax(260px,32%) minmax(0,1fr);min-height:620px;border-top:1px solid var(--border)}
+.audit-sidebar{border-right:1px solid var(--border);min-width:0;background:var(--bg)}
+.audit-sidebar-title{padding:16px 18px;font-weight:700;border-bottom:1px solid var(--border)}
+.audit-conversation-list{max-height:720px;overflow-y:auto}
+.audit-conversation-item{display:block;width:100%;text-align:left;padding:15px 16px;border:0;border-bottom:1px solid var(--border);background:transparent;color:var(--text);cursor:pointer}
+.audit-conversation-item:hover{background:var(--surface,#f1f5f9)}
+.audit-conversation-item.active{background:var(--surface,#f1f5f9);border-left:4px solid var(--primary,#2563eb)}
+.audit-conversation-name{font-weight:700;font-size:13px;margin-bottom:5px}
+.audit-conversation-people{font-size:11px;color:var(--muted);margin-bottom:7px;white-space:normal}
+.audit-conversation-last{font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.audit-conversation-date{font-size:10px;color:var(--muted);margin-top:7px}
+.audit-chat-panel{display:block!important;min-width:0;padding:20px!important;border:0!important}
+#auditMessages{max-height:570px;overflow-y:auto;padding:14px;background:var(--bg);border:1px solid var(--border);border-radius:12px}
+.audit-message{max-width:92%;padding:12px 14px;border:1px solid var(--border);border-radius:12px;background:var(--surface,#fff);overflow-wrap:anywhere}
+.audit-message-head{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:8px}
+.audit-message-body{white-space:pre-wrap;line-height:1.5}
+@media(max-width:760px){.audit-layout{grid-template-columns:1fr}.audit-sidebar{border-right:0;border-bottom:1px solid var(--border)}.audit-conversation-list{max-height:260px}.audit-chat-panel{padding:12px!important}.audit-message{max-width:100%}}
+</style>
+
+<style>
+/* AUDIT_VISUAL_DESIGN_V1 */
+#auditPanel {
+    border-radius:18px;
+    border:1px solid rgba(148,163,184,.22);
+    box-shadow:0 12px 35px rgba(15,23,42,.07);
+    background:var(--surface);
+}
+#auditPanel > .panel-head {
+    padding:23px 25px;
+    background:linear-gradient(120deg,rgba(13,148,136,.09),rgba(59,130,246,.045));
+}
+.audit-layout {
+    grid-template-columns:minmax(270px,32%) minmax(0,1fr);
+    min-height:680px;
+    background:var(--surface);
+}
+.audit-sidebar {
+    background:rgba(148,163,184,.055);
+    border-right:1px solid rgba(148,163,184,.20);
+}
+.audit-sidebar-title {
+    padding:20px;
+    font-size:13px;
+    font-weight:800;
+}
+.audit-conversation-item {
+    padding:18px;
+    border-bottom:1px solid rgba(148,163,184,.13);
+    transition:background .18s,border-color .18s;
+}
+.audit-conversation-item:hover {
+    background:rgba(13,148,136,.07);
+}
+.audit-conversation-item.active {
+    background:rgba(13,148,136,.12);
+    border-left:4px solid #0d9488;
+}
+.audit-conversation-name {
+    font-size:13px;
+    font-weight:800;
+    color:var(--text);
+}
+.audit-conversation-people {
+    font-size:11px;
+    line-height:1.6;
+}
+.audit-chat-panel {
+    padding:25px!important;
+    background:var(--surface);
+}
+#auditDetailTitle {
+    font-size:17px!important;
+    font-weight:800;
+}
+#auditParticipants {
+    margin-top:5px;
+    line-height:1.6;
+}
+#auditMessages {
+    max-height:620px;
+    padding:20px;
+    gap:14px!important;
+    border:1px solid rgba(148,163,184,.20);
+    border-radius:16px;
+    background:rgba(148,163,184,.07);
+}
+.audit-message {
+    max-width:88%;
+    padding:15px 17px;
+    border:1px solid rgba(13,148,136,.24);
+    border-radius:15px;
+    background:rgba(13,148,136,.13);
+    backdrop-filter:blur(9px);
+    -webkit-backdrop-filter:blur(9px);
+    box-shadow:0 5px 16px rgba(15,23,42,.045);
+}
+.audit-message-head {
+    align-items:center;
+    font-size:11px;
+    color:var(--muted);
+}
+.audit-message-head strong {
+    color:var(--text);
+    font-size:12px;
+}
+.audit-message-body {
+    color:var(--text);
+    font-size:13px;
+    line-height:1.7;
+}
+.audit-meta {
+    line-height:1.6;
+}
+.audit-deleted {
+    background:rgba(244,63,94,.10);
+    border-color:rgba(244,63,94,.30);
+}
+@media(max-width:760px) {
+    .audit-layout {
+        grid-template-columns:1fr;
+        min-height:0;
+    }
+    .audit-chat-panel {
+        padding:15px!important;
+    }
+    #auditMessages {
+        padding:12px;
+    }
+    .audit-message {
+        max-width:100%;
+    }
+}
+</style>
+
+<style>
+/* AUDIT_VISUAL_DESIGN_V2 */
+
+/* Panel tam alan kullanımı */
+body.audit-view {
+    overflow:hidden;
+}
+body.audit-view .main {
+    height:100vh;
+    overflow:hidden;
+}
+body.audit-view .content {
+    height:calc(100vh - 76px);
+    padding:0!important;
+    margin:0!important;
+    overflow:hidden;
+}
+body.audit-view #auditPanel {
+    display:flex;
+    flex-direction:column;
+    height:100%;
+    min-height:0;
+    margin:0!important;
+    padding:0;
+    border-radius:0;
+    overflow:hidden;
+}
+body.audit-view #auditPanel > .panel-head {
+    flex-shrink:0;
+    padding:16px 22px;
+}
+body.audit-view #auditPanel > div[style*="padding:18px 22px"] {
+    flex-shrink:0;
+    padding:10px 18px!important;
+}
+body.audit-view #auditSummary {
+    flex-shrink:0;
+    padding:0 18px 8px!important;
+}
+body.audit-view .audit-layout {
+    flex:1;
+    min-height:0;
+    overflow:hidden;
+}
+body.audit-view .audit-sidebar {
+    min-height:0;
+    overflow:hidden;
+}
+body.audit-view .audit-conversation-list {
+    height:100%;
+    max-height:none;
+    overflow-y:auto;
+}
+body.audit-view .audit-chat-panel {
+    min-height:0;
+    overflow:hidden;
+    display:flex!important;
+    flex-direction:column;
+}
+body.audit-view #auditMessages {
+    flex:1;
+    min-height:0;
+    max-height:none;
+    overflow-y:auto;
+}
+
+/* Oval sohbet kartları */
+.audit-conversation-item {
+    margin:7px 9px;
+    width:calc(100% - 18px);
+    border:1px solid rgba(148,163,184,.16);
+    border-radius:16px;
+    padding:15px;
+    background:rgba(255,255,255,.48);
+    transition:background .18s,border-color .18s,transform .18s;
+}
+.audit-conversation-item:hover {
+    background:rgba(13,148,136,.09);
+    transform:translateY(-1px);
+}
+.audit-conversation-item.active {
+    border:1px solid rgba(13,148,136,.38);
+    border-left:4px solid #0d9488;
+    border-radius:16px;
+    background:rgba(13,148,136,.12);
+}
+
+/* Mesaj alanı */
+#auditMessages {
+    display:flex!important;
+    flex-direction:column;
+    gap:12px!important;
+    background:
+      radial-gradient(circle at 15% 20%,rgba(13,148,136,.055),transparent 35%),
+      var(--bg);
+}
+
+/* Mesajların sağ-sol hizalanması */
+.audit-message-row {
+    display:flex;
+    width:100%;
+}
+.audit-message-row.own {
+    justify-content:flex-start;
+}
+.audit-message-row.other {
+    justify-content:flex-end;
+}
+.audit-message {
+    width:fit-content;
+    max-width:min(78%,620px);
+    min-width:160px;
+    padding:11px 14px;
+    border-radius:17px;
+    background:rgba(13,148,136,.13);
+    border:1px solid rgba(13,148,136,.22);
+    box-shadow:0 3px 12px rgba(15,23,42,.045);
+}
+.audit-message-row.own .audit-message {
+    border-top-left-radius:5px;
+}
+.audit-message-row.other .audit-message {
+    border-top-right-radius:5px;
+    background:rgba(59,130,246,.12);
+    border-color:rgba(59,130,246,.22);
+}
+.audit-message-head {
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+    margin-bottom:9px;
+}
+.audit-sender {
+    display:flex;
+    align-items:center;
+    gap:8px;
+    min-width:0;
+}
+.audit-sender strong {
+    font-size:12px;
+    color:var(--text);
+}
+.audit-message-head > span {
+    flex-shrink:0;
+    font-size:10px;
+    color:var(--muted);
+}
+.audit-avatar {
+    width:32px;
+    height:32px;
+    flex-shrink:0;
+    border-radius:50%;
+    overflow:hidden;
+    background:var(--brand-soft);
+    color:var(--brand);
+}
+.audit-avatar img,
+.audit-avatar-fallback {
+    width:100%;
+    height:100%;
+    object-fit:cover;
+    border-radius:50%;
+}
+.audit-avatar-fallback {
+    display:grid;
+    place-items:center;
+    font-size:11px;
+    font-weight:800;
+}
+.audit-message-body {
+    overflow-wrap:anywhere;
+    line-height:1.65;
+}
+.audit-message-row.other .audit-message-body {
+    color:var(--text);
+}
+.audit-message-row.own .audit-message-body {
+    color:var(--text);
+}
+
+/* Mobil */
+@media(max-width:760px) {
+    body.audit-view {
+        overflow:auto;
+    }
+    body.audit-view .main {
+        height:auto;
+        min-height:100vh;
+        overflow:visible;
+    }
+    body.audit-view .content {
+        height:auto;
+        min-height:calc(100vh - 76px);
+        overflow:visible;
+    }
+    body.audit-view #auditPanel {
+        height:auto;
+        min-height:calc(100vh - 76px);
+        overflow:visible;
+    }
+    body.audit-view .audit-layout {
+        display:grid;
+        grid-template-columns:1fr;
+        overflow:visible;
+    }
+    body.audit-view .audit-conversation-list {
+        max-height:230px;
+        overflow-y:auto;
+    }
+    body.audit-view .audit-chat-panel {
+        min-height:500px;
+        overflow:visible;
+    }
+    body.audit-view #auditMessages {
+        min-height:350px;
+        max-height:65vh;
+    }
+    .audit-message {
+        max-width:90%;
+        min-width:0;
+    }
+}
+</style>
+
+<style>
+/* AUDIT_FINAL_LAYOUT_FIX_V1 */
+
+/* Denetim ekraninda dis sayfa kaymasin */
+body.audit-view {
+    overflow: hidden !important;
+}
+
+body.audit-view .main {
+    height: 100vh !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
+}
+
+body.audit-view .content {
+    height: calc(100vh - 76px) !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+}
+
+body.audit-view #auditPanel {
+    height: 100% !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    border-radius: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    overflow: hidden !important;
+}
+
+body.audit-view .audit-layout {
+    flex: 1 !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
+}
+
+body.audit-view .audit-sidebar {
+    min-height: 0 !important;
+    overflow: hidden !important;
+}
+
+body.audit-view .audit-conversation-list {
+    height: 100% !important;
+    max-height: none !important;
+    overflow-y: auto !important;
+}
+
+body.audit-view .audit-chat-panel {
+    min-height: 0 !important;
+    overflow: hidden !important;
+    display: flex !important;
+    flex-direction: column !important;
+}
+
+body.audit-view #auditMessages {
+    flex: 1 !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow-y: auto !important;
+}
+
+/* Mesaj avatar ve isimleri */
+.audit-sender {
+    display: flex !important;
+    align-items: center !important;
+    gap: 9px !important;
+}
+
+.audit-avatar {
+    width: 34px !important;
+    height: 34px !important;
+    flex-shrink: 0 !important;
+    border-radius: 50% !important;
+    overflow: hidden !important;
+}
+
+.audit-avatar img,
+.audit-avatar-fallback {
+    width: 100% !important;
+    height: 100% !important;
+    border-radius: 50% !important;
+    object-fit: cover !important;
+}
+
+.audit-avatar-fallback {
+    display: grid;
+    place-items: center;
+    font-weight: 800;
+}
+
+@media(max-width:760px) {
+    body.audit-view {
+        overflow: hidden !important;
+    }
+
+    body.audit-view .main {
+        height: 100dvh !important;
+        overflow: hidden !important;
+    }
+
+    body.audit-view .content {
+        height: calc(100dvh - 60px) !important;
+        overflow: hidden !important;
+    }
+
+    body.audit-view .audit-layout {
+        grid-template-columns: minmax(0,1fr) !important;
+        overflow: hidden !important;
+    }
+
+    body.audit-view .audit-sidebar {
+        max-height: 190px;
+        border-right: 0;
+        border-bottom: 1px solid var(--border);
+    }
+
+    body.audit-view .audit-conversation-list {
+        max-height: 145px !important;
+    }
+
+    body.audit-view .audit-chat-panel {
+        padding: 10px !important;
+    }
+}
+</style>
+
 </head>
 <body>
 <div class="layout">
@@ -182,7 +670,7 @@ tbody tr:hover{background:var(--brand-soft)}
    </div>
    <div class="footer-note" id="tableCount">Kullanıcı listesi yükleniyor...</div>
   </section>
-<section class="panel" id="auditPanel" style="margin-top:28px">
+<section class="panel" id="auditPanel" style="margin-top:28px;display:none">
  <div class="panel-head">
   <div>
    <h2 class="panel-title">Mesaj ve Sohbet Denetimi</h2>
@@ -215,33 +703,38 @@ tbody tr:hover{background:var(--brand-soft)}
   </div>
   <button class="primary" id="auditSearchBtn" type="button">Filtrele</button>
  </div>
- <div id="auditSummary" style="padding:0 22px 13px;color:var(--muted);font-size:11px">Sohbetler yükleniyor...</div>
- <div class="table-wrap">
-  <table style="min-width:900px">
-   <thead><tr><th>Sohbet</th><th>Tür</th><th>Katılımcılar</th><th>Mesaj</th><th>Son aktivite</th><th>İşlem</th></tr></thead>
-   <tbody id="auditConversations"><tr><td colspan="6" class="empty">Sohbetler yükleniyor...</td></tr></tbody>
-  </table>
- </div>
- <div id="auditDetail" style="display:none;border-top:1px solid var(--border);padding:20px 22px">
-  <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
-   <div><h3 id="auditDetailTitle" style="margin:0 0 5px;font-size:15px">Sohbet detayları</h3><div id="auditParticipants" style="font-size:11px;color:var(--muted)"></div></div>
-   <div style="display:flex;gap:8px;flex-wrap:wrap">
+  <div id="auditSummary" style="padding:0 22px 13px;color:var(--muted);font-size:11px">Sohbetler yükleniyor...</div>
+ <div class="audit-layout">
+  <aside class="audit-sidebar">
+   <div class="audit-sidebar-title">Görüşmeler</div>
+   <div id="auditConversations" class="audit-conversation-list">
+    <div class="empty">Sohbetler yükleniyor...</div>
+   </div>
+  </aside>
+  <div id="auditDetail" class="audit-chat-panel">
+   <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+    <div>
+     <h3 id="auditDetailTitle" style="margin:0 0 5px;font-size:15px">Bir görüşme seçin</h3>
+     <div id="auditParticipants" style="font-size:11px;color:var(--muted)"></div>
+    </div>
     <button class="secondary" id="auditExport" type="button">CSV dışa aktar</button>
-    <button class="secondary" id="auditClose" type="button">Kapat</button>
+   </div>
+   <div style="display:flex;gap:9px;flex-wrap:wrap;margin:17px 0">
+    <input id="auditMessageSearch" placeholder="Mesaj metninde ara..." style="flex:2;min-width:180px;padding:10px;border:1px solid var(--border);border-radius:9px;background:var(--bg);color:var(--text)">
+    <select id="auditSender" style="flex:1;min-width:150px;padding:10px;border:1px solid var(--border);border-radius:9px;background:var(--bg);color:var(--text)">
+     <option value="">Tüm gönderenler</option>
+    </select>
+    <button class="primary" id="auditMessageSearchBtn" type="button">Mesajlarda ara</button>
+   </div>
+   <div id="auditMessageSummary" style="font-size:11px;color:var(--muted);margin-bottom:10px"></div>
+   <div id="auditMessages" style="display:grid;gap:10px">
+    <div class="empty">Görüntülemek için soldan bir sohbet seçin.</div>
+   </div>
+   <div style="display:flex;justify-content:center;gap:10px;margin-top:15px">
+    <button class="secondary" id="auditMore" type="button">Daha eski mesajları yükle</button>
    </div>
   </div>
-  <div style="display:flex;gap:9px;flex-wrap:wrap;margin:17px 0">
-   <input id="auditMessageSearch" placeholder="Mesaj metninde ara..." style="flex:2;min-width:180px;padding:10px;border:1px solid var(--border);border-radius:9px;background:var(--bg);color:var(--text)">
-   <select id="auditSender" style="flex:1;min-width:150px;padding:10px;border:1px solid var(--border);border-radius:9px;background:var(--bg);color:var(--text)"><option value="">Tüm gönderenler</option></select>
-   <button class="primary" id="auditMessageSearchBtn" type="button">Mesajlarda ara</button>
-  </div>
-  <div id="auditMessageSummary" style="font-size:11px;color:var(--muted);margin-bottom:10px"></div>
-  <div id="auditMessages" style="display:grid;gap:10px"></div>
-  <div style="display:flex;justify-content:center;gap:10px;margin-top:15px">
-   <button class="secondary" id="auditMore" type="button">Daha eski mesajları yükle</button>
-  </div>
- </div>
- <div class="footer-note">Bu ekran yalnızca yetkili yöneticilere açıktır. Mesaj içeriklerinin görüntülenmesi denetim kayıtlarına kaydedilir.</div>
+ </div><div class="footer-note">Bu ekran yalnızca yetkili yöneticilere açıktır. Mesaj içeriklerinin görüntülenmesi denetim kayıtlarına kaydedilir.</div>
 </section>
  </main>
 </div>
@@ -406,10 +899,45 @@ $("themeToggle").onclick=()=>{
  try{localStorage.setItem("piaAdminTheme",dark?"dark":"light");}catch(e){}
 };
 try{if(localStorage.getItem("piaAdminTheme")==="dark"){document.documentElement.classList.add("dark");document.documentElement.classList.remove("light");$("themeToggle").textContent="☀";}}catch(e){}
+function showAdminView(view){
+ document.body.classList.toggle("audit-view",view==="audit");
+ const heading=document.querySelector(".page-heading");
+ const stats=document.querySelector(".stats");
+ const online=$("onlinePanel");
+ const users=$("usersPanel");
+ const audit=$("auditPanel");
+
+ if(heading) heading.style.display=view==="overview"?"":"none";
+ if(stats) stats.style.display=view==="overview"?"":"none";
+ if(online) online.style.display="none";
+ if(users) users.style.display=view==="users"?"":"none";
+ if(audit) audit.style.display=view==="audit"?"":"none";
+
+ document.querySelectorAll(".nav a").forEach(a=>{
+  a.classList.toggle("active",a.getAttribute("href")==="#"+(
+   view==="users"?"usersPanel":view==="audit"?"auditPanel":"overview"
+  ));
+ });
+
+ $("sidebar").classList.remove("open");
+}
+
 $("menuBtn").onclick=()=>$("sidebar").classList.toggle("open");
-document.querySelectorAll(".nav a").forEach(a=>a.addEventListener("click",()=>{
- document.querySelectorAll(".nav a").forEach(x=>x.classList.remove("active"));a.classList.add("active");$("sidebar").classList.remove("open");
+
+document.querySelectorAll(".nav a").forEach(a=>a.addEventListener("click",e=>{
+ e.preventDefault();
+ const target=a.getAttribute("href");
+
+ if(target==="#usersPanel") showAdminView("users");
+ else if(target==="#auditPanel") showAdminView("audit");
+ else if(target==="#overview") showAdminView("overview");
+ else if(target==="#createUser"){
+  $("sidebar").classList.remove("open");
+  openCreate();
+ }
 }));
+
+showAdminView("overview");
 $("logout").onclick=async()=>{try{await api("/api/auth/logout",{method:"POST"});}finally{location.href="/";}};
 $("onlineStat").addEventListener("click",async()=>{
  const panel=$("onlinePanel");
@@ -423,6 +951,7 @@ $("onlineStat").addEventListener("keydown",e=>{
 $("closeOnlinePanel").addEventListener("click",()=>{
  $("onlinePanel").style.display="none";
 });
+let auditCurrentParticipants = [];
 let auditConversations = [];
 let auditCurrentId = "";
 let auditCurrentMessages = [];
@@ -461,42 +990,69 @@ async function loadAuditConversations() {
         from: $("auditFrom").value,
         to: $("auditTo").value
     });
-    $("auditConversations").innerHTML = '<tr><td colspan="6" class="empty">Sohbetler yükleniyor...</td></tr>';
+
+    $("auditConversations").innerHTML = '<div class="empty">Sohbetler yükleniyor...</div>';
+
     try {
         const data = await api("/api/admin/audit/conversations?" + params.toString());
         auditConversations = data.conversations || [];
-        $("auditSummary").textContent = auditConversations.length + " sohbet bulundu. En fazla 300 kayıt listelenir.";
-        $("auditConversations").innerHTML = auditConversations.length ? auditConversations.map(c => {
-            const people = (c.participants || []).map(p => escapeHtml(p.full_name || p.username)).join(", ");
-            const title = c.title || ((c.type === "group") ? "Grup sohbeti" : "Birebir sohbet");
-            return `<tr>
-              <td><div class="user-name">${escapeHtml(title)}</div><div class="user-handle">${escapeHtml(c.id)}</div></td>
-              <td>${c.type === "group" ? "Grup" : "Birebir"}</td>
-              <td style="white-space:normal;min-width:180px">${people || "-"}</td>
-              <td>${Number(c.message_count || 0)}</td>
-              <td>${auditDate(c.last_activity)}</td>
-              <td><button class="action-btn" type="button" data-audit-open="${escapeHtml(c.id)}">Mesajları incele</button></td>
-            </tr>`;
-        }).join("") : '<tr><td colspan="6" class="empty">Filtrelerle eşleşen sohbet bulunamadı.</td></tr>';
+
+        $("auditSummary").textContent =
+            auditConversations.length + " sohbet bulundu. En fazla 300 kayıt listelenir.";
+
+        $("auditConversations").innerHTML = auditConversations.length
+            ? auditConversations.map(c => {
+                const people = (c.participants || [])
+                    .map(p => escapeHtml(p.full_name || p.username))
+                    .join(" · ");
+
+                const title = c.title && !/birebir/i.test(c.title) ? c.title : (c.type === "group" ? "Grup sohbeti" : "Sohbet");
+
+                return `<button type="button"
+                    class="audit-conversation-item ${String(c.id) === String(auditCurrentId) ? "active" : ""}"
+                    data-audit-open="${escapeHtml(c.id)}">
+                    <div class="audit-conversation-name">${escapeHtml(title)}</div>
+                    <div class="audit-conversation-people">${people || "Katılımcı bilgisi yok"}</div>
+                    <div class="audit-conversation-last">${Number(c.message_count || 0)} mesaj</div>
+                    <div class="audit-conversation-date">${auditDate(c.last_activity)}</div>
+                </button>`;
+            }).join("")
+            : '<div class="empty">Filtrelerle eşleşen sohbet bulunamadı.</div>';
+
+        if (auditCurrentId && auditConversations.some(c => String(c.id) === String(auditCurrentId))) {
+            $("auditConversations").querySelectorAll(".audit-conversation-item").forEach(el => {
+                el.classList.toggle("active", el.dataset.auditOpen === String(auditCurrentId));
+            });
+        } else if (auditConversations.length) {
+            openAuditConversation(auditConversations[0].id);
+        } else {
+            auditCurrentId = "";
+            $("auditDetailTitle").textContent = "Sohbet seçilmedi";
+            $("auditParticipants").textContent = "";
+            $("auditMessages").innerHTML = '<div class="empty">Görüntülemek için soldan bir sohbet seçin.</div>';
+        }
     } catch (e) {
         $("auditSummary").textContent = e.message;
-        $("auditConversations").innerHTML = '<tr><td colspan="6" class="empty">Sohbetler alınamadı.</td></tr>';
+        $("auditConversations").innerHTML =
+            '<div class="empty">Sohbetler alınamadı.</div>';
     }
 }
-
 async function openAuditConversation(id) {
     auditCurrentId = id;
     auditOffset = 0;
     auditCurrentMessages = [];
     const c = auditConversations.find(x => String(x.id) === String(id));
+    $("auditConversations").querySelectorAll(".audit-conversation-item").forEach(el => {
+        el.classList.toggle("active", el.dataset.auditOpen === String(id));
+    });
     $("auditDetail").style.display = "block";
-    $("auditDetailTitle").textContent = c ? (c.title || (c.type === "group" ? "Grup sohbeti" : "Birebir sohbet")) : "Sohbet detayları";
+    $("auditDetailTitle").textContent = c ? (c.title && !/birebir/i.test(c.title) ? c.title : (c.type === "group" ? "Grup sohbeti" : "Sohbet")) : "Sohbet detayları";
     $("auditMessages").innerHTML = '<div class="empty">Mesajlar yükleniyor...</div>';
     $("auditParticipants").textContent = c ? (c.participants || []).map(p => p.full_name || p.username).join(" · ") : "";
     $("auditMessageSearch").value = "";
     $("auditSender").value = "";
     await loadAuditMessages(true);
-    $("auditDetail").scrollIntoView({behavior:"smooth", block:"start"});
+
 }
 
 async function loadAuditMessages(reset) {
@@ -516,10 +1072,11 @@ async function loadAuditMessages(reset) {
     try {
         const data = await api("/api/admin/audit/conversations/" + encodeURIComponent(auditCurrentId) + "/messages?" + params.toString());
         const messages = data.messages || [];
+        auditCurrentParticipants = data.participants || [];
         auditCurrentMessages = reset ? messages : auditCurrentMessages.concat(messages);
-        $("auditMessageSummary").textContent = "Toplam " + data.total + " mesaj · Gösterilen " + auditCurrentMessages.length + " · Yeni mesajlar önce listelenir.";
+        $("auditMessageSummary").textContent = "Toplam " + data.total + " mesaj · Gösterilen " + auditCurrentMessages.length + " · Eski mesajlar üstte, yeni mesajlar altta gösterilir.";
         $("auditMore").style.display = auditCurrentMessages.length < data.total ? "inline-block" : "none";
-        $("auditMessages").innerHTML = auditCurrentMessages.length ? auditCurrentMessages.map(m => {
+        $("auditMessages").innerHTML = auditCurrentMessages.length ? auditCurrentMessages.slice().reverse().map(m => {
             const tags = [];
             if (m.is_edited) tags.push('<span class="audit-tag">Düzenlendi</span>');
             if (m.deleted_at) tags.push('<span class="audit-tag" style="background:#fff1f2;color:#be123c">Silinmiş</span>');
@@ -528,16 +1085,32 @@ async function loadAuditMessages(reset) {
                 ? `<div class="audit-meta">📎 <a href="${escapeHtml(m.attachment_url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(m.attachment_name || "Ek dosyayı aç")}</a> · ${m.attachment_size ? (Number(m.attachment_size)/1024).toFixed(1)+" KB" : "Boyut bilinmiyor"}</div>` : "";
             const reply = m.reply_to
                 ? `<div class="audit-meta">Yanıtlanan: ${escapeHtml(m.reply_sender || "Kullanıcı")} — ${escapeHtml(m.reply_content || "Mesaj içeriği bulunamadı")}</div>` : "";
-            const readers = (m.readers || []).map(r => escapeHtml(r.full_name || r.username) + " (" + auditDate(r.read_at) + ")").join(", ");
             const body = m.content ? escapeHtml(m.content) : (m.attachment_url ? "Ek dosya" : "İçerik yok");
-            return `<article class="audit-message ${m.deleted_at ? "audit-deleted" : ""}">
-              <div class="audit-message-head"><strong>${escapeHtml(m.sender_name || m.username || "Bilinmeyen kullanıcı")}</strong><span>${auditDate(m.created_at)}</span></div>
-              <div>${tags.join(" ")}</div>
-              <div class="audit-message-body">${body}</div>
-              ${reply}${attachment}
-              <div class="audit-meta"><span>Tür: ${escapeHtml(m.message_type)}</span><span>Okuyan: ${Number(m.read_count || 0)}</span><span>${readers || "Okunma kaydı yok"}</span>${m.deleted_at ? "<span>Silinme: "+auditDate(m.deleted_at)+"</span>" : ""}</div>
-            </article>`;
+            const senderName = m.sender_name || m.username || "Bilinmeyen kullanıcı";
+            const isOwn = auditCurrentParticipants.length === 2 &&
+                String(m.sender_id) === String(auditCurrentParticipants[0].id);
+            const avatarHtml = m.avatar_url
+                ? `<img src="${escapeHtml(m.avatar_url)}" alt="" onerror="this.style.display='none';this.nextElementSibling.style.display='grid'"><span class="audit-avatar-fallback" style="display:none">${escapeHtml(initials(senderName))}</span>`
+                : `<span class="audit-avatar-fallback">${escapeHtml(initials(senderName))}</span>`;
+            return `<div class="audit-message-row ${isOwn ? "own" : "other"}">
+              <article class="audit-message ${m.deleted_at ? "audit-deleted" : ""}">
+                <div class="audit-message-head">
+                  <div class="audit-sender">
+                    <div class="audit-avatar">${avatarHtml}</div>
+                    <strong>${escapeHtml(senderName)}</strong>
+                  </div>
+                  <span>${auditDate(m.created_at)}</span>
+                </div>
+                <div>${tags.join(" ")}</div>
+                <div class="audit-message-body">${body}</div>
+                ${reply}${attachment}
+                ${m.deleted_at ? `<div class="audit-meta">Silinme: ${auditDate(m.deleted_at)}</div>` : ""}
+              </article>
+            </div>`;
         }).join("") : '<div class="empty">Bu filtrelerle eşleşen mesaj yok.</div>';
+        if (reset) {
+            $("auditMessages").scrollTop = $("auditMessages").scrollHeight;
+        }
     } catch (e) {
         $("auditMessages").innerHTML = '<div class="empty">' + escapeHtml(e.message) + '</div>';
     }
@@ -570,7 +1143,7 @@ $("auditType").addEventListener("change", loadAuditConversations);
 $("auditUser").addEventListener("change", loadAuditConversations);
 $("auditFrom").addEventListener("change", loadAuditConversations);
 $("auditTo").addEventListener("change", loadAuditConversations);
-$("auditClose").addEventListener("click", () => { $("auditDetail").style.display = "none"; auditCurrentId = ""; });
+
 $("auditMessageSearchBtn").addEventListener("click", () => loadAuditMessages(true));
 $("auditMessageSearch").addEventListener("keydown", e => { if (e.key === "Enter") loadAuditMessages(true); });
 $("auditSender").addEventListener("change", () => loadAuditMessages(true));
@@ -582,9 +1155,14 @@ document.addEventListener("click", e => {
     if (btn) openAuditConversation(btn.dataset.auditOpen);
 });
 
-load().then(loadAuditUsers);
+load().then(async () => {
+    await loadAuditUsers();
+    await loadAuditConversations();
+});
 refreshOnlineUsers();
 setInterval(refreshOnlineUsers,5000);
 </script>
 </body>
 </html>
+
+

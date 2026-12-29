@@ -57,17 +57,17 @@ button:disabled{opacity:.65;cursor:wait}
     <h1>PiaChat</h1>
     <div class="subtitle">Güvenli mesajlaşma platformu</div>
 
-    <form id="loginForm">
+    <form id="loginForm" autocomplete="on">
         <div class="field">
             <label for="username">Kullanıcı adı</label>
-            <input type="text" id="username" placeholder="Kullanıcı adınızı girin"
+            <input type="text" id="username" name="username" placeholder="Kullanıcı adınızı girin"
                    autocomplete="username" required>
         </div>
 
         <div class="field">
             <label for="password">Şifre</label>
             <div class="password-wrap">
-                <input type="password" id="password" placeholder="Şifrenizi girin"
+                <input type="password" id="password" name="password" placeholder="Şifrenizi girin"
                        autocomplete="current-password" required>
                 <button type="button" class="toggle-password" id="togglePassword">Göster</button>
             </div>
@@ -93,6 +93,18 @@ const button = document.getElementById("loginButton");
 const message = document.getElementById("message");
 const password = document.getElementById("password");
 const togglePassword = document.getElementById("togglePassword");
+const usernameInput = document.getElementById("username");
+const rememberMe = document.getElementById("rememberMe");
+
+try {
+    const savedUsername = localStorage.getItem("piachat_saved_username");
+    if (savedUsername) {
+        usernameInput.value = savedUsername;
+        rememberMe.checked = true;
+    }
+} catch (e) {
+    console.warn("Kullanıcı adı hatırlama kullanılamıyor.");
+}
 
 togglePassword.addEventListener("click", () => {
     const visible = password.type === "password";
@@ -124,6 +136,16 @@ form.addEventListener("submit", async (event) => {
 
         if (!response.ok) {
             throw new Error(data.message || "Giriş başarısız.");
+        }
+
+        try {
+            if (rememberMe.checked) {
+                localStorage.setItem("piachat_saved_username", usernameInput.value.trim());
+            } else {
+                localStorage.removeItem("piachat_saved_username");
+            }
+        } catch (e) {
+            console.warn("Kullanıcı adı kaydedilemedi.");
         }
 
         message.style.color = "#238653";

@@ -1,4 +1,4 @@
-const express = require("express");
+﻿const express = require("express");
 const bcrypt = require("bcrypt");
 const pool = require("../config/database");
 const auth = require("../middleware/auth");
@@ -380,6 +380,7 @@ router.get("/audit/conversations", async (req, res) => {
                     'id', u.id,
                     'username', u.username,
                     'full_name', u.full_name,
+                    'avatar_url', u.avatar_url,
                     'role', u.role,
                     'joined_at', cm.joined_at,
                     'left_at', cm.left_at
@@ -473,6 +474,7 @@ router.get("/audit/conversations/:id/messages", async (req, res) => {
                 m.sender_id,
                 COALESCE(u.full_name, u.username, 'Bilinmeyen kullanıcı') AS sender_name,
                 u.username,
+                u.avatar_url,
                 m.message_type,
                 m.content,
                 m.attachment_url,
@@ -516,7 +518,7 @@ router.get("/audit/conversations/:id/messages", async (req, res) => {
         `, [conversationId, search, senderId, from, to, limit, offset]);
 
         const participants = await pool.query(`
-            SELECT u.id, u.username, u.full_name, u.role,
+            SELECT u.id, u.username, u.full_name, u.avatar_url, u.role,
                    cm.joined_at, cm.left_at, cm.last_read_at
             FROM conversation_members cm
             JOIN users u ON u.id = cm.user_id
@@ -554,4 +556,5 @@ router.get("/audit/conversations/:id/messages", async (req, res) => {
     }
 });
 module.exports = router;
+
 

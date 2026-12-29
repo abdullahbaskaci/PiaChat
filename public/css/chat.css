@@ -2390,3 +2390,1528 @@ button {
         flex-direction: column;
     }
 }
+/* ==================================================
+   PIACHAT - YENI ARKADAS LISTESI TASARIMI
+   ================================================== */
+
+#friendsPanel {
+    padding: 18px 14px 20px;
+    background: #f7f8fa;
+    overflow-y: auto;
+}
+
+#friendsPanel .friends-heading {
+    margin: 4px 4px 18px;
+    color: #202b40;
+    font-size: 21px;
+    font-weight: 750;
+    letter-spacing: -.4px;
+}
+
+#friendsPanel .friends-navigation {
+    display: flex;
+    gap: 7px;
+    margin: 0 0 17px;
+    padding: 5px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    background: #eceff3;
+    border-radius: 13px;
+}
+
+#friendsPanel .friends-navigation::-webkit-scrollbar {
+    display: none;
+}
+
+#friendsPanel .friend-nav {
+    flex: 0 0 auto;
+    min-height: 37px;
+    padding: 8px 13px;
+    border: 0;
+    border-radius: 9px;
+    background: transparent;
+    color: #687386;
+    font-size: 12px;
+    font-weight: 650;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: .18s ease;
+}
+
+#friendsPanel .friend-nav.active {
+    background: #fff;
+    color: #24334d;
+    box-shadow: 0 2px 7px rgba(25, 39, 61, .09);
+}
+
+#friendsPanel .friend-search-area {
+    margin: 0 0 14px;
+}
+
+#friendsPanel .friend-search-area input {
+    width: 100%;
+    min-height: 43px;
+    padding: 10px 14px;
+    border: 1px solid #e1e6ed;
+    border-radius: 12px;
+    outline: none;
+    background: #fff;
+    color: #263348;
+    font-size: 13px;
+    box-sizing: border-box;
+}
+
+#friendsPanel .friend-search-area input:focus {
+    border-color: #b18a45;
+    box-shadow: 0 0 0 3px rgba(177, 138, 69, .10);
+}
+
+#friendsListContent {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+#friendsListContent .friend-contact-card {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 76px;
+    padding: 12px;
+    border: 1px solid #edf0f4;
+    border-radius: 14px;
+    background: #fff;
+    box-shadow: 0 2px 7px rgba(25, 39, 61, .035);
+    transition: border-color .18s ease, box-shadow .18s ease;
+}
+
+#friendsListContent .friend-contact-card:hover {
+    border-color: #dce2eb;
+    box-shadow: 0 4px 12px rgba(25, 39, 61, .07);
+}
+
+#friendsListContent .friend-contact-card > .avatar {
+    flex: 0 0 44px;
+    width: 44px;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: #e9edf5;
+    color: #34445f;
+    font-size: 15px;
+    font-weight: 750;
+}
+
+#friendsListContent .friend-contact-card .conversation-details {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+#friendsListContent .friend-contact-card .conversation-details strong {
+    overflow: hidden;
+    color: #263348;
+    font-size: 13px;
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+#friendsListContent .friend-contact-card .conversation-details small {
+    color: #8a94a4;
+    font-size: 11px;
+}
+
+#friendsListContent .friend-item-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 5px;
+}
+
+#friendsListContent .friend-action-btn {
+    min-height: 33px;
+    padding: 7px 11px;
+    border: 0;
+    border-radius: 9px;
+    background: #263852;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 650;
+    cursor: pointer;
+    transition: .18s ease;
+}
+
+#friendsListContent .friend-action-btn:hover {
+    background: #354b6b;
+}
+
+#friendsListContent .friend-action-btn.secondary {
+    background: #f0f2f6;
+    color: #596579;
+}
+
+#friendsListContent .friend-action-btn.secondary:hover {
+    background: #e5e9f0;
+}
+
+#friendsListContent .friend-action-btn.danger {
+    background: transparent;
+    color: #929aaa;
+}
+
+#friendsListContent .friend-action-btn.danger:hover {
+    background: #fff0ef;
+    color: #c34e49;
+}
+
+#friendsListContent .empty-list {
+    padding: 30px 15px;
+    border: 1px dashed #dce2e9;
+    border-radius: 13px;
+    background: #fff;
+    color: #8993a2;
+    text-align: center;
+    font-size: 13px;
+}
+
+@media (max-width: 700px) {
+    #friendsPanel {
+        padding: 14px 10px;
+    }
+
+    #friendsPanel .friends-heading {
+        font-size: 19px;
+    }
+
+    #friendsListContent .friend-contact-card {
+        gap: 9px;
+        padding: 10px;
+    }
+
+    #friendsListContent .friend-item-actions {
+        gap: 3px;
+    }
+
+    #friendsListContent .friend-action-btn {
+        min-height: 31px;
+        padding: 6px 8px;
+        font-size: 10px;
+    }
+}
+
+/* ARKADAS TASARIMI SONU */
+
+/* PIACHAT - ARKADAS PANELI SON DUZENLEME */
+#friendsPanel .friends-navigation {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    gap: 6px;
+    scrollbar-width: thin;
+    -webkit-overflow-scrolling: touch;
+}
+#friendsPanel .friend-nav {
+    flex: 0 0 auto;
+    white-space: nowrap;
+}
+.friend-nav span,
+.tab-count {
+    margin-left: 3px;
+    color: #9a7b43;
+    font-size: 11px;
+    font-weight: 750;
+}
+#friendsListContent .friend-contact-card {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+}
+#friendsListContent .friend-actions-toggle {
+    flex: 0 0 34px;
+    width: 34px;
+    height: 34px;
+    border: 0;
+    border-radius: 9px;
+    background: #f0f2f6;
+    color: #34445f;
+    font-size: 19px;
+    cursor: pointer;
+}
+#friendsListContent .friend-actions-toggle:hover {
+    background: #e4e9f0;
+}
+#friendsListContent .friend-item-actions {
+    flex: 0 0 100%;
+    display: flex;
+    justify-content: flex-end;
+    gap: 7px;
+    padding: 10px 0 2px;
+    border-top: 1px solid #edf0f4;
+}
+#friendsListContent .friend-item-actions.hidden {
+    display: none !important;
+}
+@media(max-width:700px) {
+    #friendsPanel .friends-navigation {
+        padding-bottom: 7px;
+    }
+    #friendsListContent .friend-item-actions {
+        justify-content: flex-start;
+    }
+}
+
+/* ARKADAS SEKME TEK SATIR DUZENI */
+#friendsPanel .friends-navigation {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    width: 100%;
+    box-sizing: border-box;
+    overflow-x: auto !important;
+    overflow-y: hidden;
+    gap: 5px;
+    margin-top: 0;
+}
+
+#friendsPanel .friend-nav {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto !important;
+    white-space: nowrap;
+}
+
+/* PIACHAT - WHATSAPP TARZI ARKADAS PANELI */
+#friendsPanel {
+    background: #ffffff !important;
+    padding: 0 !important;
+    border-radius: 0 !important;
+    overflow-y: auto;
+}
+
+#friendsPanel .friends-navigation {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: stretch !important;
+    gap: 0 !important;
+    margin: 0 !important;
+    padding: 0 8px !important;
+    background: #ffffff !important;
+    border-bottom: 1px solid #e9edef !important;
+    border-radius: 0 !important;
+    overflow-x: auto !important;
+    scrollbar-width: none;
+}
+
+#friendsPanel .friends-navigation::-webkit-scrollbar {
+    display: none;
+}
+
+#friendsPanel .friend-nav {
+    position: relative;
+    flex: 1 0 auto !important;
+    min-height: 48px;
+    padding: 0 13px !important;
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    color: #667781 !important;
+    font-size: 13px !important;
+    font-weight: 600 !important;
+    white-space: nowrap;
+    box-shadow: none !important;
+    cursor: pointer;
+}
+
+#friendsPanel .friend-nav.active {
+    color: #008f72 !important;
+    background: transparent !important;
+}
+
+#friendsPanel .friend-nav.active::after {
+    content: "";
+    position: absolute;
+    bottom: 0;
+    left: 12px;
+    right: 12px;
+    height: 3px;
+    border-radius: 3px 3px 0 0;
+    background: #00a884;
+}
+
+#friendsPanel .friend-nav span {
+    margin: 0 !important;
+    color: #8696a0 !important;
+    font-size: 11px !important;
+    font-weight: 600 !important;
+}
+
+#friendsPanel .friend-nav.active span {
+    color: #008f72 !important;
+}
+
+#friendsPanel #friendSearchArea {
+    padding: 12px 14px !important;
+    background: #ffffff !important;
+    border-bottom: 1px solid #e9edef;
+}
+
+#friendsPanel #friendSearchInput {
+    width: 100%;
+    border: 0 !important;
+    border-radius: 9px !important;
+    background: #f0f2f5 !important;
+    padding: 11px 14px !important;
+    outline: none;
+}
+
+#friendsListContent {
+    background: #ffffff !important;
+    padding: 0 !important;
+}
+
+#friendsListContent .friend-contact-card {
+    display: flex !important;
+    align-items: center !important;
+    flex-wrap: wrap !important;
+    gap: 10px !important;
+    margin: 0 !important;
+    padding: 12px 14px !important;
+    background: #ffffff !important;
+    border: 0 !important;
+    border-bottom: 1px solid #edf0f2 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+}
+
+#friendsListContent .friend-contact-card:hover {
+    background: #f7f9fa !important;
+}
+
+#friendsListContent .friend-actions-toggle {
+    margin-left: auto;
+    flex: 0 0 32px !important;
+    width: 32px !important;
+    height: 32px !important;
+    border: 0 !important;
+    border-radius: 50% !important;
+    background: transparent !important;
+    color: #667781 !important;
+    font-size: 20px !important;
+}
+
+#friendsListContent .friend-actions-toggle:hover {
+    background: #f0f2f5 !important;
+}
+
+#friendsListContent .friend-item-actions {
+    flex: 0 0 100% !important;
+    display: flex;
+    justify-content: flex-end;
+    gap: 7px;
+    padding: 10px 0 2px !important;
+    border-top: 1px solid #edf0f2;
+}
+
+#friendsListContent .friend-item-actions.hidden {
+    display: none !important;
+}
+
+@media (max-width: 600px) {
+    #friendsPanel .friend-nav {
+        padding: 0 10px !important;
+        font-size: 12px !important;
+    }
+
+    #friendsListContent .friend-contact-card {
+        padding: 11px 12px !important;
+    }
+}
+
+
+/* ARKADAS SEKME - DORT SEKME EKRANA SIGSIN */
+#friendsPanel .friends-navigation {
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    padding: 0 3px !important;
+    gap: 0 !important;
+    overflow: hidden !important;
+    box-sizing: border-box !important;
+}
+
+#friendsPanel .friend-nav {
+    min-width: 0 !important;
+    width: 100% !important;
+    flex: initial !important;
+    padding: 0 2px !important;
+    font-size: 11px !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    gap: 2px !important;
+}
+
+#friendsPanel .friend-nav span {
+    font-size: 10px !important;
+}
+
+#friendsPanel .friend-nav.active::after {
+    left: 5px !important;
+    right: 5px !important;
+}
+
+
+/* PIACHAT_WHATSAPP_PALETTE_V2 */
+:root {
+    --navy: #008069;
+    --gold: #008069;
+    --bg: #efeae2;
+    --white: #ffffff;
+    --text: #111b21;
+    --muted: #667781;
+    --border: #e9edef;
+}
+
+body {
+    background: #efeae2 !important;
+    color: #111b21 !important;
+}
+
+.sidebar {
+    background: #ffffff !important;
+    border-right-color: #dfe3e5 !important;
+}
+
+.sidebar-header {
+    background: #f0f2f5 !important;
+    border-bottom: 1px solid #e9edef !important;
+}
+
+.brand {
+    color: #111b21 !important;
+}
+
+.brand span {
+    color: #008069 !important;
+}
+
+.header-actions button {
+    background: #e4e9ed !important;
+    border-color: transparent !important;
+    color: #54656f !important;
+}
+
+.avatar {
+    background: #d9fdd3 !important;
+    color: #008069 !important;
+}
+
+.my-avatar {
+    background: #008069 !important;
+    color: #ffffff !important;
+}
+
+.search-box {
+    background: #f0f2f5 !important;
+    color: #667781 !important;
+}
+
+.search-box input {
+    color: #111b21 !important;
+}
+
+.tabs {
+    background: #ffffff !important;
+    border-bottom-color: #e9edef !important;
+}
+
+.tab {
+    background: #ffffff !important;
+    color: #667781 !important;
+}
+
+.tab.active {
+    color: #008069 !important;
+    border-bottom-color: #00a884 !important;
+}
+
+.conversation-item {
+    background: #ffffff !important;
+    border-bottom-color: #f0f2f5 !important;
+}
+
+.conversation-item:hover,
+.conversation-item.selected {
+    background: #f5f6f6 !important;
+}
+
+.conversation-item.selected {
+    box-shadow: inset 3px 0 0 #00a884 !important;
+}
+
+.conversation-item.unread {
+    background: #f0f7f4 !important;
+}
+
+.chat-area,
+.chat-window {
+    background: #efeae2 !important;
+}
+
+.chat-header {
+    background: #f0f2f5 !important;
+    border-bottom: 1px solid #e9edef !important;
+    color: #111b21 !important;
+}
+
+.chat-header .avatar {
+    background: #d9fdd3 !important;
+    color: #008069 !important;
+}
+
+.message-list {
+    background-color: #efeae2 !important;
+}
+
+.message {
+    background: #ffffff !important;
+    border: 1px solid #e9edef !important;
+    color: #111b21 !important;
+    box-shadow: 0 1px 1px rgba(11, 20, 26, .08) !important;
+}
+
+.message.mine {
+    background: #d9fdd3 !important;
+    border: 1px solid #c5eac0 !important;
+    color: #111b21 !important;
+}
+
+.message-time {
+    color: #667781 !important;
+}
+
+.message.mine .message-time {
+    color: #667781 !important;
+}
+
+.message-tick {
+    color: #8696a0 !important;
+}
+
+.message-tick.read,
+.message.mine .message-tick.read {
+    color: #53bdeb !important;
+}
+
+.message-compose {
+    background: #f0f2f5 !important;
+    border-top: 1px solid #e9edef !important;
+}
+
+.message-compose textarea {
+    background: #ffffff !important;
+    color: #111b21 !important;
+    border: 1px solid #e9edef !important;
+}
+
+.message-compose textarea:focus {
+    border-color: #00a884 !important;
+}
+
+.message-compose button,
+#sendAttachmentBtn {
+    background: #008069 !important;
+    color: #ffffff !important;
+    border-color: #008069 !important;
+}
+
+.message-compose button:hover,
+#sendAttachmentBtn:hover {
+    background: #006f5b !important;
+}
+
+.message-actions button:hover,
+.message-menu-trigger:hover {
+    background: #f0f2f5 !important;
+    color: #008069 !important;
+}
+
+.message-action-menu {
+    background: #ffffff !important;
+    border-color: #e9edef !important;
+}
+
+.message-action-item {
+    color: #111b21 !important;
+}
+
+.message-action-item:hover {
+    background: #f0f2f5 !important;
+}
+
+#friendsPanel {
+    background: #ffffff !important;
+}
+
+#friendsPanel .friend-nav.active {
+    color: #008069 !important;
+}
+
+#friendsPanel .friend-nav.active::after {
+    background: #00a884 !important;
+}
+
+/* PIA ATTACHMENT MENU AND PREVIEW V2 */
+
+.attachment-menu-wrap {
+    position: relative;
+    flex-shrink: 0;
+}
+
+.attachment-menu {
+    position: absolute;
+    z-index: 1000;
+    bottom: calc(100% + 12px);
+    left: 0;
+    width: 225px;
+    padding: 8px;
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 15px;
+    box-shadow: 0 12px 35px rgba(15,23,42,.15);
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    animation: piaAttachmentOpen .16s ease;
+}
+
+.attachment-menu.hidden {
+    display: none !important;
+}
+
+.attachment-menu button {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 43px;
+    padding: 9px 12px;
+    border: 0;
+    border-radius: 9px;
+    background: transparent;
+    color: #0F172A;
+    font-size: 13px;
+    text-align: left;
+    cursor: pointer;
+}
+
+.attachment-menu button:hover {
+    background: #F1F5F9;
+    color: #0F766E;
+}
+
+.attachment-menu button span {
+    width: 25px;
+    text-align: center;
+    color: #0F766E;
+    font-size: 19px;
+}
+
+@keyframes piaAttachmentOpen {
+    from { opacity: 0; transform: translateY(7px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+/* Dosya onizleme */
+.attachment-preview {
+    background: #FFFFFF !important;
+    border-top: 1px solid #E2E8F0;
+    padding: 14px 18px !important;
+    gap: 11px !important;
+}
+
+.attachment-preview-header {
+    color: #0F172A !important;
+}
+
+.attachment-preview-content {
+    max-width: 100%;
+    max-height: 320px !important;
+    min-height: 90px;
+    background: #F1F5F9 !important;
+    border-radius: 13px;
+}
+
+.attachment-preview-image {
+    max-width: 280px !important;
+    max-height: 300px !important;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+}
+
+.attachment-preview-video {
+    max-width: 280px;
+    max-height: 300px;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    border-radius: 10px;
+}
+
+.attachment-caption input {
+    border-color: #E2E8F0 !important;
+    border-radius: 10px !important;
+}
+
+.attachment-caption input:focus {
+    border-color: #0F766E !important;
+    box-shadow: 0 0 0 3px rgba(15,118,110,.10);
+}
+
+#sendAttachmentBtn {
+    background: #0F766E !important;
+    color: #FFFFFF !important;
+    border-radius: 10px !important;
+}
+
+#sendAttachmentBtn:hover {
+    background: #115E59 !important;
+}
+
+#cancelAttachmentBtn {
+    background: #F1F5F9 !important;
+    border-radius: 10px !important;
+}
+
+@media(max-width:700px) {
+    .attachment-menu {
+        width: 215px;
+        bottom: calc(100% + 9px);
+    }
+
+    .attachment-preview {
+        padding: 10px !important;
+    }
+
+    .attachment-preview-content {
+        max-height: 240px !important;
+    }
+
+    .attachment-preview-image,
+    .attachment-preview-video {
+        max-width: 100% !important;
+        max-height: 220px !important;
+    }
+}
+
+/* PIA ATTACHMENT MENU AND PREVIEW V2 END */
+
+
+
+/* VIDEO VE SES MEDYA OYNATICILARI */
+.attachment-preview-video {
+    display: block;
+    max-width: 100%;
+    max-height: 300px;
+    border-radius: 10px;
+    background: #111;
+}
+
+.attachment-preview-audio {
+    display: block;
+    width: min(100%, 360px);
+    max-width: 100%;
+}
+
+.message-video {
+    display: block;
+    width: 100%;
+    max-width: 360px;
+    max-height: 280px;
+    border-radius: 10px;
+    background: #111;
+    object-fit: contain;
+}
+
+.message-audio {
+    display: block;
+    width: min(100%, 320px);
+    max-width: 100%;
+}
+
+.attachment-preview-video.hidden,
+.attachment-preview-audio.hidden {
+    display: none !important;
+}
+
+@media (max-width: 600px) {
+    .attachment-preview-video,
+    .message-video {
+        max-width: 100%;
+        max-height: 220px;
+    }
+
+    .attachment-preview-audio,
+    .message-audio {
+        width: 100%;
+        max-width: 100%;
+    }
+}
+
+/* PIA CHAT OVAL PROFIL VE MENU TASARIMI */
+
+/* Profil alanı kapsül görünümü */
+.profile-bar {
+    margin: 10px 14px;
+    padding: 9px 13px !important;
+    border: 1px solid #e8ecef !important;
+    border-radius: 999px !important;
+    background: #f7f8f9;
+    gap: 11px;
+    min-height: 62px;
+}
+
+.profile-bar .profile-info {
+    min-width: 0;
+    overflow: hidden;
+}
+
+.profile-bar .profile-info strong {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.profile-bar .my-avatar {
+    flex: 0 0 43px;
+    width: 43px;
+    height: 43px;
+    border-radius: 50% !important;
+}
+
+/* Sol panel sekmeleri ve arkadaş sekmeleri */
+.tabs .tab,
+.friends-navigation .friend-nav {
+    border-radius: 999px !important;
+}
+
+.tabs {
+    gap: 7px;
+    padding-left: 12px;
+    padding-right: 12px;
+}
+
+.tabs .tab {
+    padding: 9px 13px;
+}
+
+.friends-navigation {
+    gap: 7px;
+}
+
+.friends-navigation .friend-nav {
+    padding: 9px 13px;
+}
+
+/* Mesaj menüsünün pencere dışına taşmasını önle */
+.message {
+    min-width: 0;
+}
+
+.message-action-wrapper {
+    max-width: calc(100% - 8px);
+}
+
+.message-action-menu {
+    box-sizing: border-box;
+    width: 185px;
+    max-width: calc(100vw - 24px);
+    right: 0;
+    left: auto;
+    overflow-wrap: anywhere;
+}
+
+/* Sol taraftan gelen mesajlarda menüyü sola hizala */
+.message.received .message-action-menu,
+.message:not(.sent) .message-action-menu {
+    right: auto;
+    left: 0;
+}
+
+/* Sağ kenara yakın mesajlarda menü ekranın içine doğru açılsın */
+.message.sent .message-action-menu {
+    right: 0;
+    left: auto;
+}
+
+/* Mobilde menü sabit ve ekran içinde */
+@media (max-width: 700px) {
+    .message-action-menu {
+        width: min(210px, calc(100vw - 24px));
+        max-width: calc(100vw - 24px);
+        right: 12px;
+        left: auto;
+    }
+
+    .profile-bar {
+        margin: 8px 12px;
+    }
+
+    .tabs {
+        flex-wrap: wrap;
+    }
+}
+/* MESAJ MENUSU - GELEN VE GIDEN MESAJLARDA DOGRU HIZALAMA */
+.message:not(.mine) .message-action-wrapper {
+    left: 7px !important;
+    right: auto !important;
+}
+
+.message:not(.mine) .message-action-menu {
+    left: 0 !important;
+    right: auto !important;
+    max-width: min(185px, calc(100vw - 24px));
+    max-height: min(320px, calc(100vh - 40px));
+    overflow-y: auto;
+}
+
+.message.mine .message-action-wrapper {
+    left: auto !important;
+    right: 7px !important;
+}
+
+.message.mine .message-action-menu {
+    left: auto !important;
+    right: 0 !important;
+    max-width: min(185px, calc(100vw - 24px));
+    max-height: min(320px, calc(100vh - 40px));
+    overflow-y: auto;
+}
+
+/* SOL PANEL BUTONLARI - OVAL TASARIM */
+.sidebar .tab,
+.sidebar .friend-nav,
+.sidebar .friend-action-btn,
+.sidebar .archive-actions button,
+.sidebar .profile-menu-item,
+.sidebar .header-actions button,
+.sidebar .unarchive-btn,
+.sidebar .delete-chat-btn {
+    border-radius: 999px !important;
+}
+
+/* Profil alani oval, avatar dairesel kalsin */
+.sidebar .profile-bar {
+    border-radius: 999px !important;
+}
+
+.sidebar .profile-bar .my-avatar {
+    border-radius: 50% !important;
+}
+
+
+/* MESAJ OKU: Kucuk, sag ustte */
+.message-action-wrapper {
+    top: 4px !important;
+    right: 5px !important;
+    left: auto !important;
+    z-index: 25;
+}
+
+.message-menu-trigger {
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
+    width: 18px !important;
+    height: 18px !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 4px !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    color: #667781 !important;
+    font-size: 14px !important;
+    line-height: 1 !important;
+    opacity: .65 !important;
+}
+
+.message-menu-trigger:hover,
+.message-menu-trigger:focus {
+    opacity: 1 !important;
+    background: #e9edef !important;
+}
+
+/* Gelen mesajlarda ok daima sagda */
+.message:not(.mine) .message-action-wrapper {
+    left: auto !important;
+    right: 5px !important;
+}
+
+/* Saat sag alt kisimda */
+.message-footer {
+    display: flex !important;
+    justify-content: flex-end !important;
+    align-items: center;
+    gap: 4px;
+    margin-top: 4px;
+    text-align: right;
+}
+
+.message-time {
+    font-size: 10px !important;
+    line-height: 1.2;
+}
+
+/* Ok metinle cakismasin */
+.message-content {
+    padding-right: 17px;
+}
+
+/* Mobilde mevcut dokunmatik menu davranisi korunsun */
+@media (hover: none), (max-width: 700px) {
+    .message-menu-trigger {
+        display: none !important;
+    }
+}
+
+
+/* UST SEKME TASARIMI */
+.sidebar .tabs .tab {
+    border-radius: 7px !important;
+    transition: background-color .22s ease,
+                color .22s ease,
+                box-shadow .22s ease,
+                transform .22s ease !important;
+}
+
+.sidebar .tabs .tab:hover {
+    transform: translateY(-1px);
+}
+
+.sidebar .tabs .tab.active {
+    border-radius: 7px !important;
+}
+
+
+/* UST SEKME SAYAC ROZETLERI */
+.tabs .tab-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 19px;
+    height: 19px;
+    margin-left: 6px;
+    padding: 0 5px;
+    border-radius: 10px;
+    background: #C9A24D;
+    color: #1F2A44;
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 19px;
+    vertical-align: middle;
+}
+
+.tabs .tab-count[hidden] {
+    display: none !important;
+}
+/* PiaChat kişi bilgileri sağ paneli */
+.chat-window {
+    position: relative;
+}
+
+.chat-header .chat-call-actions button#conversationInfoBtn {
+    width: 40px;
+    height: 40px;
+    border: 1px solid #dfe5e7;
+    border-radius: 10px;
+    background: #ffffff;
+    color: #54656f;
+    font-size: 22px;
+    cursor: pointer;
+}
+
+.chat-header .chat-call-actions button#conversationInfoBtn:hover {
+    background: #e9edef;
+    color: #008069;
+}
+
+.conversation-info-panel {
+    position: absolute;
+    z-index: 40;
+    top: 76px;
+    right: 0;
+    bottom: 0;
+    width: 350px;
+    max-width: 100%;
+    background: #ffffff;
+    border-left: 1px solid #e9edef;
+    box-shadow: -8px 0 24px rgba(11, 20, 26, .12);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.conversation-info-header {
+    height: 58px;
+    min-height: 58px;
+    padding: 0 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid #e9edef;
+    color: #111b21;
+}
+
+.conversation-info-header button {
+    border: 0;
+    background: transparent;
+    color: #667781;
+    font-size: 27px;
+    cursor: pointer;
+}
+
+.conversation-info-content {
+    flex: 1;
+    overflow-y: auto;
+    background: #f7f8fa;
+}
+
+.conversation-info-profile {
+    padding: 30px 18px 24px;
+    text-align: center;
+    background: #ffffff;
+    border-bottom: 1px solid #e9edef;
+}
+
+.conversation-info-avatar {
+    width: 104px;
+    height: 104px;
+    margin: 0 auto 15px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    border-radius: 50%;
+    background: #d9fdd3;
+    color: #008069;
+    font-size: 32px;
+    font-weight: 600;
+}
+
+.conversation-info-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.conversation-info-profile h3 {
+    margin: 0 0 6px;
+    color: #111b21;
+    font-size: 19px;
+}
+
+.conversation-info-profile span {
+    color: #667781;
+    font-size: 13px;
+}
+
+.conversation-info-section {
+    margin-top: 10px;
+    padding: 18px;
+    background: #ffffff;
+}
+
+.conversation-info-section > strong {
+    display: block;
+    margin-bottom: 12px;
+    color: #008069;
+    font-size: 13px;
+}
+
+.conversation-info-detail {
+    padding: 11px 0;
+    border-bottom: 1px solid #edf0f2;
+}
+
+.conversation-info-detail:last-child {
+    border-bottom: 0;
+}
+
+.conversation-info-detail small,
+.conversation-info-detail strong {
+    display: block;
+}
+
+.conversation-info-detail small {
+    margin-bottom: 5px;
+    color: #667781;
+    font-size: 12px;
+}
+
+.conversation-info-detail strong {
+    color: #111b21;
+    font-size: 14px;
+    font-weight: 500;
+    overflow-wrap: anywhere;
+}
+
+.conversation-info-member {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 10px 0;
+    border-bottom: 1px solid #edf0f2;
+}
+
+.conversation-info-member-avatar {
+    width: 38px;
+    height: 38px;
+    flex: 0 0 38px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    border-radius: 50%;
+    background: #d9fdd3;
+    color: #008069;
+    font-size: 13px;
+}
+
+.conversation-info-member-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.conversation-info-member strong,
+.conversation-info-member small {
+    display: block;
+}
+
+.conversation-info-member strong {
+    color: #111b21;
+    font-size: 13px;
+}
+
+.conversation-info-member small {
+    margin-top: 3px;
+    color: #667781;
+    font-size: 11px;
+}
+
+@media (max-width: 700px) {
+    .conversation-info-panel {
+        top: 0;
+        width: 100%;
+        max-width: 100%;
+    }
+}
+
+/* Sohbet bilgi paneli - medya tarayicisi */
+.conversation-media-browser {
+    padding: 18px 16px 24px;
+    border-top: 1px solid #e9edf0;
+}
+
+.conversation-media-heading {
+    margin: 0 0 14px;
+    color: #263238;
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.conversation-media-tabs {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 4px;
+    margin-bottom: 16px;
+    padding: 4px;
+    background: #f0f2f4;
+    border-radius: 10px;
+}
+
+.conversation-media-tabs button {
+    min-width: 0;
+    padding: 9px 3px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: #657078;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.conversation-media-tabs button.active {
+    background: #fff;
+    color: #087e68;
+    box-shadow: 0 1px 4px rgba(0,0,0,.09);
+}
+
+.conversation-media-empty,
+.conversation-media-loading {
+    padding: 28px 12px;
+    color: #89939a;
+    text-align: center;
+    font-size: 13px;
+}
+
+.conversation-media-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 7px;
+}
+
+.conversation-media-card {
+    position: relative;
+    display: block;
+    min-width: 0;
+    overflow: hidden;
+    aspect-ratio: 1;
+    border-radius: 8px;
+    background: #edf0f2;
+    color: inherit;
+    text-decoration: none;
+}
+
+.conversation-media-card img,
+.conversation-media-card video {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.conversation-media-video {
+    aspect-ratio: 1;
+}
+
+.conversation-media-video video {
+    background: #17212b;
+}
+
+.conversation-media-card small {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    padding: 15px 5px 5px;
+    color: white;
+    background: linear-gradient(transparent, rgba(0,0,0,.65));
+    font-size: 10px;
+    pointer-events: none;
+}
+
+.conversation-media-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.conversation-media-file,
+.conversation-media-link {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    min-width: 0;
+    padding: 11px;
+    border: 1px solid #edf0f2;
+    border-radius: 10px;
+    color: #263238;
+    text-decoration: none;
+    background: #fff;
+}
+
+.conversation-media-file-info,
+.conversation-media-link > span:last-child {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+    gap: 4px;
+}
+
+.conversation-media-file-info strong,
+.conversation-media-link strong {
+    overflow-wrap: anywhere;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.conversation-media-file-info small,
+.conversation-media-link small,
+.conversation-media-audio-title small {
+    color: #89939a;
+    font-size: 11px;
+}
+
+.conversation-media-file-icon,
+.conversation-media-link-icon {
+    display: flex;
+    flex: 0 0 38px;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    border-radius: 9px;
+    background: #edf5f3;
+    color: #087e68;
+    font-size: 10px;
+    font-weight: 700;
+}
+
+.conversation-media-download {
+    color: #087e68;
+    font-size: 20px;
+}
+
+.conversation-media-audio {
+    padding: 12px;
+    border: 1px solid #edf0f2;
+    border-radius: 10px;
+}
+
+.conversation-media-audio-title {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-bottom: 10px;
+}
+
+.conversation-media-audio-title strong {
+    font-size: 12px;
+}
+
+.conversation-media-audio audio {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+}
+
+.conversation-media-link strong {
+    color: #087e68;
+}
+
+@media (max-width: 700px) {
+    .conversation-media-browser {
+        padding: 15px 12px 20px;
+    }
+
+    .conversation-media-tabs button {
+        font-size: 11px;
+    }
+}

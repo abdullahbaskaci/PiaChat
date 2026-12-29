@@ -122,6 +122,8 @@ router.get("/", async (req, res) => {
                         'username', u.username,
                         'full_name', u.full_name,
                         'avatar_url', u.avatar_url,
+                        'email', u.email,
+                        'phone', u.phone,
                         'last_seen_at', u.last_seen_at
                     ))
                     FROM conversation_members cm2
@@ -434,6 +436,68 @@ m.is_edited,
     }
 });
 
+
+
+// SOHBETTE PAYLASILAN TUM MEDYALAR
+router.get("/:id/media", async (req, res) => {
+    try {
+        const membership = await pool.query(`
+            SELECT 1
+            FROM conversation_members
+            WHERE conversation_id = $1
+              AND user_id = $2
+              AND left_at IS NULL
+            LIMIT 1
+        `, [req.params.id, req.user.id]);
+
+        if (!membership.rowCount) {
+            return res.status(403).json({
+                success: false,
+                message: "Bu sohbetin üyesi değilsiniz."
+            });
+        }
+
+        const result = await pool.query(`
+            SELECT
+                m.id,
+                m.sender_id,
+                u.full_name AS sender_name,
+                m.message_type,
+                m.content,
+                m.attachment_url,
+                m.attachment_name,
+                m.attachment_size,
+                m.created_at
+            FROM messages m
+            JOIN users u ON u.id = m.sender_id
+            WHERE m.conversation_id = $1
+              AND m.deleted_at IS NULL
+              AND (
+                    (
+                        m.attachment_url IS NOT NULL
+                        AND m.attachment_url <> ''
+                    )
+                    OR (
+                        m.message_type = 'text'
+                        AND m.content ~* 'https?://'
+                    )
+              )
+            ORDER BY m.created_at DESC
+        `, [req.params.id]);
+
+        res.json({
+            success: true,
+            items: result.rows
+        });
+
+    } catch (error) {
+        console.error("Sohbet medyaları alınamadı:", error);
+        res.status(500).json({
+            success: false,
+            message: "Sohbet medyaları alınamadı."
+        });
+    }
+});
 
 // MESAJ DUZENLEME
 router.put("/:id/messages/:messageId", async (req, res) => {

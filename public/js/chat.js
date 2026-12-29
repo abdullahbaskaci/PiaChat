@@ -559,6 +559,22 @@ async function loadConversationMedia() {
     }
 }
 
+function refreshOpenConversationMedia(message) {
+    if (!currentConversation || !message) return;
+    if (String(currentConversation.id) !== String(message.conversation_id)) return;
+
+    const panel = document.getElementById("conversationInfoPanel");
+    if (!panel || panel.classList.contains("hidden")) return;
+
+    const isMedia = ["image", "video", "audio", "file"].includes(message.message_type);
+    const hasLink = message.message_type === "text" &&
+        /https?:\/\/[^\s<>"']+/i.test(message.content || "");
+
+    if (!isMedia && !hasLink) return;
+
+    conversationMediaConversationId = null;
+    loadConversationMedia();
+}
 document.getElementById("conversationInfoBtn")?.addEventListener("click", async () => {
     if (!currentConversation) return;
 
@@ -1948,6 +1964,7 @@ socket.on("new_message", message => {
     }
     if (currentConversation?.id === message.conversation_id) {
         addMessage(message);
+        refreshOpenConversationMedia(message);
 
         if (message.sender_id !== currentUser?.id) {
             markMessageRead(message);

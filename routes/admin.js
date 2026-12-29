@@ -332,5 +332,226 @@ router.patch("/users/:id/password", async (req, res) => {
     }
 });
 
+
+// ======================================================
+// YONETICI SOHBET VE MESAJ DENETIM API'LERI
+// Yalnizca admin yetkisiyle erisilebilir.
+// Mesaj icerigi goruntuleme islemleri audit log'a yazilir.
+// ======================================================
+
+router.get("/audit/conversations", async (req, res) => {
+    try {
+        const search = String(req.query.search || "").trim().slice(0, 150);
+        const userId = String(req.query.userId || "").trim();
+        const type = String(req.query.type || "").trim();
+        const from = String(req.query.from || "").trim();
+        const to = String(req.query.to || "").trim();
+
+        const result = await pool.query(`
+            SELECT
+                c.id,
+                c.title,
+                c.type,
+                c.created_at,
+                c.updated_at,
+                COALESCE(last_msg.created_at, c.updated_at, c.created_at) AS last_activity,
+                COALESCE(msg_count.total, 0)::int AS message_count,
+                last_msg.content AS last_message,
+                last_msg.message_type AS last_message_type,
+                last_msg.sender_name AS last_sender,
+                COALESCE(participants.items, '[]'::json) AS participants
+            FROM conversations c
+            LEFT JOIN LATERAL (
+                SELECT m.created_at, m.content, m.message_type,
+                       u.full_name AS sender_name
+                FROM messages m
+                LEFT JOIN users u ON u.id = m.sender_id
+                WHERE m.conversation_id = c.id
+                ORDER BY m.created_at DESC
+                LIMIT 1
+            ) last_msg ON TRUE
+            LEFT JOIN LATERAL (
+                SELECT COUNT(*) AS total
+                FROM messages m
+                WHERE m.conversation_id = c.id
+            ) msg_count ON TRUE
+            LEFT JOIN LATERAL (
+                SELECT json_agg(json_build_object(
+                    'id', u.id,
+                    'username', u.username,
+                    'full_name', u.full_name,
+                    'role', u.role,
+                    'joined_at', cm.joined_at,
+                    'left_at', cm.left_at
+                ) ORDER BY u.full_name) AS items
+                FROM conversation_members cm
+                JOIN users u ON u.id = cm.user_id
+                WHERE cm.conversation_id = c.id
+            ) participants ON TRUE
+            WHERE
+                ($1 = '' OR
+                    COALESCE(c.title, '') ILIKE '%' || $1 || '%' OR
+                    COALESCE(last_msg.content, '') ILIKE '%' || $1 || '%' OR
+                    EXISTS (
+                        SELECT 1
+                        FROM conversation_members cm
+                        JOIN users u ON u.id = cm.user_id
+                        WHERE cm.conversation_id = c.id
+                          AND (u.username ILIKE '%' || $1 || '%'
+                               OR u.full_name ILIKE '%' || $1 || '%')
+                    )
+                )
+                AND ($2 = '' OR c.type = $2)
+                AND ($3 = '' OR EXISTS (
+                    SELECT 1 FROM conversation_members cm
+                    WHERE cm.conversation_id = c.id
+                      AND cm.user_id::text = $3
+                ))
+                AND ($4 = '' OR COALESCE(last_msg.created_at, c.updated_at, c.created_at) >= $4::date)
+                AND ($5 = '' OR COALESCE(last_msg.created_at, c.updated_at, c.created_at) < ($5::date + INTERVAL '1 day'))
+            ORDER BY COALESCE(last_msg.created_at, c.updated_at, c.created_at) DESC
+            LIMIT 300
+        `, [search, type, userId, from, to]);
+
+        res.json({ success: true, conversations: result.rows });
+    } catch (error) {
+        console.error("Admin sohbet denetim listesi:", error);
+        res.status(500).json({
+            success: false,
+            message: "Sohbet listesi alınamadı."
+        });
+    }
+});
+
+router.get("/audit/conversations/:id/messages", async (req, res) => {
+    const conversationId = req.params.id;
+
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(conversationId)) {
+        return res.status(400).json({ success: false, message: "Sohbet numarası geçersiz." });
+    }
+
+    try {
+        const exists = await pool.query(
+            "SELECT id, title, type FROM conversations WHERE id = $1",
+            [conversationId]
+        );
+
+        if (!exists.rowCount) {
+            return res.status(404).json({ success: false, message: "Sohbet bulunamadı." });
+        }
+
+        const search = String(req.query.search || "").trim().slice(0, 500);
+        const senderId = String(req.query.senderId || "").trim();
+        const from = String(req.query.from || "").trim();
+        const to = String(req.query.to || "").trim();
+        const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 100, 1), 500);
+        const offset = Math.max(parseInt(req.query.offset, 10) || 0, 0);
+
+        // Her mesaj incelemesi yönetici denetim kayıtlarına yazılır.
+        await pool.query(`
+            INSERT INTO admin_audit_logs
+                (admin_id, action, target_type, target_id, details, ip_address)
+            VALUES ($1, 'message_content_view', 'conversation', $2, $3::jsonb, $4)
+        `, [
+            req.user.id,
+            conversationId,
+            JSON.stringify({
+                search: search || null,
+                sender_id: senderId || null,
+                from: from || null,
+                to: to || null,
+                limit,
+                offset
+            }),
+            req.ip
+        ]);
+
+        const result = await pool.query(`
+            SELECT
+                m.id,
+                m.conversation_id,
+                m.sender_id,
+                COALESCE(u.full_name, u.username, 'Bilinmeyen kullanıcı') AS sender_name,
+                u.username,
+                m.message_type,
+                m.content,
+                m.attachment_url,
+                m.attachment_name,
+                m.attachment_size,
+                m.reply_to,
+                m.is_edited,
+                m.deleted_at,
+                m.created_at,
+                m.updated_at,
+                reply.content AS reply_content,
+                reply_user.full_name AS reply_sender,
+                COALESCE(read_info.read_count, 0)::int AS read_count,
+                COALESCE(read_info.readers, '[]'::json) AS readers
+            FROM messages m
+            LEFT JOIN users u ON u.id = m.sender_id
+            LEFT JOIN messages reply ON reply.id = m.reply_to
+            LEFT JOIN users reply_user ON reply_user.id = reply.sender_id
+            LEFT JOIN LATERAL (
+                SELECT
+                    COUNT(*) AS read_count,
+                    json_agg(json_build_object(
+                        'user_id', mr.user_id,
+                        'username', ru.username,
+                        'full_name', ru.full_name,
+                        'read_at', mr.read_at
+                    ) ORDER BY mr.read_at) AS readers
+                FROM message_reads mr
+                LEFT JOIN users ru ON ru.id = mr.user_id
+                WHERE mr.message_id = m.id
+            ) read_info ON TRUE
+            WHERE m.conversation_id = $1
+              AND ($2 = '' OR
+                   COALESCE(m.content, '') ILIKE '%' || $2 || '%' OR
+                   COALESCE(m.attachment_name, '') ILIKE '%' || $2 || '%')
+              AND ($3 = '' OR m.sender_id::text = $3)
+              AND ($4 = '' OR m.created_at >= $4::date)
+              AND ($5 = '' OR m.created_at < ($5::date + INTERVAL '1 day'))
+            ORDER BY m.created_at DESC
+            LIMIT $6 OFFSET $7
+        `, [conversationId, search, senderId, from, to, limit, offset]);
+
+        const participants = await pool.query(`
+            SELECT u.id, u.username, u.full_name, u.role,
+                   cm.joined_at, cm.left_at, cm.last_read_at
+            FROM conversation_members cm
+            JOIN users u ON u.id = cm.user_id
+            WHERE cm.conversation_id = $1
+            ORDER BY cm.joined_at
+        `, [conversationId]);
+
+        const count = await pool.query(`
+            SELECT COUNT(*)::int AS total
+            FROM messages m
+            WHERE m.conversation_id = $1
+              AND ($2 = '' OR
+                   COALESCE(m.content, '') ILIKE '%' || $2 || '%' OR
+                   COALESCE(m.attachment_name, '') ILIKE '%' || $2 || '%')
+              AND ($3 = '' OR m.sender_id::text = $3)
+              AND ($4 = '' OR m.created_at >= $4::date)
+              AND ($5 = '' OR m.created_at < ($5::date + INTERVAL '1 day'))
+        `, [conversationId, search, senderId, from, to]);
+
+        res.json({
+            success: true,
+            conversation: exists.rows[0],
+            participants: participants.rows,
+            messages: result.rows,
+            total: count.rows[0].total,
+            limit,
+            offset
+        });
+    } catch (error) {
+        console.error("Admin mesaj denetimi:", error);
+        res.status(500).json({
+            success: false,
+            message: "Mesaj kayıtları alınamadı."
+        });
+    }
+});
 module.exports = router;
 

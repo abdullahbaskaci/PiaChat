@@ -104,6 +104,13 @@ tbody tr:hover{background:var(--brand-soft)}
 @media(max-width:700px){.sidebar{width:250px;transform:translateX(-100%);transition:transform .2s;box-shadow:10px 0 35px rgba(0,0,0,.12)}.sidebar.open{transform:translateX(0)}.main{margin-left:0}.topbar{height:64px;padding:0 15px}.mobile-menu{display:grid}.content{padding:23px 14px 35px}.page-heading{align-items:flex-start;flex-direction:column}.page-heading h1{font-size:22px}.stats{grid-template-columns:1fr 1fr}.stat:last-child{grid-column:span 2}.panel-head{align-items:flex-start;flex-direction:column;padding:17px}.tools{width:100%}.search{flex:1}.search input{width:100%}.filter{max-width:125px}.logout{padding:9px 10px}.breadcrumb{font-size:11px}}
 .stats{grid-template-columns:repeat(4,minmax(0,1fr))}
 @media(max-width:900px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#auditPanel input:focus,#auditPanel select:focus{outline:2px solid rgba(15,118,110,.18);border-color:var(--brand)}
+.audit-message{border:1px solid var(--border);border-radius:11px;padding:13px 15px;background:var(--bg);overflow-wrap:anywhere}
+.audit-message-head{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:11px;margin-bottom:8px}
+.audit-message-body{font-size:13px;white-space:pre-wrap;line-height:1.55}
+.audit-meta{font-size:10px;color:var(--muted);margin-top:9px;display:flex;gap:12px;flex-wrap:wrap}
+.audit-tag{display:inline-block;border-radius:20px;padding:4px 8px;font-size:10px;font-weight:700;background:var(--brand-soft);color:var(--brand)}
+.audit-deleted{border-color:#fda4af}
 </style>
 </head>
 <body>
@@ -115,6 +122,7 @@ tbody tr:hover{background:var(--brand-soft)}
   <a href="#overview" class="active"><span class="nav-icon">▦</span> Genel Bakış</a>
   <a href="#usersPanel"><span class="nav-icon">♙</span> Kullanıcı Yönetimi</a>
   <a href="#createUser"><span class="nav-icon">＋</span> Yeni Kullanıcı</a>
+  <a href="#auditPanel"><span class="nav-icon">⌕</span> Mesaj ve Sohbet Denetimi</a>
  </nav>
  <div class="sidebar-bottom">
   <div class="admin-mini"><div class="avatar" id="adminAvatar">A</div><div style="min-width:0"><strong id="adminName">Yönetici</strong><small>Yönetici hesabı</small></div></div>
@@ -174,6 +182,67 @@ tbody tr:hover{background:var(--brand-soft)}
    </div>
    <div class="footer-note" id="tableCount">Kullanıcı listesi yükleniyor...</div>
   </section>
+<section class="panel" id="auditPanel" style="margin-top:28px">
+ <div class="panel-head">
+  <div>
+   <h2 class="panel-title">Mesaj ve Sohbet Denetimi</h2>
+   <div class="panel-subtitle">Sohbet geçmişlerini, katılımcıları ve mesaj kayıtlarını inceleyin. İçerik erişimleri denetim kayıtlarına işlenir.</div>
+  </div>
+  <button class="secondary" type="button" id="auditRefresh">Yenile</button>
+ </div>
+ <div style="padding:18px 22px;display:flex;gap:10px;flex-wrap:wrap;align-items:end">
+  <div class="field" style="margin:0;flex:2;min-width:190px">
+   <label for="auditSearch">Sohbet / kullanıcı / son mesaj ara</label>
+   <input id="auditSearch" placeholder="Arama..." style="width:100%;padding:10px;border:1px solid var(--border);border-radius:9px;background:var(--bg);color:var(--text)">
+  </div>
+  <div class="field" style="margin:0;min-width:130px">
+   <label for="auditType">Sohbet türü</label>
+   <select id="auditType" style="width:100%;padding:10px;border:1px solid var(--border);border-radius:9px;background:var(--bg);color:var(--text)">
+    <option value="">Tümü</option><option value="direct">Birebir</option><option value="group">Grup</option>
+   </select>
+  </div>
+  <div class="field" style="margin:0;min-width:145px">
+   <label for="auditUser">Katılımcı</label>
+   <select id="auditUser" style="width:100%;padding:10px;border:1px solid var(--border);border-radius:9px;background:var(--bg);color:var(--text)">
+    <option value="">Tüm kullanıcılar</option>
+   </select>
+  </div>
+  <div class="field" style="margin:0;min-width:135px">
+   <label for="auditFrom">Başlangıç</label><input type="date" id="auditFrom" style="width:100%;padding:10px;border:1px solid var(--border);border-radius:9px;background:var(--bg);color:var(--text)">
+  </div>
+  <div class="field" style="margin:0;min-width:135px">
+   <label for="auditTo">Bitiş</label><input type="date" id="auditTo" style="width:100%;padding:10px;border:1px solid var(--border);border-radius:9px;background:var(--bg);color:var(--text)">
+  </div>
+  <button class="primary" id="auditSearchBtn" type="button">Filtrele</button>
+ </div>
+ <div id="auditSummary" style="padding:0 22px 13px;color:var(--muted);font-size:11px">Sohbetler yükleniyor...</div>
+ <div class="table-wrap">
+  <table style="min-width:900px">
+   <thead><tr><th>Sohbet</th><th>Tür</th><th>Katılımcılar</th><th>Mesaj</th><th>Son aktivite</th><th>İşlem</th></tr></thead>
+   <tbody id="auditConversations"><tr><td colspan="6" class="empty">Sohbetler yükleniyor...</td></tr></tbody>
+  </table>
+ </div>
+ <div id="auditDetail" style="display:none;border-top:1px solid var(--border);padding:20px 22px">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+   <div><h3 id="auditDetailTitle" style="margin:0 0 5px;font-size:15px">Sohbet detayları</h3><div id="auditParticipants" style="font-size:11px;color:var(--muted)"></div></div>
+   <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <button class="secondary" id="auditExport" type="button">CSV dışa aktar</button>
+    <button class="secondary" id="auditClose" type="button">Kapat</button>
+   </div>
+  </div>
+  <div style="display:flex;gap:9px;flex-wrap:wrap;margin:17px 0">
+   <input id="auditMessageSearch" placeholder="Mesaj metninde ara..." style="flex:2;min-width:180px;padding:10px;border:1px solid var(--border);border-radius:9px;background:var(--bg);color:var(--text)">
+   <select id="auditSender" style="flex:1;min-width:150px;padding:10px;border:1px solid var(--border);border-radius:9px;background:var(--bg);color:var(--text)"><option value="">Tüm gönderenler</option></select>
+   <button class="primary" id="auditMessageSearchBtn" type="button">Mesajlarda ara</button>
+  </div>
+  <div id="auditMessageSummary" style="font-size:11px;color:var(--muted);margin-bottom:10px"></div>
+  <div id="auditMessages" style="display:grid;gap:10px"></div>
+  <div style="display:flex;justify-content:center;gap:10px;margin-top:15px">
+   <button class="secondary" id="auditMore" type="button">Daha eski mesajları yükle</button>
+  </div>
+ </div>
+ <div class="footer-note">Bu ekran yalnızca yetkili yöneticilere açıktır. Mesaj içeriklerinin görüntülenmesi denetim kayıtlarına kaydedilir.</div>
+</section>
  </main>
 </div>
 </div>
@@ -354,7 +423,166 @@ $("onlineStat").addEventListener("keydown",e=>{
 $("closeOnlinePanel").addEventListener("click",()=>{
  $("onlinePanel").style.display="none";
 });
-load();
+let auditConversations = [];
+let auditCurrentId = "";
+let auditCurrentMessages = [];
+let auditOffset = 0;
+const auditLimit = 100;
+
+function auditDate(value) {
+    if (!value) return "-";
+    const d = new Date(value);
+    return Number.isNaN(d.getTime()) ? "-" : d.toLocaleString("tr-TR");
+}
+
+async function loadAuditUsers() {
+    const select = $("auditUser");
+    const sender = $("auditSender");
+    const previous = select.value;
+    const oldSender = sender.value;
+    select.innerHTML = '<option value="">Tüm kullanıcılar</option>';
+    sender.innerHTML = '<option value="">Tüm gönderenler</option>';
+    adminUsers.forEach(u => {
+        const label = (u.full_name || u.username) + " (@" + u.username + ")";
+        const a = document.createElement("option");
+        a.value = u.id; a.textContent = label; select.appendChild(a);
+        const b = document.createElement("option");
+        b.value = u.id; b.textContent = label; sender.appendChild(b);
+    });
+    select.value = previous;
+    sender.value = oldSender;
+}
+
+async function loadAuditConversations() {
+    const params = new URLSearchParams({
+        search: $("auditSearch").value.trim(),
+        type: $("auditType").value,
+        userId: $("auditUser").value,
+        from: $("auditFrom").value,
+        to: $("auditTo").value
+    });
+    $("auditConversations").innerHTML = '<tr><td colspan="6" class="empty">Sohbetler yükleniyor...</td></tr>';
+    try {
+        const data = await api("/api/admin/audit/conversations?" + params.toString());
+        auditConversations = data.conversations || [];
+        $("auditSummary").textContent = auditConversations.length + " sohbet bulundu. En fazla 300 kayıt listelenir.";
+        $("auditConversations").innerHTML = auditConversations.length ? auditConversations.map(c => {
+            const people = (c.participants || []).map(p => escapeHtml(p.full_name || p.username)).join(", ");
+            const title = c.title || ((c.type === "group") ? "Grup sohbeti" : "Birebir sohbet");
+            return `<tr>
+              <td><div class="user-name">${escapeHtml(title)}</div><div class="user-handle">${escapeHtml(c.id)}</div></td>
+              <td>${c.type === "group" ? "Grup" : "Birebir"}</td>
+              <td style="white-space:normal;min-width:180px">${people || "-"}</td>
+              <td>${Number(c.message_count || 0)}</td>
+              <td>${auditDate(c.last_activity)}</td>
+              <td><button class="action-btn" type="button" data-audit-open="${escapeHtml(c.id)}">Mesajları incele</button></td>
+            </tr>`;
+        }).join("") : '<tr><td colspan="6" class="empty">Filtrelerle eşleşen sohbet bulunamadı.</td></tr>';
+    } catch (e) {
+        $("auditSummary").textContent = e.message;
+        $("auditConversations").innerHTML = '<tr><td colspan="6" class="empty">Sohbetler alınamadı.</td></tr>';
+    }
+}
+
+async function openAuditConversation(id) {
+    auditCurrentId = id;
+    auditOffset = 0;
+    auditCurrentMessages = [];
+    const c = auditConversations.find(x => String(x.id) === String(id));
+    $("auditDetail").style.display = "block";
+    $("auditDetailTitle").textContent = c ? (c.title || (c.type === "group" ? "Grup sohbeti" : "Birebir sohbet")) : "Sohbet detayları";
+    $("auditMessages").innerHTML = '<div class="empty">Mesajlar yükleniyor...</div>';
+    $("auditParticipants").textContent = c ? (c.participants || []).map(p => p.full_name || p.username).join(" · ") : "";
+    $("auditMessageSearch").value = "";
+    $("auditSender").value = "";
+    await loadAuditMessages(true);
+    $("auditDetail").scrollIntoView({behavior:"smooth", block:"start"});
+}
+
+async function loadAuditMessages(reset) {
+    if (!auditCurrentId) return;
+    if (reset) {
+        auditOffset = 0;
+        auditCurrentMessages = [];
+    }
+    const params = new URLSearchParams({
+        search: $("auditMessageSearch").value.trim(),
+        senderId: $("auditSender").value,
+        from: $("auditFrom").value,
+        to: $("auditTo").value,
+        limit: String(auditLimit),
+        offset: String(auditOffset)
+    });
+    try {
+        const data = await api("/api/admin/audit/conversations/" + encodeURIComponent(auditCurrentId) + "/messages?" + params.toString());
+        const messages = data.messages || [];
+        auditCurrentMessages = reset ? messages : auditCurrentMessages.concat(messages);
+        $("auditMessageSummary").textContent = "Toplam " + data.total + " mesaj · Gösterilen " + auditCurrentMessages.length + " · Yeni mesajlar önce listelenir.";
+        $("auditMore").style.display = auditCurrentMessages.length < data.total ? "inline-block" : "none";
+        $("auditMessages").innerHTML = auditCurrentMessages.length ? auditCurrentMessages.map(m => {
+            const tags = [];
+            if (m.is_edited) tags.push('<span class="audit-tag">Düzenlendi</span>');
+            if (m.deleted_at) tags.push('<span class="audit-tag" style="background:#fff1f2;color:#be123c">Silinmiş</span>');
+            if (m.reply_to) tags.push('<span class="audit-tag">Yanıt</span>');
+            const attachment = m.attachment_url
+                ? `<div class="audit-meta">📎 <a href="${escapeHtml(m.attachment_url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(m.attachment_name || "Ek dosyayı aç")}</a> · ${m.attachment_size ? (Number(m.attachment_size)/1024).toFixed(1)+" KB" : "Boyut bilinmiyor"}</div>` : "";
+            const reply = m.reply_to
+                ? `<div class="audit-meta">Yanıtlanan: ${escapeHtml(m.reply_sender || "Kullanıcı")} — ${escapeHtml(m.reply_content || "Mesaj içeriği bulunamadı")}</div>` : "";
+            const readers = (m.readers || []).map(r => escapeHtml(r.full_name || r.username) + " (" + auditDate(r.read_at) + ")").join(", ");
+            const body = m.content ? escapeHtml(m.content) : (m.attachment_url ? "Ek dosya" : "İçerik yok");
+            return `<article class="audit-message ${m.deleted_at ? "audit-deleted" : ""}">
+              <div class="audit-message-head"><strong>${escapeHtml(m.sender_name || m.username || "Bilinmeyen kullanıcı")}</strong><span>${auditDate(m.created_at)}</span></div>
+              <div>${tags.join(" ")}</div>
+              <div class="audit-message-body">${body}</div>
+              ${reply}${attachment}
+              <div class="audit-meta"><span>Tür: ${escapeHtml(m.message_type)}</span><span>Okuyan: ${Number(m.read_count || 0)}</span><span>${readers || "Okunma kaydı yok"}</span>${m.deleted_at ? "<span>Silinme: "+auditDate(m.deleted_at)+"</span>" : ""}</div>
+            </article>`;
+        }).join("") : '<div class="empty">Bu filtrelerle eşleşen mesaj yok.</div>';
+    } catch (e) {
+        $("auditMessages").innerHTML = '<div class="empty">' + escapeHtml(e.message) + '</div>';
+    }
+}
+
+function exportAuditCsv() {
+    if (!auditCurrentMessages.length) {
+        alert("Dışa aktarılacak mesaj bulunmuyor.");
+        return;
+    }
+    const columns = ["Tarih","Gönderen","Kullanıcı adı","Mesaj türü","İçerik","Ek dosya","Ek boyutu","Düzenlendi","Silinme tarihi","Yanıtlanan mesaj","Okunma sayısı"];
+    const rows = auditCurrentMessages.map(m => [
+        auditDate(m.created_at),m.sender_name,m.username,m.message_type,m.content,
+        m.attachment_name,m.attachment_size,m.is_edited,auditDate(m.deleted_at),
+        m.reply_content,m.read_count
+    ]);
+    const quote = value => '"' + String(value ?? "").replace(/"/g, '""').replace(/\r?\n/g, " ") + '"';
+    const csv = "\uFEFF" + [columns, ...rows].map(row => row.map(quote).join(";")).join("\r\n");
+    const blob = new Blob([csv], {type:"text/csv;charset=utf-8;"});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = "PiaChat_Mesaj_Denetimi_" + new Date().toISOString().slice(0,10) + ".csv";
+    document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+}
+
+$("auditRefresh").addEventListener("click", loadAuditConversations);
+$("auditSearchBtn").addEventListener("click", loadAuditConversations);
+$("auditSearch").addEventListener("keydown", e => { if (e.key === "Enter") loadAuditConversations(); });
+$("auditType").addEventListener("change", loadAuditConversations);
+$("auditUser").addEventListener("change", loadAuditConversations);
+$("auditFrom").addEventListener("change", loadAuditConversations);
+$("auditTo").addEventListener("change", loadAuditConversations);
+$("auditClose").addEventListener("click", () => { $("auditDetail").style.display = "none"; auditCurrentId = ""; });
+$("auditMessageSearchBtn").addEventListener("click", () => loadAuditMessages(true));
+$("auditMessageSearch").addEventListener("keydown", e => { if (e.key === "Enter") loadAuditMessages(true); });
+$("auditSender").addEventListener("change", () => loadAuditMessages(true));
+$("auditMore").addEventListener("click", () => { auditOffset += auditLimit; loadAuditMessages(false); });
+$("auditExport").addEventListener("click", exportAuditCsv);
+
+document.addEventListener("click", e => {
+    const btn = e.target.closest("[data-audit-open]");
+    if (btn) openAuditConversation(btn.dataset.auditOpen);
+});
+
+load().then(loadAuditUsers);
 refreshOnlineUsers();
 setInterval(refreshOnlineUsers,5000);
 </script>

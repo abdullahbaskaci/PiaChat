@@ -72,6 +72,108 @@ function toast(message) {
     }, 2500);
 }
 
+// Mesaj sesi ve masaüstü bildirimleri
+let piaAudioContext = null;
+
+function playNotificationSound() {
+    try {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) return;
+
+        if (!piaAudioContext) piaAudioContext = new AudioContextClass();
+        if (piaAudioContext.state === "suspended") piaAudioContext.resume();
+
+        const oscillator = piaAudioContext.createOscillator();
+        const gain = piaAudioContext.createGain();
+
+        oscillator.type = "sine";
+        oscillator.frequency.setValueAtTime(880, piaAudioContext.currentTime);
+        oscillator.frequency.setValueAtTime(660, piaAudioContext.currentTime + 0.12);
+
+        gain.gain.setValueAtTime(0.0001, piaAudioContext.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.18, piaAudioContext.currentTime + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, piaAudioContext.currentTime + 0.28);
+
+        oscillator.connect(gain);
+        gain.connect(piaAudioContext.destination);
+        oscillator.start();
+        oscillator.stop(piaAudioContext.currentTime + 0.3);
+    } catch (error) {
+        console.warn("Bildirim sesi çalınamadı:", error);
+    }
+}
+
+async function enablePiaNotifications() {
+    try {
+        if (!("Notification" in window)) {
+            toast("Tarayıcınız bildirimleri desteklemiyor.");
+            return;
+        }
+
+        const permission = await Notification.requestPermission();
+
+        if (permission !== "granted") {
+            toast("Bildirim izni verilmedi.");
+            return;
+        }
+
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (AudioContextClass && !piaAudioContext) {
+            piaAudioContext = new AudioContextClass();
+        }
+        if (piaAudioContext?.state === "suspended") {
+            await piaAudioContext.resume();
+        }
+
+        const button = document.getElementById("enableNotificationsBtn");
+        if (button) button.querySelector("span:last-child").textContent = "Bildirimler açık";
+
+        playNotificationSound();
+        toast("Ses ve masaüstü bildirimleri etkinleştirildi.");
+    } catch (error) {
+        console.error("Bildirim ayarı hatası:", error);
+        toast("Bildirim ayarı etkinleştirilemedi.");
+    }
+}
+
+const notificationButton = document.getElementById("enableNotificationsBtn");
+if (notificationButton) {
+    notificationButton.addEventListener("click", enablePiaNotifications);
+
+    if ("Notification" in window && Notification.permission === "granted") {
+        notificationButton.querySelector("span:last-child").textContent = "Bildirimler açık";
+    }
+}
+
+function notifyIncomingMessage(message) {
+    playNotificationSound();
+
+    const shouldNotify =
+        document.hidden ||
+        !document.hasFocus() ||
+        currentConversation?.id !== message.conversation_id;
+
+    if (!shouldNotify || !("Notification" in window) ||
+        Notification.permission !== "granted") return;
+
+    const title = message.sender_name || message.full_name || "Yeni mesaj";
+    const body = message.content || (
+        message.message_type === "image" ? "Fotoğraf gönderdi." :
+        message.message_type === "file" ? "Dosya gönderdi." :
+        "Size yeni bir mesaj gönderdi."
+    );
+
+    navigator.serviceWorker.ready.then(registration =>
+        registration.showNotification(title, {
+            body: String(body).slice(0, 180),
+            icon: "/icons/icon-192.png",
+            badge: "/icons/icon-192.png",
+            tag: "piachat-" + message.conversation_id,
+            renotify: true,
+            data: { url: "/chat.html" }
+        })
+    ).catch(error => console.warn("Bildirim gösterilemedi:", error));
+}
 // Güvenli metin
 function safeText(value) {
     return String(value ?? "").replace(/[&<>"']/g, char => ({
@@ -1386,6 +1488,9 @@ async function sendAttachment() {
 
 // Yeni mesaj geldiğinde
 socket.on("new_message", message => {
+    if (message.sender_id !== currentUser?.id) {
+        notifyIncomingMessage(message);
+    }
     if (currentConversation?.id === message.conversation_id) {
         addMessage(message);
 

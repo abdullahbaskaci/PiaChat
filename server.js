@@ -1,4 +1,4 @@
-﻿
+
 require("dotenv").config();
 
 const express = require("express");
@@ -33,6 +33,7 @@ app.use(express.static(
 app.use("/api/auth", require("./routes/auth"));
 app.use("/api/conversations", require("./routes/conversations"));
 app.use("/api/friends", require("./routes/friends"));
+app.use("/api/push", require("./routes/push"));
 app.use("/api/admin", require("./routes/admin"));
 app.use("/api/uploads", require("./routes/uploads"));
 

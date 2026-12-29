@@ -1,4 +1,4 @@
-
+﻿
 const socket = io();
 
 const app = document.querySelector(".app");
@@ -103,10 +103,28 @@ function playNotificationSound() {
     }
 }
 
+function urlBase64ToUint8Array(base64String) {
+    const padding = "=".repeat((4 - base64String.length % 4) % 4);
+    const base64 = (base64String + padding)
+        .replace(/-/g, "+")
+        .replace(/_/g, "/");
+
+    const rawData = window.atob(base64);
+    const output = new Uint8Array(rawData.length);
+
+    for (let i = 0; i < rawData.length; ++i) {
+        output[i] = rawData.charCodeAt(i);
+    }
+
+    return output;
+}
+
 async function enablePiaNotifications() {
     try {
-        if (!("Notification" in window)) {
-            toast("Tarayıcınız bildirimleri desteklemiyor.");
+        if (!("Notification" in window) ||
+            !("serviceWorker" in navigator) ||
+            !("PushManager" in window)) {
+            toast("Tarayiciniz push bildirimlerini desteklemiyor.");
             return;
         }
 
@@ -117,25 +135,68 @@ async function enablePiaNotifications() {
             return;
         }
 
+        const registration = await navigator.serviceWorker.ready;
+
+        const keyResponse = await fetch("/api/push/public-key", {
+            credentials: "same-origin"
+        });
+
+        const keyData = await keyResponse.json();
+
+        if (!keyResponse.ok || !keyData.publicKey) {
+            throw new Error(keyData.message || "Push anahtari alinamadi.");
+        }
+
+        let subscription = await registration.pushManager.getSubscription();
+
+        if (!subscription) {
+            subscription = await registration.pushManager.subscribe({
+                userVisibleOnly: true,
+                applicationServerKey: urlBase64ToUint8Array(keyData.publicKey)
+            });
+        }
+
+        const saveResponse = await fetch("/api/push/subscribe", {
+            method: "POST",
+            credentials: "same-origin",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                subscription: subscription.toJSON()
+            })
+        });
+
+        const saveData = await saveResponse.json();
+
+        if (!saveResponse.ok || !saveData.success) {
+            throw new Error(saveData.message || "Abonelik kaydedilemedi.");
+        }
+
         const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+
         if (AudioContextClass && !piaAudioContext) {
             piaAudioContext = new AudioContextClass();
         }
+
         if (piaAudioContext?.state === "suspended") {
             await piaAudioContext.resume();
         }
 
         const button = document.getElementById("enableNotificationsBtn");
-        if (button) button.querySelector("span:last-child").textContent = "Bildirimler açık";
+        const buttonText = button?.querySelector("span:last-child");
+
+        if (buttonText) {
+            buttonText.textContent = "Bildirimler açık";
+        }
 
         playNotificationSound();
-        toast("Ses ve masaüstü bildirimleri etkinleştirildi.");
+        toast("Push bildirimleri başarıyla etkinleştirildi.");
     } catch (error) {
-        console.error("Bildirim ayarı hatası:", error);
-        toast("Bildirim ayarı etkinleştirilemedi.");
+        console.error("Push bildirim ayari hatasi:", error);
+        toast("Bildirimler etkinleştirilemedi: " + error.message);
     }
 }
-
 const notificationButton = document.getElementById("enableNotificationsBtn");
 if (notificationButton) {
     notificationButton.addEventListener("click", enablePiaNotifications);
@@ -247,6 +308,42 @@ function getConversationAvatar(conversation) {
 }
 
 
+
+// Sohbet listesi avatarını fotoğraf veya baş harflerle oluştur
+function renderConversationListAvatar(element, conversation) {
+    if (!element) return;
+
+    const participant = conversation.type === "group"
+        ? null
+        : conversation.participants?.[0];
+
+    const name = conversation.type === "group"
+        ? (conversation.title || "Grup")
+        : (participant?.full_name || participant?.username || "?");
+
+    element.replaceChildren();
+
+    if (!participant?.avatar_url) {
+        element.textContent = initials(name);
+        return;
+    }
+
+    const img = document.createElement("img");
+    img.src = participant.avatar_url;
+    img.alt = name;
+    img.loading = "lazy";
+    img.style.width = "100%";
+    img.style.height = "100%";
+    img.style.objectFit = "cover";
+    img.style.borderRadius = "50%";
+
+    img.addEventListener("error", () => {
+        element.replaceChildren();
+        element.textContent = initials(name);
+    }, { once: true });
+
+    element.appendChild(img);
+}
 // Sohbet kişi bilgileri ve paylaşılan medya paneli
 let conversationMediaItems = [];
 let conversationMediaConversationId = null;
@@ -919,9 +1016,7 @@ function renderConversations() {
         const unreadCount = Number(conversation.unread_count || 0);
 
         item.innerHTML = `
-            <div class="avatar">
-                ${safeText(getConversationAvatar(conversation))}
-            </div>
+            <div class="avatar"></div>
 
             <div class="conversation-details">
                 <strong>${safeText(name)}</strong>
@@ -939,19 +1034,29 @@ function renderConversations() {
             </div>
         `;
 
-        const archiveButton = document.createElement("button");
-        archiveButton.type = "button";
-        archiveButton.className = "archive-chat-btn";
-        archiveButton.textContent = "Arşivle";
+        renderConversationListAvatar(item.querySelector(".avatar"), conversation);
 
-        archiveButton.addEventListener("click", async event => {
+        const menuWrap = document.createElement("div");
+        menuWrap.className = "conversation-menu-wrap";
+
+        const menuButton = document.createElement("button");
+        menuButton.type = "button";
+        menuButton.className = "conversation-menu-btn";
+        menuButton.textContent = "⋮";
+        menuButton.setAttribute("aria-label", "Sohbet seçenekleri");
+
+        const menu = document.createElement("div");
+        menu.className = "conversation-menu hidden";
+
+        const archiveOption = document.createElement("button");
+        archiveOption.type = "button";
+        archiveOption.textContent = "Arşivle";
+
+        archiveOption.addEventListener("click", async event => {
             event.stopPropagation();
-
+            menu.classList.add("hidden");
             try {
-                await api(`/api/conversations/${conversation.id}/archive`, {
-                    method: "POST"
-                });
-
+                await api(`/api/conversations/${conversation.id}/archive`, { method: "POST" });
                 await loadConversations();
                 toast("Sohbet arşivlendi.");
             } catch (error) {
@@ -959,7 +1064,34 @@ function renderConversations() {
             }
         });
 
-        item.appendChild(archiveButton);
+        menuButton.addEventListener("click", event => {
+            event.stopPropagation();
+            document.querySelectorAll(".conversation-menu").forEach(element => {
+                if (element !== menu) element.classList.add("hidden");
+            });
+            menu.classList.toggle("hidden");
+        });
+
+        menu.addEventListener("click", event => event.stopPropagation());
+        const deleteOption = document.createElement("button");
+        deleteOption.type = "button";
+        deleteOption.textContent = "Sohbeti sil";
+        deleteOption.addEventListener("click", async event => {
+            event.stopPropagation();
+            menu.classList.add("hidden");
+            if (!confirm("Bu sohbeti kendi listenizden silmek istiyor musunuz?")) return;
+            try {
+                await api(`/api/conversations/${conversation.id}`, { method: "DELETE" });
+                await loadConversations();
+                toast("Sohbet listenizden silindi.");
+            } catch (error) {
+                toast(error.message || "Sohbet silinemedi.");
+            }
+        });
+
+        menu.append(archiveOption, deleteOption);
+        menuWrap.append(menuButton, menu);
+        item.appendChild(menuWrap);
         item.addEventListener("click", () => {
             openConversation(conversation);
         });
@@ -985,20 +1117,36 @@ function renderArchivedConversations() {
         const name = getConversationName(conversation);
 
         item.innerHTML = `
-            <div class="avatar">
-                ${safeText(getConversationAvatar(conversation))}
-            </div>
+            <div class="avatar"></div>
 
             <div class="conversation-details">
                 <strong>${safeText(name)}</strong>
                 <small>${safeText(conversation.last_message || "Mesajlaşmaya başlayın")}</small>
             </div>
 
-            <div class="archive-actions">
-                <button type="button" class="unarchive-btn">Geri al</button>
-                <button type="button" class="delete-chat-btn">Sil</button>
+            <div class="conversation-menu-wrap">
+                <button type="button" class="conversation-menu-btn" aria-label="Sohbet seçenekleri">⋮</button>
+                <div class="conversation-menu hidden">
+                    <button type="button" class="unarchive-btn">Arşivden çıkar</button>
+                    <button type="button" class="delete-chat-btn">Sohbeti sil</button>
+                </div>
             </div>
         `;
+
+        renderConversationListAvatar(item.querySelector(".avatar"), conversation);
+
+        const menuButton = item.querySelector(".conversation-menu-btn");
+        const menu = item.querySelector(".conversation-menu");
+
+        menuButton.addEventListener("click", event => {
+            event.stopPropagation();
+            document.querySelectorAll(".conversation-menu").forEach(element => {
+                if (element !== menu) element.classList.add("hidden");
+            });
+            menu.classList.toggle("hidden");
+        });
+
+        menu.addEventListener("click", event => event.stopPropagation());
 
         item.querySelector(".unarchive-btn").addEventListener("click", async event => {
             event.stopPropagation();
@@ -1249,7 +1397,7 @@ function renderFriendItems(items, type) {
                 <small>@${safeText(user.username)}</small>
             </div>
             <button type="button" class="friend-actions-toggle"
-                    aria-expanded="false" aria-label="İşlemleri aç">⌄</button>
+                    aria-expanded="false" aria-label="İşlemleri aç">⋮</button>
             <div class="friend-item-actions hidden">${actions}</div>
         `;
 
@@ -1292,7 +1440,7 @@ document.getElementById("friendsListContent").addEventListener("click", async ev
 
         panel.classList.toggle("hidden", !opening);
         toggle.setAttribute("aria-expanded", String(opening));
-        toggle.textContent = opening ? "⌃" : "⌄";
+        toggle.textContent = "⋮";
         return;
     }
     const button = event.target.closest("[data-action]");
@@ -1404,7 +1552,7 @@ async function openConversation(conversation) {
     document.getElementById("chatAvatar").textContent =
         getConversationAvatar(conversation);
 
-    document.getElementById("chatStatus").textContent = "PiaChat";
+    document.getElementById("chatStatus").textContent = (currentConversation?.participants || []).find(p => String(p.id) !== String(currentUser?.id))?.phone || "";
     document.getElementById("conversationInfoPanel")?.classList.add("hidden");
     renderConversationInfoPanel();
 
@@ -2035,7 +2183,7 @@ socket.on("typing", data => {
     ) return;
 
     document.getElementById("chatStatus").textContent =
-        data.is_typing ? "Yazıyor..." : "PiaChat";
+        data.is_typing ? "Yazıyor..." : ((currentConversation?.participants || []).find(p => String(p.id) !== String(currentUser?.id))?.phone || "");
 });
 
 socket.on("connect_error", () => {
@@ -2194,6 +2342,20 @@ let pendingIceCandidates = new Map();
 let callMuted = false;
 let callCameraEnabled = true;
 let callFacingMode = "user";
+let incomingCallRingtoneTimer = null;
+
+function startIncomingCallRingtone() {
+    stopIncomingCallRingtone();
+    playNotificationSound();
+    incomingCallRingtoneTimer = setInterval(playNotificationSound, 1200);
+}
+
+function stopIncomingCallRingtone() {
+    if (incomingCallRingtoneTimer) {
+        clearInterval(incomingCallRingtoneTimer);
+        incomingCallRingtoneTimer = null;
+    }
+}
 
 const incomingCallModal = document.getElementById("incomingCallModal");
 const activeCallModal = document.getElementById("activeCallModal");
@@ -2206,7 +2368,156 @@ function hideCallModal(element) {
     if (element) element.classList.add("hidden");
 }
 
+let callControlsHideTimer = null;
+
+function showCallControls() {
+    if (!activeCallModal || activeCallModal.classList.contains("hidden")) return;
+
+    activeCallModal.classList.remove("call-ui-hidden");
+
+    clearTimeout(callControlsHideTimer);
+    callControlsHideTimer = setTimeout(() => {
+        if (!activeCallModal.classList.contains("hidden")) {
+            activeCallModal.classList.add("call-ui-hidden");
+        }
+    }, 5000);
+}
+
+function resetCallControls() {
+    clearTimeout(callControlsHideTimer);
+    callControlsHideTimer = null;
+
+    activeCallModal?.classList.remove("call-ui-hidden");
+    activeCallModal?.classList.remove("audio-call-mode");
+    activeCallModal?.classList.remove("call-muted");
+    activeCallModal?.classList.remove("call-camera-off");
+}
+
+function prepareActiveCallUI() {
+    if (!activeCallModal) return;
+
+    activeCallModal.classList.remove("call-ui-hidden");
+    activeCallModal.classList.toggle(
+        "audio-call-mode",
+        activeCallData?.call_type === "audio"
+    );
+
+    const cameraButton = document.getElementById("cameraCallBtn");
+    const switchButton = document.getElementById("switchCameraBtn");
+
+    if (cameraButton) cameraButton.disabled = activeCallData?.call_type !== "video";
+    if (switchButton) switchButton.disabled = activeCallData?.call_type !== "video";
+
+    showCallControls();
+}
+
+activeCallModal?.addEventListener("pointerdown", () => {
+    showCallControls();
+});
+
+document.getElementById("muteCallBtn")?.addEventListener("click", () => {
+    if (!localCallStream) return;
+
+    callMuted = !callMuted;
+
+    localCallStream.getAudioTracks().forEach(track => {
+        track.enabled = !callMuted;
+    });
+
+    activeCallModal?.classList.toggle("call-muted", callMuted);
+
+    const button = document.getElementById("muteCallBtn");
+    if (button) {
+        button.title = callMuted ? "Mikrofonu aç" : "Mikrofonu kapat";
+        button.setAttribute("aria-label", button.title);
+    }
+
+    showCallControls();
+});
+
+document.getElementById("cameraCallBtn")?.addEventListener("click", () => {
+    if (!localCallStream || activeCallData?.call_type !== "video") return;
+
+    const tracks = localCallStream.getVideoTracks();
+    if (!tracks.length) return;
+
+    callCameraEnabled = !callCameraEnabled;
+
+    tracks.forEach(track => {
+        track.enabled = callCameraEnabled;
+    });
+
+    activeCallModal?.classList.toggle("call-camera-off", !callCameraEnabled);
+
+    const button = document.getElementById("cameraCallBtn");
+    if (button) {
+        button.title = callCameraEnabled ? "Kamerayı kapat" : "Kamerayı aç";
+        button.setAttribute("aria-label", button.title);
+    }
+
+    showCallControls();
+});
+
+document.getElementById("switchCameraBtn")?.addEventListener("click", async () => {
+    if (!localCallStream || activeCallData?.call_type !== "video") return;
+
+    let newStream = null;
+
+    try {
+        const nextFacingMode = callFacingMode === "user" ? "environment" : "user";
+
+        newStream = await navigator.mediaDevices.getUserMedia({
+            audio: false,
+            video: { facingMode: { ideal: nextFacingMode } }
+        });
+
+        const newTrack = newStream.getVideoTracks()[0];
+        const oldTrack = localCallStream.getVideoTracks()[0];
+
+        if (!newTrack) {
+            throw new Error("Yeni kamera görüntüsü alınamadı.");
+        }
+
+        const replaceJobs = [];
+
+        callPeerConnections.forEach(pc => {
+            pc.getSenders().forEach(sender => {
+                if (sender.track?.kind === "video") {
+                    replaceJobs.push(sender.replaceTrack(newTrack));
+                }
+            });
+        });
+
+        await Promise.all(replaceJobs);
+
+        if (oldTrack) {
+            localCallStream.removeTrack(oldTrack);
+            oldTrack.stop();
+        }
+
+        localCallStream.addTrack(newTrack);
+        newTrack.enabled = callCameraEnabled;
+
+        const localVideo = document.getElementById("localCallVideo");
+        localVideo.srcObject = localCallStream;
+        localVideo.classList.remove("hidden");
+
+        callFacingMode = nextFacingMode;
+
+        showCallControls();
+    } catch (error) {
+        console.error("Kamera değiştirme hatası:", error);
+
+        if (newStream) {
+            newStream.getTracks().forEach(track => track.stop());
+        }
+
+        toast("Kamera değiştirilemedi: " + error.message);
+    }
+});
 function resetCallUI() {
+    stopIncomingCallRingtone();
+    resetCallControls();
     hideCallModal(incomingCallModal);
     hideCallModal(activeCallModal);
 
@@ -2296,6 +2607,7 @@ async function startCall(callType) {
         document.getElementById("activeCallStatus").textContent =
             "Katılımcılar bekleniyor...";
 
+        prepareActiveCallUI();
         showCallModal(activeCallModal);
     });
 }
@@ -2322,11 +2634,13 @@ socket.on("call_incoming", data => {
     document.getElementById("incomingCallType").textContent =
         data.call_type === "video" ? "Görüntülü arama" : "Sesli arama";
 
+    startIncomingCallRingtone();
     showCallModal(incomingCallModal);
 });
 
 document.getElementById("acceptCallBtn")?.addEventListener("click", async () => {
     if (!incomingCallData) return;
+    stopIncomingCallRingtone();
 
     const call = incomingCallData;
     const mediaReady = await startCallMedia(call.call_type);
@@ -2365,12 +2679,14 @@ document.getElementById("acceptCallBtn")?.addEventListener("click", async () => 
             "Bağlanıyor...";
 
         hideCallModal(incomingCallModal);
+        prepareActiveCallUI();
         showCallModal(activeCallModal);
     });
 });
 
 document.getElementById("rejectCallBtn")?.addEventListener("click", () => {
     if (!incomingCallData) return;
+    stopIncomingCallRingtone();
 
     socket.emit("call_reject", {
         call_id: incomingCallData.call_id
@@ -2599,4 +2915,11 @@ async function initialize() {
 }
 
 initialize();
+
+
+
+
+
+
+
 

@@ -1,6 +1,7 @@
 const express = require("express");
 const pool = require("../config/database");
 const auth = require("../middleware/auth");
+const { sendPushNotification } = require("../services/push");
 
 const router = express.Router();
 router.use(auth);
@@ -133,6 +134,16 @@ router.post("/requests", async (req, res) => {
 
             notifyUser(req.app.get("io"), recipientId, "friend_request_received", {
                 request: inserted.rows[0]
+            });
+
+            sendPushNotification(recipientId, {
+                title: "Yeni arkadaşlık isteği",
+                body: (req.user.full_name || req.user.username) + " size arkadaşlık isteği gönderdi.",
+                tag: "friend-request-" + inserted.rows[0].id,
+                url: "/chat.html",
+                type: "friend_request"
+            }).catch(error => {
+                console.error("Arkadaşlık push bildirimi hatası:", error);
             });
 
             res.status(201).json({ success: true, request: inserted.rows[0] });

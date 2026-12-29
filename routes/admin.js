@@ -81,6 +81,64 @@ router.get("/users", async (req, res) => {
     }
 });
 
+router.get("/pending-registrations", async (req, res) => {
+    try {
+        const result = await pool.query(`
+            SELECT id, username, full_name, phone, created_at
+            FROM users
+            WHERE approval_status = 'pending'
+            ORDER BY created_at ASC
+        `);
+        res.json({ success: true, users: result.rows });
+    } catch (error) {
+        console.error("Bekleyen kayıtlar alınamadı:", error);
+        res.status(500).json({ success: false, message: "Bekleyen kayıtlar alınamadı." });
+    }
+});
+
+router.patch("/users/:id/approval", async (req, res) => {
+    try {
+        const status = String(req.body.status || "");
+
+        if (!["approved", "rejected"].includes(status)) {
+            return res.status(400).json({ success: false, message: "Geçersiz onay durumu." });
+        }
+
+        const result = await pool.query(`
+            UPDATE users
+            SET approval_status = $1,
+                is_active = $2,
+                updated_at = NOW()
+            WHERE id = $3
+              AND approval_status = 'pending'
+            RETURNING id, username, full_name, approval_status, is_active
+        `, [status, status === "approved", req.params.id]);
+
+        if (!result.rowCount) {
+            return res.status(404).json({
+                success: false,
+                message: "Bekleyen başvuru bulunamadı."
+            });
+        }
+
+        if (status === "rejected") {
+            await pool.query(`
+                UPDATE user_sessions
+                SET revoked_at = NOW()
+                WHERE user_id = $1 AND revoked_at IS NULL
+            `, [req.params.id]);
+        }
+
+        res.json({
+            success: true,
+            message: status === "approved" ? "Üyelik onaylandı." : "Başvuru reddedildi.",
+            user: result.rows[0]
+        });
+    } catch (error) {
+        console.error("Üyelik onay işlemi hatası:", error);
+        res.status(500).json({ success: false, message: "Onay işlemi tamamlanamadı." });
+    }
+});
 router.post("/users", async (req, res) => {
     try {
         const username = String(req.body.username || "").trim();
@@ -556,5 +614,7 @@ router.get("/audit/conversations/:id/messages", async (req, res) => {
     }
 });
 module.exports = router;
+
+
 
 

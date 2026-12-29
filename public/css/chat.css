@@ -3915,3 +3915,560 @@ body {
         font-size: 11px;
     }
 }
+
+/* PIA CHAT WHATSAPP TAM EKRAN ARAMA */
+#activeCallModal {
+    position: fixed !important;
+    inset: 0 !important;
+    z-index: 99999 !important;
+    width: 100% !important;
+    height: 100vh !important;
+    height: 100dvh !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    display: flex;
+    align-items: stretch;
+    justify-content: stretch;
+    background: #080b10 !important;
+    overflow: hidden !important;
+}
+
+#activeCallModal.hidden {
+    display: none !important;
+}
+
+#activeCallModal .active-call-content {
+    position: relative !important;
+    width: 100% !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: #080b10 !important;
+    overflow: hidden !important;
+}
+
+#activeCallModal .active-call-header {
+    position: absolute !important;
+    z-index: 5;
+    top: 0;
+    left: 0;
+    right: 0;
+    padding: calc(18px + env(safe-area-inset-top)) 16px 28px;
+    color: #fff;
+    text-align: center;
+    background: linear-gradient(to bottom, rgba(0,0,0,.65), transparent);
+    transition: opacity .2s ease, visibility .2s ease;
+}
+
+#activeCallModal .active-call-header strong,
+#activeCallModal .active-call-header span {
+    display: block;
+    color: #fff;
+}
+
+#activeCallModal .active-call-header span {
+    margin-top: 5px;
+    font-size: 12px;
+    opacity: .8;
+}
+
+#activeCallModal #remoteVideos {
+    position: absolute !important;
+    inset: 0 !important;
+    display: grid !important;
+    grid-template-columns: 1fr;
+    grid-template-rows: 1fr;
+    gap: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #080b10;
+}
+
+#activeCallModal #remoteVideos video {
+    width: 100% !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    object-fit: cover !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: #080b10;
+}
+
+#activeCallModal .local-call-video {
+    position: absolute !important;
+    z-index: 8;
+    top: calc(16px + env(safe-area-inset-top));
+    right: 14px;
+    bottom: auto !important;
+    width: clamp(90px, 27vw, 125px) !important;
+    height: clamp(125px, 34vw, 165px) !important;
+    min-height: 0 !important;
+    object-fit: cover;
+    border: 1px solid rgba(255,255,255,.55) !important;
+    border-radius: 13px !important;
+    background: #20252c;
+    box-shadow: 0 4px 18px rgba(0,0,0,.35);
+}
+
+#activeCallModal .active-call-controls {
+    position: absolute !important;
+    z-index: 10;
+    left: 50% !important;
+    bottom: calc(18px + env(safe-area-inset-bottom)) !important;
+    transform: translateX(-50%);
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(7px, 2.5vw, 13px) !important;
+    width: max-content !important;
+    max-width: calc(100% - 20px);
+    margin: 0 !important;
+    padding: 12px 16px !important;
+    border-radius: 40px;
+    background: rgba(20,24,30,.78);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    transition: opacity .2s ease, visibility .2s ease;
+}
+
+#activeCallModal .active-call-controls button {
+    display: flex !important;
+    flex: 0 0 48px !important;
+    align-items: center;
+    justify-content: center;
+    width: 48px !important;
+    min-width: 48px !important;
+    max-width: 48px !important;
+    height: 48px !important;
+    min-height: 48px !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 50% !important;
+    background: #343b46 !important;
+    color: transparent !important;
+    font-size: 0 !important;
+    box-shadow: none !important;
+}
+
+#activeCallModal .active-call-controls button::before {
+    color: #fff;
+    font-size: 21px;
+    line-height: 1;
+}
+
+#activeCallModal #muteCallBtn::before { content: "🎙"; }
+#activeCallModal #cameraCallBtn::before { content: "▣"; }
+#activeCallModal #switchCameraBtn::before { content: "⟳"; }
+
+#activeCallModal #endCallBtn {
+    background: #e53945 !important;
+}
+
+#activeCallModal #endCallBtn::before {
+    content: "☎";
+    font-size: 23px;
+}
+
+#activeCallModal .active-call-controls button:disabled {
+    opacity: .35;
+}
+
+#activeCallModal.call-muted #muteCallBtn,
+#activeCallModal.call-camera-off #cameraCallBtn {
+    background: #b8323d !important;
+}
+
+#activeCallModal.call-ui-hidden .active-call-controls,
+#activeCallModal.call-ui-hidden .active-call-header {
+    opacity: 0 !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+}
+
+#activeCallModal.audio-call-mode #remoteVideos {
+    display: none !important;
+}
+
+#activeCallModal.audio-call-mode .active-call-header {
+    top: 50%;
+    transform: translateY(-50%);
+    padding: 20px;
+    background: none;
+}
+
+#activeCallModal.audio-call-mode .active-call-header strong {
+    font-size: 23px;
+}
+
+#activeCallModal.audio-call-mode .local-call-video {
+    display: none !important;
+}
+
+@media (max-width: 380px) {
+    #activeCallModal .active-call-controls {
+        gap: 6px !important;
+        padding: 10px !important;
+    }
+
+    #activeCallModal .active-call-controls button {
+        flex-basis: 44px !important;
+        width: 44px !important;
+        min-width: 44px !important;
+        max-width: 44px !important;
+        height: 44px !important;
+        min-height: 44px !important;
+    }
+}
+
+/* PIA CHAT ARAMA BUTON RENK VE ISIMLERI */
+#incomingCallModal #acceptCallBtn {
+    background: #16a34a !important;
+    color: #fff !important;
+}
+
+#incomingCallModal #rejectCallBtn {
+    background: #dc3545 !important;
+    color: #fff !important;
+}
+
+#activeCallModal .active-call-controls {
+    gap: clamp(5px, 1.5vw, 10px) !important;
+    padding: 10px 12px !important;
+}
+
+#activeCallModal .active-call-controls button {
+    flex: 0 0 68px !important;
+    width: 68px !important;
+    min-width: 68px !important;
+    max-width: 68px !important;
+    height: 62px !important;
+    min-height: 62px !important;
+    padding: 5px 2px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: center !important;
+    align-items: center !important;
+    gap: 5px !important;
+    border-radius: 13px !important;
+    color: #fff !important;
+    font-size: 10px !important;
+    font-weight: 500 !important;
+    line-height: 1.1 !important;
+    white-space: nowrap !important;
+}
+
+#activeCallModal .active-call-controls button::before {
+    display: block;
+    font-size: 19px !important;
+    line-height: 1 !important;
+}
+
+#activeCallModal #endCallBtn {
+    background: #dc3545 !important;
+}
+
+@media (max-width: 380px) {
+    #activeCallModal .active-call-controls {
+        gap: 4px !important;
+        padding: 8px 6px !important;
+    }
+
+    #activeCallModal .active-call-controls button {
+        flex-basis: 62px !important;
+        width: 62px !important;
+        min-width: 62px !important;
+        max-width: 62px !important;
+        height: 58px !important;
+        min-height: 58px !important;
+        font-size: 9px !important;
+    }
+}
+
+/* SOHBET UC NOKTA MENU */
+.conversation-item {
+    position: relative;
+}
+
+.conversation-menu-wrap {
+    position: relative;
+    margin-left: auto;
+    flex-shrink: 0;
+}
+
+.conversation-menu-btn {
+    width: 30px;
+    height: 34px;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: #667781;
+    font-size: 23px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.conversation-menu-btn:hover {
+    background: #edf1f3;
+}
+
+.conversation-menu {
+    position: absolute;
+    z-index: 100;
+    top: 32px;
+    right: 0;
+    min-width: 135px;
+    padding: 5px;
+    background: #fff;
+    border: 1px solid #e8eaed;
+    border-radius: 9px;
+    box-shadow: 0 5px 18px rgba(0,0,0,.14);
+}
+
+.conversation-menu button {
+    width: 100%;
+    padding: 10px 12px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: #303b43;
+    text-align: left;
+    cursor: pointer;
+}
+
+.conversation-menu button:hover {
+    background: #f2f4f5;
+}
+
+/* UC NOKTA MENULERI - ARKADAS VE ARSIV */
+#friendsListContent .friend-contact-card {
+    position: relative !important;
+}
+
+#friendsListContent .friend-item-actions {
+    position: absolute !important;
+    top: 48px !important;
+    right: 12px !important;
+    z-index: 150 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    justify-content: flex-start !important;
+    gap: 3px !important;
+    width: max-content !important;
+    min-width: 145px !important;
+    padding: 6px !important;
+    background: #fff !important;
+    border: 1px solid #e8eaed !important;
+    border-radius: 9px !important;
+    box-shadow: 0 5px 18px rgba(0,0,0,.14) !important;
+}
+
+#friendsListContent .friend-item-actions.hidden {
+    display: none !important;
+}
+
+#friendsListContent .friend-item-actions .friend-action-btn {
+    width: 100% !important;
+    text-align: left !important;
+    justify-content: flex-start !important;
+    border-radius: 6px !important;
+}
+
+/* UC NOKTA MENULERI - ORTAK KOMPAKT TASARIM */
+.conversation-menu {
+    min-width: 155px !important;
+    padding: 5px !important;
+    border-radius: 9px !important;
+    box-shadow: 0 5px 18px rgba(0,0,0,.14) !important;
+}
+
+.conversation-menu button {
+    padding: 9px 11px !important;
+    font-size: 13px !important;
+    font-weight: 500 !important;
+    line-height: 1.35 !important;
+    border-radius: 6px !important;
+}
+
+.conversation-menu-btn,
+#friendsListContent .friend-actions-toggle {
+    width: 30px !important;
+    height: 32px !important;
+    font-size: 21px !important;
+    line-height: 1 !important;
+}
+
+#friendsListContent .friend-item-actions {
+    min-width: 155px !important;
+    padding: 5px !important;
+    gap: 3px !important;
+    border-radius: 9px !important;
+    box-shadow: 0 5px 18px rgba(0,0,0,.14) !important;
+}
+
+#friendsListContent .friend-item-actions .friend-action-btn {
+    min-height: 34px !important;
+    padding: 8px 11px !important;
+    font-size: 13px !important;
+    font-weight: 500 !important;
+    line-height: 1.35 !important;
+    border-radius: 6px !important;
+}
+
+/* PIA CHAT - ORTAK ROBOTO TIPOGRAFI STANDARDI */
+:root {
+    --font-main: "Roboto", Arial, sans-serif;
+    --font-size-base: 14px;
+    --font-size-small: 12px;
+    --font-size-control: 14px;
+}
+
+html,
+body,
+body *,
+body *::before,
+body *::after {
+    font-family: var(--font-main);
+}
+
+body {
+    font-size: var(--font-size-base);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+}
+
+button,
+input,
+select,
+textarea {
+    font-family: var(--font-main);
+    font-size: var(--font-size-control);
+}
+
+
+/* PROFIL DUZENLEME - MODERN TASARIM */
+.profile-edit-content {
+    width: min(100% - 24px, 460px) !important;
+    padding: 30px !important;
+    border-radius: 20px !important;
+}
+
+.profile-edit-content h3 {
+    font-size: 21px;
+    font-weight: 700;
+    margin-bottom: 25px;
+}
+
+.profile-edit-avatar-area {
+    position: relative;
+    width: 116px;
+    margin: 0 auto 30px;
+    gap: 12px;
+}
+
+.profile-preview-avatar {
+    width: 104px;
+    height: 104px;
+    border: 3px solid #fff;
+    box-shadow: 0 3px 14px rgba(0,0,0,.12);
+}
+
+.profile-photo-label {
+    padding: 8px 16px;
+    border-radius: 9px;
+    font-size: 13px;
+}
+
+.profile-photo-remove-btn {
+    position: absolute !important;
+    top: 73px;
+    right: -2px;
+    z-index: 2;
+    width: 34px !important;
+    height: 34px !important;
+    padding: 8px !important;
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
+    border: 2px solid #fff !important;
+    border-radius: 50% !important;
+    background: #f4e9e7 !important;
+    color: #b44848 !important;
+    cursor: pointer;
+    box-shadow: 0 2px 8px rgba(0,0,0,.14);
+}
+
+.profile-photo-remove-btn svg {
+    width: 17px;
+    height: 17px;
+}
+
+.profile-photo-remove-btn:hover {
+    background: #b44848 !important;
+    color: #fff !important;
+}
+
+.profile-field-row {
+    display: grid;
+    grid-template-columns: 105px minmax(0, 1fr);
+    align-items: center;
+    gap: 12px;
+    margin-top: 14px;
+}
+
+.profile-field-row .profile-field-label {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 600;
+    color: #625b50;
+}
+
+.profile-field-row input[type="text"] {
+    width: 100%;
+    min-width: 0;
+    min-height: 43px;
+    padding: 9px 12px;
+    border: 1px solid #e5e0d7;
+    border-radius: 9px;
+    background: #fff;
+    font-size: 14px;
+}
+
+.profile-field-row input[readonly] {
+    background: #f3f2ef;
+    color: #77736c;
+    border-color: #e9e6df;
+    cursor: not-allowed;
+}
+
+.profile-edit-actions {
+    gap: 12px;
+    margin-top: 26px;
+}
+
+.profile-edit-actions button {
+    min-height: 43px;
+    border-radius: 10px;
+    font-size: 14px;
+}
+
+@media (max-width: 420px) {
+    .profile-edit-content {
+        padding: 25px 19px !important;
+    }
+
+    .profile-field-row {
+        grid-template-columns: 88px minmax(0, 1fr);
+        gap: 8px;
+    }
+}

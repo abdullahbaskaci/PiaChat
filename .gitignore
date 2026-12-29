@@ -26,3 +26,5 @@ Thumbs.db
 *.call-backup
 piachat_data_copy.sql
 piachat_data_insert.sql
+
+arsiv/

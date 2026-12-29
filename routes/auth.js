@@ -47,12 +47,86 @@ const loginLimiter = rateLimit({
     }
 });
 
+const registerLimiter = rateLimit({
+    windowMs: 60 * 60 * 1000,
+    limit: 5,
+    standardHeaders: true,
+    legacyHeaders: false
+});
+
 const cookieOptions = {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "strict",
     path: "/"
 };
+
+router.post("/register", registerLimiter, async (req, res) => {
+    try {
+        const fullName = String(req.body.fullName || "").trim();
+        const username = String(req.body.username || "").trim().toLowerCase();
+        const phone = String(req.body.phone || "").replace(/\D/g, "");
+        const password = String(req.body.password || "");
+        const passwordConfirm = String(req.body.passwordConfirm || "");
+        const termsAccepted = req.body.termsAccepted === true;
+
+        if (!fullName || !username || !phone || !password || !passwordConfirm) {
+            return res.status(400).json({ success: false, message: "Tüm zorunlu alanları doldurun." });
+        }
+
+        if (fullName.length > 150 || !/^[a-z0-9_.-]{3,50}$/.test(username)) {
+            return res.status(400).json({ success: false, message: "Ad soyad veya kullanıcı adı geçersiz." });
+        }
+
+        if (phone.length < 10 || phone.length > 15) {
+            return res.status(400).json({ success: false, message: "Geçerli bir telefon numarası girin." });
+        }
+
+        if (password.length < 8 || !/[A-Z]/.test(password) ||
+            !/[a-z]/.test(password) || !/[0-9]/.test(password) ||
+            !/[^A-Za-z0-9]/.test(password)) {
+            return res.status(400).json({
+                success: false,
+                message: "Şifre en az 8 karakter; büyük/küçük harf, rakam ve özel karakter içermelidir."
+            });
+        }
+
+        if (password !== passwordConfirm) {
+            return res.status(400).json({ success: false, message: "Şifreler eşleşmiyor." });
+        }
+
+        if (!termsAccepted) {
+            return res.status(400).json({ success: false, message: "Kullanım koşullarını kabul etmelisiniz." });
+        }
+
+        const passwordHash = await bcrypt.hash(password, 12);
+
+        await pool.query(`
+            INSERT INTO users
+                (username, password_hash, full_name, phone, role, is_active, approval_status)
+            VALUES ($1, $2, $3, $4, 'user', FALSE, 'pending')
+        `, [username, passwordHash, fullName, phone]);
+
+        return res.status(201).json({
+            success: true,
+            message: "Başvurunuz alındı. Yönetici onayından sonra giriş yapabilirsiniz."
+        });
+
+    } catch (error) {
+        if (error.code === "23505") {
+            return res.status(409).json({
+                success: false,
+                message: "Bu kullanıcı adı veya telefon numarası zaten kayıtlı."
+            });
+        }
+
+        console.error("Kayıt hatası:", error);
+        return res.status(500).json({
+            success: false,
+            message: "Kayıt sırasında sunucu hatası oluştu."
+        });
+    }
+});
 
 router.post("/login", loginLimiter, async (req, res) => {
     try {
@@ -68,9 +142,9 @@ router.post("/login", loginLimiter, async (req, res) => {
 
         const result = await pool.query(`
             SELECT id, username, password_hash,
-                   full_name, role, is_active
+                   full_name, role, is_active, approval_status
             FROM users
-            WHERE username = $1
+            WHERE LOWER(TRIM(username)) = LOWER(TRIM($1))
             LIMIT 1
         `, [username]);
 
@@ -82,6 +156,20 @@ router.post("/login", loginLimiter, async (req, res) => {
         }
 
         const user = result.rows[0];
+
+        if (user.approval_status === "pending") {
+            return res.status(403).json({
+                success: false,
+                message: "Başvurunuz yönetici onayı bekliyor."
+            });
+        }
+
+        if (user.approval_status === "rejected") {
+            return res.status(403).json({
+                success: false,
+                message: "Üyelik başvurunuz reddedildi."
+            });
+        }
 
         if (!user.is_active) {
             return res.status(403).json({
@@ -464,3 +552,4 @@ router.delete("/avatar", auth, async (req, res) => {
     }
 });
 module.exports = router;
+

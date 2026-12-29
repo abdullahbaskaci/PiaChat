@@ -1,4 +1,4 @@
-
+﻿
 <!DOCTYPE html>
 <html lang="tr">
 <head>
@@ -11,7 +11,10 @@
     <link rel="manifest" href="/manifest.json">
     <link rel="apple-touch-icon" href="/icons/icon-192.png">
     <title>PiaChat - Mesajlaşma</title>
-    <link rel="stylesheet" href="/css/chat.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/chat.css">
 </head>
 <body>
 
@@ -79,10 +82,6 @@
         <button type="button" id="clearSearchBtn"
                 class="clear-search-btn" aria-label="Aramayı temizle"
                 hidden>×</button>
-    </div>
-    <div class="search-hint" id="searchHint">
-        <span class="search-hint-dot"></span>
-        Kişiler ve sohbetler
     </div>
 </div>
 
@@ -176,10 +175,10 @@
         <div id="remoteVideos" class="remote-videos"></div>
         <video id="localCallVideo" class="local-call-video hidden" autoplay muted playsinline></video>
         <div class="active-call-controls">
-            <button type="button" id="muteCallBtn">Mikrofonu kapat</button>
-            <button type="button" id="cameraCallBtn">Kamerayi kapat</button>
-            <button type="button" id="switchCameraBtn">Kamera degistir</button>
-            <button type="button" id="endCallBtn" class="call-reject-btn">Aramayi bitir</button>
+            <button type="button" id="muteCallBtn">Mikrofon</button>
+            <button type="button" id="cameraCallBtn">Kamera</button>
+            <button type="button" id="switchCameraBtn">Değiştir</button>
+            <button type="button" id="endCallBtn" class="call-reject-btn">Bitir</button>
         </div>
     </div>
 </div>
@@ -309,14 +308,14 @@
             <div id="profilePreviewAvatar" class="avatar profile-preview-avatar">P</div>
             <label for="profilePhotoInput" class="profile-photo-label">Fotoğraf seç</label>
             <input type="file" id="profilePhotoInput" accept="image/jpeg,image/png,image/webp" hidden>
-            <button type="button" id="removeProfilePhotoBtn" class="profile-photo-remove-btn">Fotoğrafı kaldır</button>
+            <button type="button" id="removeProfilePhotoBtn" class="profile-photo-remove-btn" aria-label="Profil fotoğrafını kaldır" title="Fotoğrafı kaldır"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6m4-6v6M5 7l1 14h12l1-14M9 7V4h6v3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
         </div>
 
         <label class="profile-field-label" for="profileFullName">Ad soyad</label>
         <input type="text" id="profileFullName" maxlength="150" autocomplete="name">
 
         <label class="profile-field-label" for="profileUsername">Kullanıcı adı</label>
-        <input type="text" id="profileUsername" readonly>
+        <input type="text" id="profileUsername" readonly disabled aria-readonly="true" title="Kullanıcı adı değiştirilemez">
 
         <div class="profile-edit-actions">
             <button type="button" id="saveProfileBtn">Değişiklikleri kaydet</button>
@@ -341,4 +340,9 @@ if ("serviceWorker" in navigator) {
 </script>
 </body>
 </html>
+
+
+
+
+
 

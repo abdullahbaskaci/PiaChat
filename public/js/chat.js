@@ -2899,6 +2899,13 @@ socket.on("webrtc_ice_candidate", async data => {
     }
 });
 /* PIA CHAT CALL MODULE END */
+
+// Mobil sohbet ekranindan geri don
+document.getElementById("mobileBackBtn")?.addEventListener("click", () => {
+    stopTyping();
+    document.getElementById("conversationInfoPanel")?.classList.add("hidden");
+    app.classList.remove("chat-open");
+});
 async function initialize() {
     try {
         await loadMe();
@@ -2915,11 +2922,4 @@ async function initialize() {
 }
 
 initialize();
-
-
-
-
-
-
-
 

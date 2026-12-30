@@ -1,4 +1,4 @@
-﻿
+
 <!DOCTYPE html>
 <html lang="tr">
 <head>
@@ -40,6 +40,10 @@
         <small>Çevrimiçi</small>
     </div>
 
+    <button type="button" id="notificationBellBtn"
+        class="notification-bell-btn" aria-label="Bildirimleri aç" title="Bildirimleri aç">
+    </button>
+
     <div class="profile-menu hidden" id="profileMenu">
         <button type="button" class="profile-menu-item" id="myProfileBtn">
             <span class="profile-menu-icon">●</span>
@@ -49,10 +53,7 @@
             <span class="profile-menu-icon">+</span>
             <span>Yeni arkadaş ekle</span>
         </button>
-        <button type="button" class="profile-menu-item" id="enableNotificationsBtn">
-            <span class="profile-menu-icon">♬</span>
-            <span>Bildirimleri aç</span>
-        </button>
+
         <a href="/admin.html" id="adminPanelLink" class="profile-menu-item hidden">
             <span class="profile-menu-icon">⚙</span>
             <span>Yönetim Paneli</span>
@@ -324,10 +325,12 @@
         <p id="profileEditMessage" class="profile-edit-message" aria-live="polite"></p>
     </div>
 </div>
+<div id="piaVersionStatus" class="pia-version-status">Sürüm kontrol ediliyor...</div>
 <div id="toast" class="toast"></div>
 
 <script src="/socket.io/socket.io.js"></script>
 <script src="/js/chat.js"></script>
+<script src="/js/version.js"></script>
 
 <script>
 if ("serviceWorker" in navigator) {

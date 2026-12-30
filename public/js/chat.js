@@ -119,59 +119,92 @@ function urlBase64ToUint8Array(base64String) {
     return output;
 }
 
+let piaNotificationsEnabled = false;
+
+function updateNotificationBell(enabled) {
+    piaNotificationsEnabled = enabled;
+
+    const button = document.getElementById("notificationBellBtn");
+    if (!button) return;
+
+    button.innerHTML = enabled
+        ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"></path><path d="M10 21h4"></path></svg>'
+        : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"></path><path d="M10 21h4"></path><path d="M3 3l18 18"></path></svg>';
+
+    button.classList.toggle("is-enabled", enabled);
+    button.setAttribute("aria-label", enabled ? "Bildirimleri kapat" : "Bildirimleri aç");
+    button.title = enabled ? "Bildirimleri kapat" : "Bildirimleri aç";
+    button.setAttribute("aria-pressed", String(enabled));
+}
+
+function notificationPreferenceKey() {
+    return "pia_notifications_disabled_" + (currentUser?.id || "unknown");
+}
+
+async function createPushSubscription(registration) {
+    const response = await fetch("/api/push/public-key", {
+        credentials: "same-origin"
+    });
+
+    const data = await response.json();
+
+    if (!response.ok || !data.publicKey) {
+        throw new Error(data.message || "Push anahtarı alınamadı.");
+    }
+
+    return await registration.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: urlBase64ToUint8Array(data.publicKey)
+    });
+}
+
+async function savePushSubscription(subscription) {
+    const response = await fetch("/api/push/subscribe", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ subscription: subscription.toJSON() })
+    });
+
+    const data = await response.json();
+
+    if (!response.ok || !data.success) {
+        throw new Error(data.message || "Bildirim aboneliği kaydedilemedi.");
+    }
+}
+
 async function enablePiaNotifications() {
     try {
         if (!("Notification" in window) ||
             !("serviceWorker" in navigator) ||
             !("PushManager" in window)) {
-            toast("Tarayiciniz push bildirimlerini desteklemiyor.");
+            toast("Tarayıcınız push bildirimlerini desteklemiyor.");
             return;
         }
 
-        const permission = await Notification.requestPermission();
+        let permission = Notification.permission;
+
+        if (permission === "default") {
+            permission = await Notification.requestPermission();
+        }
 
         if (permission !== "granted") {
-            toast("Bildirim izni verilmedi.");
+            toast("Bildirim izni verilmedi. Tarayıcı site ayarlarından izin vermelisiniz.");
+            updateNotificationBell(false);
             return;
         }
 
         const registration = await navigator.serviceWorker.ready;
-
-        const keyResponse = await fetch("/api/push/public-key", {
-            credentials: "same-origin"
-        });
-
-        const keyData = await keyResponse.json();
-
-        if (!keyResponse.ok || !keyData.publicKey) {
-            throw new Error(keyData.message || "Push anahtari alinamadi.");
-        }
-
         let subscription = await registration.pushManager.getSubscription();
 
         if (!subscription) {
-            subscription = await registration.pushManager.subscribe({
-                userVisibleOnly: true,
-                applicationServerKey: urlBase64ToUint8Array(keyData.publicKey)
-            });
+            subscription = await createPushSubscription(registration);
         }
 
-        const saveResponse = await fetch("/api/push/subscribe", {
-            method: "POST",
-            credentials: "same-origin",
-            headers: {
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify({
-                subscription: subscription.toJSON()
-            })
-        });
+        await savePushSubscription(subscription);
 
-        const saveData = await saveResponse.json();
-
-        if (!saveResponse.ok || !saveData.success) {
-            throw new Error(saveData.message || "Abonelik kaydedilemedi.");
-        }
+        localStorage.removeItem(notificationPreferenceKey());
+        updateNotificationBell(true);
 
         const AudioContextClass = window.AudioContext || window.webkitAudioContext;
 
@@ -183,29 +216,81 @@ async function enablePiaNotifications() {
             await piaAudioContext.resume();
         }
 
-        const button = document.getElementById("enableNotificationsBtn");
-        const buttonText = button?.querySelector("span:last-child");
-
-        if (buttonText) {
-            buttonText.textContent = "Bildirimler açık";
-        }
-
         playNotificationSound();
-        toast("Push bildirimleri başarıyla etkinleştirildi.");
+        toast("Bildirimler etkinleştirildi.");
     } catch (error) {
-        console.error("Push bildirim ayari hatasi:", error);
+        console.error("Push bildirim ayarı hatası:", error);
+        updateNotificationBell(false);
         toast("Bildirimler etkinleştirilemedi: " + error.message);
     }
 }
-const notificationButton = document.getElementById("enableNotificationsBtn");
-if (notificationButton) {
-    notificationButton.addEventListener("click", enablePiaNotifications);
 
-    if ("Notification" in window && Notification.permission === "granted") {
-        notificationButton.querySelector("span:last-child").textContent = "Bildirimler açık";
+async function disablePiaNotifications() {
+    try {
+        const registration = await navigator.serviceWorker.ready;
+        const subscription = await registration.pushManager.getSubscription();
+
+        if (subscription) {
+            const response = await fetch("/api/push/unsubscribe", {
+                method: "POST",
+                credentials: "same-origin",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ endpoint: subscription.endpoint })
+            });
+
+            const data = await response.json();
+
+            if (!response.ok || !data.success) {
+                throw new Error(data.message || "Abonelik silinemedi.");
+            }
+
+            await subscription.unsubscribe();
+        }
+
+        localStorage.setItem(notificationPreferenceKey(), "1");
+        updateNotificationBell(false);
+        toast("Bildirimler kapatıldı.");
+    } catch (error) {
+        console.error("Push kapatma hatası:", error);
+        toast("Bildirimler kapatılamadı: " + error.message);
     }
 }
 
+async function initializePiaNotifications() {
+    updateNotificationBell(false);
+
+    if (!("Notification" in window) ||
+        Notification.permission !== "granted") {
+        return;
+    }
+
+    if (localStorage.getItem(notificationPreferenceKey()) === "1") {
+        return;
+    }
+
+    try {
+        const registration = await navigator.serviceWorker.ready;
+        let subscription = await registration.pushManager.getSubscription();
+
+        if (!subscription) {
+            subscription = await createPushSubscription(registration);
+        }
+
+        await savePushSubscription(subscription);
+        updateNotificationBell(true);
+    } catch (error) {
+        console.warn("Otomatik bildirim aboneliği başarısız:", error);
+        updateNotificationBell(false);
+    }
+}
+
+document.getElementById("notificationBellBtn")?.addEventListener("click", () => {
+    if (piaNotificationsEnabled) {
+        disablePiaNotifications();
+    } else {
+        enablePiaNotifications();
+    }
+});
 function notifyIncomingMessage(message) {
     playNotificationSound();
 
@@ -2615,6 +2700,8 @@ document.getElementById("videoCallBtn")?.addEventListener("click", () => {
 });
 
 socket.on("call_incoming", data => {
+    // incoming_call_restore_v1
+    if (incomingCallData?.call_id === data.call_id) return;
     if (activeCallData || incomingCallData) {
         socket.emit("call_busy", { call_id: data.call_id });
         return;
@@ -2903,8 +2990,24 @@ document.getElementById("mobileBackBtn")?.addEventListener("click", () => {
 async function initialize() {
     try {
         await loadMe();
+        initializePiaNotifications();
         await loadUsers();
         await loadConversations();
+        const incomingCallId = new URLSearchParams(location.search).get("incoming_call");
+
+        if (incomingCallId) {
+            const restoreIncomingCall = () => {
+                socket.emit("restore_incoming_call", {
+                    call_id: incomingCallId
+                });
+            };
+
+            if (socket.connected) {
+                restoreIncomingCall();
+            } else {
+                socket.once("connect", restoreIncomingCall);
+            }
+        }
 
     } catch (error) {
         toast(error.message);

@@ -32,7 +32,11 @@ async function sendPushNotification(userId, payload) {
         try {
             await webpush.sendNotification(
                 row.subscription,
-                JSON.stringify(payload)
+                JSON.stringify(payload),
+                {
+                    TTL: payload.type === "call" ? 45 : 3600,
+                    urgency: payload.type === "call" ? "high" : "normal"
+                }
             );
         } catch (error) {
             console.error("Push gönderim hatası:", error.statusCode || error.message);

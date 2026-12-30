@@ -197,7 +197,6 @@ module.exports = function initializeSocket(server) {
                     io.to("user:" + member.user_id)
                         .emit("new_message", message);
 
-                    if (!onlineUsers.has(member.user_id)) {
                         sendPushNotification(member.user_id, {
                             title: socket.user.full_name || socket.user.username || "PiaChat",
                             body: "Yeni bir mesajınız var.",
@@ -207,7 +206,6 @@ module.exports = function initializeSocket(server) {
                         }).catch(error => {
                             console.error("Mesaj push hatası:", error.message);
                         });
-                    }
                 }
 
                 callback?.({
@@ -351,6 +349,35 @@ module.exports = function initializeSocket(server) {
         });
         // SESLI VE GORUNTULU ARAMA SISTEMI
 
+        socket.on("restore_incoming_call", async (payload) => {
+    try {
+        const requestedCallId = payload?.call_id;
+        if (!requestedCallId) return;
+
+        const result = await pool.query(`
+            SELECT c.id AS call_id,
+                   c.conversation_id,
+                   c.caller_id,
+                   c.call_type,
+                   COALESCE(u.full_name, u.username, 'PiaChat kullanicisi') AS caller_name
+            FROM calls c
+            JOIN call_participants cp ON cp.call_id = c.id
+            JOIN users u ON u.id = c.caller_id
+            WHERE cp.user_id = $1
+              AND cp.left_at IS NULL
+              AND c.status = 'ringing'
+              AND c.id = $2
+              AND c.caller_id <> $1
+            LIMIT 1
+        `, [userId, requestedCallId]);
+
+        if (result.rowCount) {
+            socket.emit("call_incoming", result.rows[0]);
+        }
+    } catch (error) {
+        console.error("Bekleyen arama geri yukleme hatasi:", error);
+    }
+});
         socket.on("call_start", async (payload, callback) => {
             try {
                 const conversationId = payload?.conversation_id;
@@ -432,19 +459,19 @@ module.exports = function initializeSocket(server) {
 
                     io.to("user:" + member.user_id).emit("call_incoming", callData);
 
-                    if (!onlineUsers.has(member.user_id)) {
                         sendPushNotification(member.user_id, {
                             title: callData.caller_name || "PiaChat",
                             body: callType === "video"
                                 ? "Görüntülü arıyor..."
                                 : "Sesli arıyor...",
                             type: "call",
-                            url: "/chat.html",
+                            url: "/chat.html?incoming_call=" + callId,
+                            call_id: callId,
+                            conversation_id: conversationId,
                             tag: "piachat-call-" + callId
                         }).catch(error => {
                             console.error("Arama push hatası:", error.message);
                         });
-                    }
                 }
 
                 if (typeof callback === "function") {

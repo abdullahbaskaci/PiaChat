@@ -4505,3 +4505,46 @@ textarea {
     flex: 0 0 auto !important;
     margin: 0 !important;
 }
+
+/* PIA CHAT BILDIRIM ZILI */
+.notification-bell-btn {
+    flex: 0 0 42px;
+    width: 42px;
+    height: 42px;
+    margin-left: auto;
+    padding: 9px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid #e5e9ed;
+    border-radius: 50%;
+    background: #fff;
+    cursor: pointer;
+    transition: background .2s, border-color .2s, transform .15s;
+}
+.notification-bell-btn:hover {
+    transform: scale(1.06);
+}
+.notification-bell-btn svg {
+    width: 24px;
+    height: 24px;
+    fill: none;
+    stroke: #dc2626;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+.notification-bell-btn.is-enabled svg {
+    stroke: #16a34a;
+}
+/* PIA CHAT SURUM BILGISI */
+.pia-version-status {
+    position: fixed;
+    bottom: 5px;
+    right: 10px;
+    z-index: 9999;
+    font-size: 10px;
+    line-height: 1.4;
+    opacity: .8;
+    pointer-events: none;
+}

@@ -38,6 +38,14 @@ app.use("/api/admin", require("./routes/admin"));
 app.use("/api/uploads", require("./routes/uploads"));
 
 // Sağlık kontrolü
+app.get("/api/version", (req, res) => {
+    res.set("Cache-Control", "no-store, no-cache, must-revalidate");
+    res.json({
+        success: true,
+        application: "PiaChat",
+        version: require("./package.json").version
+    });
+});
 app.get("/api/health", async (req, res) => {
     try {
         const result = await pool.query(`

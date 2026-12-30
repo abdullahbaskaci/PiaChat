@@ -1,4 +1,4 @@
-const CACHE_NAME = "piachat-v2";
+const CACHE_NAME = "piachat-v3";
 
 self.addEventListener("install", event => {
     self.skipWaiting();
@@ -32,9 +32,12 @@ self.addEventListener("push", event => {
         badge: "/icons/icon-192.png",
         tag: data.tag || "piachat-notification",
         renotify: true,
+        requireInteraction: data.type === "call",
         data: {
             url: data.url || "/chat.html",
-            type: data.type || "general"
+            type: data.type || "general",
+            call_id: data.call_id || null,
+            conversation_id: data.conversation_id || null
         }
     };
 
@@ -46,8 +49,9 @@ self.addEventListener("push", event => {
 self.addEventListener("notificationclick", event => {
     event.notification.close();
 
+    const notificationData = event.notification.data || {};
     const targetUrl = new URL(
-        event.notification.data?.url || "/chat.html",
+        notificationData.url || "/chat.html",
         self.location.origin
     ).href;
 

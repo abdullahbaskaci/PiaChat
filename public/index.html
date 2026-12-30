@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="tr">
 <head>
 <meta charset="UTF-8">
@@ -271,7 +271,7 @@ button[type=submit]{height:44px;font-size:14px}
         <button type="submit" id="registerButton">Üyelik Başvurusu Gönder</button>
     </form>
     <div id="message" role="status" aria-live="polite"></div>
-    <div class="footer">© PiaChat</div>
+    <div class="footer">© PiaChat <span id="piaVersionStatus">Sürüm kontrol ediliyor...</span></div>
 </div>
 
 <script>
@@ -484,6 +484,7 @@ form.addEventListener("submit", async (event) => {
     }
 });
 </script>
+<script src="/js/version.js"></script>
 </body>
 </html>
 

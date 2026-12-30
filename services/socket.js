@@ -3,6 +3,7 @@ const { Server } = require("socket.io");
 const jwt = require("jsonwebtoken");
 const crypto = require("crypto");
 const pool = require("../config/database");
+const { sendPushNotification } = require("./push");
 
 const onlineUsers = new Map();
 
@@ -191,8 +192,22 @@ module.exports = function initializeSocket(server) {
                 `, [conversationId]);
 
                 for (const member of members.rows) {
+                    if (member.user_id === userId) continue;
+
                     io.to("user:" + member.user_id)
                         .emit("new_message", message);
+
+                    if (!onlineUsers.has(member.user_id)) {
+                        sendPushNotification(member.user_id, {
+                            title: socket.user.full_name || socket.user.username || "PiaChat",
+                            body: "Yeni bir mesajınız var.",
+                            type: "message",
+                            url: "/chat.html",
+                            tag: "piachat-message-" + conversationId
+                        }).catch(error => {
+                            console.error("Mesaj push hatası:", error.message);
+                        });
+                    }
                 }
 
                 callback?.({
@@ -407,13 +422,29 @@ module.exports = function initializeSocket(server) {
                 for (const member of members.rows) {
                     if (member.user_id === userId) continue;
 
-                    io.to("user:" + member.user_id).emit("call_incoming", {
+                    const callData = {
                         call_id: callId,
                         conversation_id: conversationId,
                         caller_id: userId,
                         caller_name: socket.user.full_name || socket.user.username,
                         call_type: callType
-                    });
+                    };
+
+                    io.to("user:" + member.user_id).emit("call_incoming", callData);
+
+                    if (!onlineUsers.has(member.user_id)) {
+                        sendPushNotification(member.user_id, {
+                            title: callData.caller_name || "PiaChat",
+                            body: callType === "video"
+                                ? "Görüntülü arıyor..."
+                                : "Sesli arıyor...",
+                            type: "call",
+                            url: "/chat.html",
+                            tag: "piachat-call-" + callId
+                        }).catch(error => {
+                            console.error("Arama push hatası:", error.message);
+                        });
+                    }
                 }
 
                 if (typeof callback === "function") {

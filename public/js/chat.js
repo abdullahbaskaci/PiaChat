@@ -1238,14 +1238,14 @@ function renderUsers() {
 let activeFriendView = "search";
 let friendSearchTimer = null;
 
-function openFriendsPanel(view = "search") {
+async function openFriendsPanel(view = "search") {
     activeTab = "friends";
 
     conversationList.classList.add("hidden");
     userList.classList.add("hidden");
     archivedList.classList.add("hidden");
     document.getElementById("friendsPanel").classList.remove("hidden");
-    refreshFriendCounts();
+    await refreshFriendCounts();
 
     document.querySelectorAll(".tab").forEach(tab => {
         tab.classList.toggle("active", tab.dataset.tab === "friends");
@@ -2235,6 +2235,7 @@ document.querySelectorAll(".tab").forEach(button => {
         friendsPanel.classList.toggle("hidden", activeTab !== "friends");
 
         if (activeTab === "friends") {
+            await refreshFriendCounts();
             await setFriendView("friends");
         } else if (activeTab === "archived") {
             await loadConversations(true);

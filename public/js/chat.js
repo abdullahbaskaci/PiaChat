@@ -1,4 +1,4 @@
-﻿
+
 const socket = io();
 
 const app = document.querySelector(".app");
@@ -1278,14 +1278,7 @@ async function refreshFriendCounts() {
         } catch (error) {
             console.warn(item.url, "sayacı güncellenemedi:", error);
         }
-    }));
-
-    const tabCount = document.getElementById("friendsTabCount");
-    if (tabCount) {
-        tabCount.textContent = totalFriends > 99 ? "99+" : String(totalFriends);
-        tabCount.hidden = totalFriends <= 0;
-    }
-}
+    }));}
 
 function refreshChatTabCounts() {
     const unread = conversations.reduce(
@@ -2922,4 +2915,3 @@ async function initialize() {
 }
 
 initialize();
-

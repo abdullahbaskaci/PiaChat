@@ -4472,3 +4472,36 @@ textarea {
         gap: 8px;
     }
 }
+
+/* SEKME SAYILARINI YAZININ SAGINDA TUT */
+.sidebar .tabs .tab {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 6px !important;
+    white-space: nowrap !important;
+}
+
+.sidebar .tabs .tab .tab-count {
+    display: inline-flex;
+    flex: 0 0 auto;
+    margin: 0 !important;
+}
+
+.sidebar .tabs .tab .tab-count[hidden] {
+    display: none !important;
+}
+
+.sidebar .friends-navigation .friend-nav {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 6px !important;
+    white-space: nowrap !important;
+}
+
+.sidebar .friends-navigation .friend-nav span {
+    display: inline-flex !important;
+    flex: 0 0 auto !important;
+    margin: 0 !important;
+}

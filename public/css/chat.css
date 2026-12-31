@@ -4537,14 +4537,3 @@ textarea {
 .notification-bell-btn.is-enabled svg {
     stroke: #16a34a;
 }
-/* PIA CHAT SURUM BILGISI */
-.pia-version-status {
-    position: fixed;
-    bottom: 5px;
-    right: 10px;
-    z-index: 9999;
-    font-size: 10px;
-    line-height: 1.4;
-    opacity: .8;
-    pointer-events: none;
-}

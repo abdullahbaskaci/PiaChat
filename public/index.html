@@ -51,6 +51,7 @@ button[type=submit]:hover{background:#34476c}
 button:disabled{opacity:.65;cursor:wait}
 #message{min-height:20px;margin-top:15px;text-align:center;font-size:13px}
 .footer{text-align:center;margin-top:25px;color:#a0a7b3;font-size:12px}
+.version-info{text-align:center;margin-top:5px;color:#a0a7b3;font-size:10px;letter-spacing:.2px}
 @media(max-width:480px){.login{padding:30px 24px;border-radius:17px}}
 </style>
 <style>
@@ -271,7 +272,8 @@ button[type=submit]{height:44px;font-size:14px}
         <button type="submit" id="registerButton">Üyelik Başvurusu Gönder</button>
     </form>
     <div id="message" role="status" aria-live="polite"></div>
-    <div class="footer">© PiaChat <span id="piaVersionStatus">Sürüm kontrol ediliyor...</span></div>
+    <div class="footer">© PiaChat</div>
+    <div id="piaVersionStatus" class="version-info">Sürüm kontrol ediliyor...</div>
 </div>
 
 <script>

@@ -1,5 +1,5 @@
 (() => {
-    const BUILD_VERSION = "1.0.1";
+    const BUILD_VERSION = "1.0.2";
 
     async function checkPiaChatVersion() {
         const element = document.getElementById("piaVersionStatus");
@@ -24,11 +24,11 @@
                 element.style.color = "#dc2626";
                 element.title = "Yeni sürümü kullanmak için sayfayı yenileyin.";
             } else {
-                element.textContent = `PiaChat v${BUILD_VERSION} · Güncel`;
+                element.textContent = `Sürüm ${BUILD_VERSION} · Güncel`;
                 element.style.color = "#16a34a";
             }
         } catch (error) {
-            element.textContent = `PiaChat v${BUILD_VERSION} · Sürüm kontrol edilemedi`;
+            element.textContent = `Sürüm ${BUILD_VERSION} · Kontrol edilemedi`;
             element.style.color = "#b7791f";
             console.error("PiaChat sürüm kontrolü:", error);
         }

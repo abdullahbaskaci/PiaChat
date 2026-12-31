@@ -4537,3 +4537,316 @@ textarea {
 .notification-bell-btn.is-enabled svg {
     stroke: #16a34a;
 }
+
+
+/* =====================================================
+   PIA CHAT - SON TASARIM DUZENLEMELERI
+   ===================================================== */
+
+/* Gelen arama - masaustu */
+#incomingCallModal {
+    z-index: 11000;
+    background: rgba(12, 20, 36, .76);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+}
+
+#incomingCallModal .call-modal-content {
+    width: min(420px, calc(100vw - 40px));
+    min-height: 300px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 38px 30px;
+    border: 1px solid rgba(201, 162, 77, .35);
+    border-radius: 28px;
+    background: linear-gradient(145deg, #263653, #1f2a44);
+    color: #f4f6f8;
+    box-shadow: 0 28px 90px rgba(0, 0, 0, .38);
+}
+
+#incomingCallModal .call-modal-content h3 {
+    margin-bottom: 28px;
+    color: #c9a24d;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+}
+
+#incomingCallModal .call-person-name {
+    color: #fff;
+    font-size: 27px;
+    font-weight: 750;
+    overflow-wrap: anywhere;
+}
+
+#incomingCallModal .call-modal-content p {
+    margin: 10px 0 30px;
+    color: #c4ccda;
+    font-size: 14px;
+}
+
+#incomingCallModal .call-modal-actions {
+    width: 100%;
+    gap: 14px;
+}
+
+#incomingCallModal .call-modal-actions button {
+    flex: 1;
+    min-height: 52px;
+    border: 0;
+    border-radius: 18px;
+    font-size: 14px;
+    font-weight: 700;
+    transition: transform .18s ease, filter .18s ease;
+}
+
+#incomingCallModal .call-modal-actions button:hover {
+    transform: translateY(-2px);
+    filter: brightness(1.08);
+}
+
+#incomingCallModal .call-reject-btn {
+    background: #bd4650;
+    color: #fff;
+}
+
+#incomingCallModal .call-accept-btn {
+    background: #269568;
+    color: #fff;
+}
+
+/* Arkadas kartlari */
+#friendsListContent .friend-contact-card {
+    border-radius: 22px !important;
+    border: 1px solid #e6eaf0 !important;
+    background: #fff !important;
+    box-shadow: 0 3px 12px rgba(31, 42, 68, .045) !important;
+    transition: border-color .2s ease, box-shadow .2s ease,
+                transform .2s ease !important;
+}
+
+#friendsListContent .friend-contact-card:hover {
+    border-color: rgba(201, 162, 77, .55) !important;
+    box-shadow: 0 7px 20px rgba(31, 42, 68, .09) !important;
+}
+
+#friendsListContent .friend-actions-toggle {
+    border-radius: 50% !important;
+    background: #f1f3f6 !important;
+    color: #1f2a44 !important;
+}
+
+#friendsListContent .friend-item-actions {
+    border: 1px solid #e5e9ef !important;
+    border-radius: 14px !important;
+    background: #fff !important;
+    box-shadow: 0 10px 28px rgba(20, 30, 48, .16) !important;
+    overflow: hidden;
+}
+
+#friendsListContent .friend-item-actions .friend-action-btn {
+    border-radius: 9px !important;
+    transition: background .18s ease !important;
+}
+
+#friendsListContent .friend-item-actions .friend-action-btn:hover {
+    background: #f1f3f6 !important;
+}
+
+/* Gelen arama - mobil tam ekran */
+@media (max-width: 700px) {
+    #incomingCallModal {
+        position: fixed !important;
+        inset: 0 !important;
+        width: 100% !important;
+        height: 100% !important;
+        height: 100dvh !important;
+        padding: 0 !important;
+        align-items: stretch !important;
+        justify-content: stretch !important;
+        background: linear-gradient(160deg, #263653, #111b2e) !important;
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+    }
+
+    #incomingCallModal .call-modal-content {
+        width: 100% !important;
+        max-width: none !important;
+        min-height: 100% !important;
+        min-height: 100dvh !important;
+        margin: 0 !important;
+        padding: max(48px, env(safe-area-inset-top)) 25px
+                 max(35px, env(safe-area-inset-bottom)) !important;
+        justify-content: center !important;
+        border: 0 !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+        background: transparent !important;
+    }
+
+    #incomingCallModal .call-modal-content h3 {
+        margin-bottom: 42px;
+        font-size: 14px;
+    }
+
+    #incomingCallModal .call-person-name {
+        font-size: 30px;
+    }
+
+    #incomingCallModal .call-modal-content p {
+        margin-bottom: 48px;
+    }
+
+    #incomingCallModal .call-modal-actions {
+        max-width: 420px;
+        gap: 12px;
+    }
+
+    #incomingCallModal .call-modal-actions button {
+        min-height: 56px;
+        border-radius: 20px;
+    }
+}
+
+
+/* =====================================================
+   PIA CHAT - SOHBET LISTESI VE UST BAR SON TASARIM
+   ===================================================== */
+
+.conversation-list {
+    padding: 8px !important;
+    gap: 5px;
+    background: #f4f6f8 !important;
+}
+
+.conversation-item {
+    position: relative;
+    margin: 4px 2px !important;
+    padding: 13px 14px !important;
+    min-height: 76px;
+    border: 1px solid #e9edf2 !important;
+    border-radius: 18px !important;
+    background: #fff !important;
+    box-shadow: 0 2px 8px rgba(31, 42, 68, .035);
+    transition: background .18s ease, border-color .18s ease,
+                box-shadow .18s ease !important;
+}
+
+.conversation-item:hover {
+    background: #faf9f6 !important;
+    border-color: rgba(201, 162, 77, .45) !important;
+    box-shadow: 0 5px 14px rgba(31, 42, 68, .07) !important;
+}
+
+.conversation-item.selected {
+    background: #f8f5ed !important;
+    border-color: rgba(201, 162, 77, .55) !important;
+    box-shadow: inset 3px 0 0 #c9a24d !important;
+}
+
+.conversation-item.unread {
+    background: #fffdf8 !important;
+}
+
+/* Sohbet ust basligi */
+.chat-header {
+    background: #fff !important;
+    border-bottom: 1px solid #e9edf2 !important;
+    box-shadow: 0 2px 8px rgba(31, 42, 68, .035);
+    color: #1f2a44 !important;
+}
+
+.chat-header .avatar {
+    border-radius: 50% !important;
+    border: 2px solid #f0e7d2 !important;
+}
+
+.chat-header .chat-contact strong {
+    color: #1f2a44 !important;
+    font-weight: 750;
+}
+
+.chat-header .chat-contact small {
+    color: #8993a3 !important;
+}
+
+/* Sesli arama, goruntulu arama ve bilgi */
+.chat-header .chat-call-actions {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+}
+
+.chat-header .chat-call-actions button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 42px;
+    height: 42px;
+    min-width: 42px;
+    padding: 0 !important;
+    border: 1px solid #e5e9ef !important;
+    border-radius: 50% !important;
+    background: #f4f6f8 !important;
+    color: #1f2a44 !important;
+    font-size: 19px;
+    line-height: 1;
+    cursor: pointer;
+    transition: all .18s ease;
+}
+
+.chat-header .chat-call-actions button:hover {
+    background: #f8f2e5 !important;
+    border-color: #c9a24d !important;
+    color: #9a742d !important;
+    transform: translateY(-1px);
+}
+
+.chat-header .chat-call-actions button:active {
+    transform: scale(.94);
+}
+
+@media (max-width: 700px) {
+    .conversation-list {
+        padding: 6px !important;
+    }
+
+    .conversation-item {
+        min-height: 70px;
+        margin: 4px 1px !important;
+        padding: 11px !important;
+        border-radius: 16px !important;
+    }
+
+    .chat-header {
+        padding-left: 10px !important;
+        padding-right: 10px !important;
+    }
+
+    .chat-header .chat-call-actions {
+        gap: 5px;
+    }
+
+    .chat-header .chat-call-actions button {
+        width: 37px;
+        height: 37px;
+        min-width: 37px;
+        font-size: 17px;
+    }
+}
+
+@media (max-width: 380px) {
+    .chat-header .chat-call-actions {
+        gap: 3px;
+    }
+
+    .chat-header .chat-call-actions button {
+        width: 34px;
+        height: 34px;
+        min-width: 34px;
+        font-size: 16px;
+    }
+}

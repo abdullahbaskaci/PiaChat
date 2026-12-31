@@ -364,12 +364,21 @@ function formatFileSize(bytes) {
 }
 
 // Sohbet adı
+function getOtherParticipant(conversation) {
+    const participants = Array.isArray(conversation?.participants)
+        ? conversation.participants
+        : [];
+
+    return participants.find(user =>
+        String(user.id) !== String(currentUser?.id)
+    ) || participants[0] || null;
+}
 function getConversationName(conversation) {
     if (conversation.type === "group") {
         return conversation.title || "Grup sohbeti";
     }
 
-    const participant = conversation.participants?.[0];
+    const participant = getOtherParticipant(conversation);
 
     return participant?.full_name ||
         participant?.username ||
@@ -383,7 +392,7 @@ function getConversationAvatar(conversation) {
         return initials(conversation.title || "Grup");
     }
 
-    const participant = conversation.participants?.[0];
+    const participant = getOtherParticipant(conversation);
 
     return initials(
         participant?.full_name ||
@@ -400,7 +409,7 @@ function renderConversationListAvatar(element, conversation) {
 
     const participant = conversation.type === "group"
         ? null
-        : conversation.participants?.[0];
+        : getOtherParticipant(conversation);
 
     const name = conversation.type === "group"
         ? (conversation.title || "Grup")
@@ -476,7 +485,7 @@ function renderConversationInfoPanel() {
             </div>
         `;
     } else {
-        const user = participants[0] || {};
+        const user = getOtherParticipant(currentConversation) || {};
         const name = user.full_name || user.username || getConversationName(currentConversation);
         const avatar = user.avatar_url
             ? `<img src="${safeText(user.avatar_url)}" alt="Profil fotoğrafı">`
@@ -1627,8 +1636,10 @@ async function openConversation(conversation) {
     document.getElementById("chatName").textContent =
         getConversationName(conversation);
 
-    document.getElementById("chatAvatar").textContent =
-        getConversationAvatar(conversation);
+    renderConversationListAvatar(
+        document.getElementById("chatAvatar"),
+        conversation
+    );
 
     document.getElementById("chatStatus").textContent = (currentConversation?.participants || []).find(p => String(p.id) !== String(currentUser?.id))?.phone || "";
     document.getElementById("conversationInfoPanel")?.classList.add("hidden");
@@ -1684,7 +1695,7 @@ function createMessageActions(message, isMine) {
     const trigger = document.createElement("button");
     trigger.type = "button";
     trigger.className = "message-menu-trigger";
-    trigger.textContent = "⌄";
+    trigger.textContent = "⋯";
     trigger.title = "Mesaj işlemleri";
 
     const menu = document.createElement("div");

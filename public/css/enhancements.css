@@ -613,3 +613,58 @@ html[data-pia-theme="dark"] .pia-search-bar input { background: #2a3942 !importa
         padding: 0 !important;
     }
 }
+
+/* PIACHAT COMPACT MOBILE COMPOSER */
+@media (max-width: 700px) {
+    #chatWindow .message-compose {
+        box-sizing: border-box !important;
+        min-height: 50px !important;
+        height: auto !important;
+        padding: 5px 7px !important;
+        gap: 5px !important;
+        align-items: center !important;
+    }
+
+    #chatWindow .message-compose #attachBtn {
+        box-sizing: border-box !important;
+        flex: 0 0 36px !important;
+        width: 36px !important;
+        min-width: 36px !important;
+        max-width: 36px !important;
+        height: 36px !important;
+        padding: 0 !important;
+    }
+
+    #chatWindow .message-compose #messageInput {
+        box-sizing: border-box !important;
+        min-height: 40px !important;
+        padding: 8px 10px !important;
+        font-size: 16px !important;
+        line-height: 22px !important;
+    }
+
+    #chatWindow .message-compose button.pia-emoji-btn,
+    #chatWindow .message-compose button.pia-mic-btn {
+        box-sizing: border-box !important;
+        flex: 0 0 36px !important;
+        width: 36px !important;
+        min-width: 36px !important;
+        max-width: 36px !important;
+        height: 36px !important;
+        padding: 0 !important;
+        font-size: 18px !important;
+        display: grid !important;
+        place-items: center !important;
+    }
+
+    #chatWindow .message-compose #sendBtn {
+        box-sizing: border-box !important;
+        flex: 0 0 40px !important;
+        width: 40px !important;
+        min-width: 40px !important;
+        max-width: 40px !important;
+        height: 40px !important;
+        padding: 0 !important;
+    }
+}
+/* END PIACHAT COMPACT MOBILE COMPOSER */

@@ -477,6 +477,30 @@
         window.openWallpaperModal = function () { modal.classList.remove("hidden"); };
     }
 
+    /* Mobil klavye açıldığında gerçek görünür alan yüksekliğini uygula. */
+    function setupMobileViewport() {
+        var viewport = window.visualViewport;
+
+        function syncViewportHeight() {
+            var height = viewport && viewport.height
+                ? viewport.height
+                : window.innerHeight;
+
+            document.documentElement.style.setProperty(
+                "--pia-viewport-height",
+                Math.round(height) + "px"
+            );
+        }
+
+        syncViewportHeight();
+        window.addEventListener("resize", syncViewportHeight, { passive: true });
+
+        if (viewport) {
+            viewport.addEventListener("resize", syncViewportHeight, { passive: true });
+            viewport.addEventListener("scroll", syncViewportHeight, { passive: true });
+        }
+    }
+
     /* ================= BAŞLAT ================= */
     onReady(function () {
         var ctx = document.getElementById("chatWindow") || document.querySelector(".message-compose");
@@ -487,5 +511,6 @@
         try { setupSearch(safeCtx); } catch (e) { console.error("PiaChat search:", e); }
         try { setupScrollBottom(safeCtx); } catch (e) { console.error("PiaChat scroll:", e); }
         try { setupThemeAndWallpaper(); } catch (e) { console.error("PiaChat theme:", e); }
+        try { setupMobileViewport(); } catch (e) { console.error("PiaChat mobile viewport:", e); }
     });
 })();

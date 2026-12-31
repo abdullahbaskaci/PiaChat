@@ -483,21 +483,9 @@ module.exports = function initializeSocket(server) {
                         call_type: callType
                     };
 
+                    // Aramalar push bildirimi göndermez; uygulama içindeki
+                    // call_incoming olayı doğrudan gelen arama ekranını açar.
                     io.to("user:" + member.user_id).emit("call_incoming", callData);
-
-                        sendPushNotification(member.user_id, {
-                            title: callData.caller_name || "PiaChat",
-                            body: callType === "video"
-                                ? "Görüntülü arıyor..."
-                                : "Sesli arıyor...",
-                            type: "call",
-                            url: "/chat.html?incoming_call=" + callId,
-                            call_id: callId,
-                            conversation_id: conversationId,
-                            tag: "piachat-call-" + callId
-                        }).catch(error => {
-                            console.error("Arama push hatası:", error.message);
-                        });
                 }
 
                 if (typeof callback === "function") {

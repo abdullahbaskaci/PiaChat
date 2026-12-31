@@ -1,4 +1,4 @@
-const CACHE_NAME = "piachat-v3";
+const CACHE_NAME = "piachat-v4";
 
 self.addEventListener("install", event => {
     self.skipWaiting();
@@ -26,6 +26,7 @@ self.addEventListener("push", event => {
     }
 
     const title = data.title || "PiaChat";
+
     const options = {
         body: data.body || "Yeni bildiriminiz var.",
         icon: "/icons/icon-192.png",
@@ -50,29 +51,48 @@ self.addEventListener("notificationclick", event => {
     event.notification.close();
 
     const notificationData = event.notification.data || {};
-    const targetUrl = new URL(
+    const isCall = notificationData.type === "call";
+    const target = new URL(
         notificationData.url || "/chat.html",
         self.location.origin
-    ).href;
+    );
 
-    event.waitUntil(
-        self.clients.matchAll({
+    if (isCall && notificationData.call_id) {
+        target.searchParams.set("incoming_call", notificationData.call_id);
+    }
+
+    const targetUrl = target.href;
+
+    event.waitUntil((async () => {
+        const clientList = await self.clients.matchAll({
             type: "window",
             includeUncontrolled: true
-        }).then(async clientList => {
-            for (const client of clientList) {
-                if (client.url.startsWith(self.location.origin)) {
-                    if ("navigate" in client && client.url !== targetUrl) {
-                        await client.navigate(targetUrl);
-                    }
+        });
 
-                    if ("focus" in client) {
-                        return client.focus();
-                    }
-                }
+        let appClient = clientList.find(client =>
+            client.url.startsWith(self.location.origin)
+        );
+
+        if (appClient) {
+            if (appClient.url !== targetUrl && "navigate" in appClient) {
+                appClient = await appClient.navigate(targetUrl) || appClient;
             }
 
-            return self.clients.openWindow(targetUrl);
-        })
-    );
+            if (isCall && notificationData.call_id) {
+                appClient.postMessage({
+                    type: "PIACHAT_RESTORE_INCOMING_CALL",
+                    call_id: notificationData.call_id,
+                    conversation_id: notificationData.conversation_id || null
+                });
+            }
+
+            if ("focus" in appClient) {
+                await appClient.focus();
+            }
+
+            return;
+        }
+
+        await self.clients.openWindow(targetUrl);
+    })());
 });

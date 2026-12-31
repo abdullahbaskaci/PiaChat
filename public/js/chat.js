@@ -1,5 +1,21 @@
 
 const socket = io();
+if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.addEventListener("message", event => {
+        const message = event.data || {};
+
+        if (
+            message.type !== "PIACHAT_RESTORE_INCOMING_CALL" ||
+            !message.call_id
+        ) {
+            return;
+        }
+
+        socket.emit("restore_incoming_call", {
+            call_id: message.call_id
+        });
+    });
+}
 
 const app = document.querySelector(".app");
 const conversationList = document.getElementById("conversationList");
@@ -2711,8 +2727,18 @@ document.getElementById("videoCallBtn")?.addEventListener("click", () => {
 });
 
 socket.on("call_incoming", data => {
-    // incoming_call_restore_v1
-    if (incomingCallData?.call_id === data.call_id) return;
+    // incoming_call_restore_v2
+    const incomingCallId = String(data?.call_id || "");
+    if (!incomingCallId) return;
+
+    // Ayn? arama tekrar g?nderilirse mevcut g?r??meyi koru.
+    if (
+        (incomingCallData?.call_id && String(incomingCallData.call_id) === incomingCallId) ||
+        (activeCallData?.call_id && String(activeCallData.call_id) === incomingCallId)
+    ) {
+        return;
+    }
+
     if (activeCallData || incomingCallData) {
         socket.emit("call_busy", { call_id: data.call_id });
         return;

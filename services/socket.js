@@ -378,6 +378,32 @@ module.exports = function initializeSocket(server) {
         console.error("Bekleyen arama geri yukleme hatasi:", error);
     }
 });
+        // auto_restore_incoming_call_v2
+        // Kullanıcı uygulamaya bağlandığında bekleyen gelen aramayı otomatik bul.
+        try {
+            const pendingCall = await pool.query(`
+                SELECT c.id AS call_id,
+                       c.conversation_id,
+                       c.caller_id,
+                       c.call_type,
+                       COALESCE(u.full_name, u.username, 'PiaChat kullanıcısı') AS caller_name
+                FROM calls c
+                JOIN call_participants cp ON cp.call_id = c.id
+                JOIN users u ON u.id = c.caller_id
+                WHERE cp.user_id = $1
+                  AND cp.left_at IS NULL
+                  AND c.status = 'ringing'
+                  AND c.caller_id <> $1
+                ORDER BY c.created_at DESC
+                LIMIT 1
+            `, [userId]);
+
+            if (pendingCall.rowCount) {
+                socket.emit("call_incoming", pendingCall.rows[0]);
+            }
+        } catch (error) {
+            console.error("Otomatik gelen arama geri yükleme hatası:", error);
+        }
         socket.on("call_start", async (payload, callback) => {
             try {
                 const conversationId = payload?.conversation_id;

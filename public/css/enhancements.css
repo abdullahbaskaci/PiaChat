@@ -1,0 +1,187 @@
+/* ============================================================
+   PiaChat - Ek Özellikler (enhancements)
+   Emoji seçici, sohbet duvar kağıdı, "en alta in" butonu.
+   Mevcut tasarımı bozmaz; yalnızca ekleme yapar.
+   ============================================================ */
+
+/* ---------- Emoji butonu (compose bar) ---------- */
+.pia-emoji-btn {
+    border: 0;
+    background: transparent;
+    font-size: 22px;
+    line-height: 1;
+    padding: 6px;
+    cursor: pointer;
+    opacity: .75;
+    transition: opacity .15s, transform .15s;
+    flex-shrink: 0;
+}
+.pia-emoji-btn:hover { opacity: 1; transform: scale(1.1); }
+
+/* ---------- Emoji paneli ---------- */
+.pia-emoji-panel {
+    position: absolute;
+    bottom: 68px;
+    left: 12px;
+    width: min(340px, calc(100% - 24px));
+    max-height: 320px;
+    background: var(--white, #fff);
+    border: 1px solid var(--border, #e8ebf0);
+    border-radius: 14px;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, .18);
+    z-index: 60;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    animation: piaEmojiIn .14s ease;
+}
+.pia-emoji-panel[hidden] { display: none; }
+@keyframes piaEmojiIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+.pia-emoji-tabs {
+    display: flex;
+    gap: 2px;
+    padding: 6px;
+    border-bottom: 1px solid var(--border, #e8ebf0);
+    overflow-x: auto;
+    flex-shrink: 0;
+}
+.pia-emoji-tab {
+    border: 0;
+    background: transparent;
+    font-size: 18px;
+    padding: 5px 8px;
+    border-radius: 8px;
+    cursor: pointer;
+    opacity: .6;
+}
+.pia-emoji-tab.active { background: var(--accent-light, #f0fdfa); opacity: 1; }
+.pia-emoji-grid {
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    gap: 2px;
+    padding: 8px;
+    overflow-y: auto;
+}
+.pia-emoji-grid button {
+    border: 0;
+    background: transparent;
+    font-size: 22px;
+    line-height: 1;
+    padding: 5px 0;
+    border-radius: 8px;
+    cursor: pointer;
+}
+.pia-emoji-grid button:hover { background: var(--accent-light, #f0f2f5); }
+
+/* ---------- "En alta in" butonu ---------- */
+.pia-scroll-bottom {
+    position: absolute;
+    right: 18px;
+    bottom: 86px;
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    border: 1px solid var(--border, #e8ebf0);
+    background: var(--white, #fff);
+    color: var(--text, #292824);
+    font-size: 20px;
+    line-height: 1;
+    cursor: pointer;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, .15);
+    z-index: 40;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(8px);
+    transition: opacity .18s, transform .18s;
+}
+.pia-scroll-bottom.show { opacity: 1; pointer-events: auto; transform: translateY(0); }
+.pia-scroll-bottom .pia-unread {
+    position: absolute;
+    top: -6px;
+    right: -6px;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 4px;
+    border-radius: 9px;
+    background: #ef4444;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    display: none;
+    align-items: center;
+    justify-content: center;
+}
+.pia-scroll-bottom .pia-unread.show { display: flex; }
+
+/* ---------- Sohbet duvar kağıdı ---------- */
+/* Arka planlar #messageList üzerine uygulanır. */
+html[data-pia-wp="varsayilan"] #messageList { background-color: var(--bg, #efeae2); }
+html[data-pia-wp="sade"] #messageList { background: #f6f5f1; }
+html[data-pia-wp="koyu"] #messageList {
+    background: #0b141a;
+}
+html[data-pia-wp="koyu"] #messageList .message-bubble,
+html[data-pia-wp="koyu"] #messageList .bubble { filter: none; }
+html[data-pia-wp="dogal"] #messageList {
+    background-color: #e4ddd3;
+    background-image:
+        radial-gradient(circle at 20% 30%, rgba(177, 138, 69, .08) 0, transparent 40%),
+        radial-gradient(circle at 80% 70%, rgba(41, 40, 36, .06) 0, transparent 40%);
+}
+html[data-pia-wp="okyanus"] #messageList {
+    background: linear-gradient(160deg, #dff1f3 0%, #cfe6ea 100%);
+}
+html[data-pia-wp="gunbatimi"] #messageList {
+    background: linear-gradient(160deg, #fce4d6 0%, #f8d3c4 100%);
+}
+html[data-pia-wp="desen"] #messageList {
+    background-color: #efeae2;
+    background-image:
+        radial-gradient(rgba(0, 0, 0, .05) 1px, transparent 1px);
+    background-size: 18px 18px;
+}
+
+/* ---------- Duvar kağıdı seçim penceresi ---------- */
+.pia-wp-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-top: 6px;
+}
+.pia-wp-option {
+    border: 2px solid var(--border, #e8ebf0);
+    border-radius: 12px;
+    height: 84px;
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+    padding: 0;
+    background-size: cover;
+}
+.pia-wp-option.selected { border-color: var(--accent, #008069); box-shadow: 0 0 0 2px var(--accent, #008069); }
+.pia-wp-option span {
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    background: rgba(0, 0, 0, .45);
+    color: #fff;
+    font-size: 11px;
+    padding: 3px 0;
+    text-align: center;
+}
+.pia-wp-sw-varsayilan { background: #efeae2; }
+.pia-wp-sw-sade { background: #f6f5f1; }
+.pia-wp-sw-koyu { background: #0b141a; }
+.pia-wp-sw-dogal { background: #e4ddd3; }
+.pia-wp-sw-okyanus { background: linear-gradient(160deg, #dff1f3, #cfe6ea); }
+.pia-wp-sw-gunbatimi { background: linear-gradient(160deg, #fce4d6, #f8d3c4); }
+.pia-wp-sw-desen {
+    background-color: #efeae2;
+    background-image: radial-gradient(rgba(0,0,0,.08) 1px, transparent 1px);
+    background-size: 10px 10px;
+}

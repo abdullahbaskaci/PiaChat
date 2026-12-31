@@ -507,61 +507,85 @@ html[data-pia-theme="dark"] .pia-search-bar input { background: #2a3942 !importa
 }
 
 
-/* PIACHAT 1.1.2 - MOBILE KEYBOARD AND COMPOSER FIX */
+
+/* PIACHAT 1.1.3 - MOBILE KEYBOARD AND COMPOSER FIX */
 @media (max-width: 700px) {
     .app {
         height: var(--pia-viewport-height, 100dvh) !important;
         min-height: 0 !important;
+        max-height: var(--pia-viewport-height, 100dvh) !important;
+        overflow: hidden !important;
     }
 
-    .chat-window {
+    #chatWindow.chat-window {
+        position: relative !important;
+        display: flex !important;
+        flex-direction: column !important;
         height: 100% !important;
         min-height: 0 !important;
+        max-height: 100% !important;
+        overflow: hidden !important;
     }
 
-    .chat-header {
+    #chatWindow .chat-header {
+        position: relative !important;
+        z-index: 5 !important;
         flex: 0 0 66px !important;
         height: 66px !important;
         min-height: 66px !important;
         transform: none !important;
     }
 
-    .chat-header #chatAvatar {
+    #chatWindow .chat-header #chatAvatar {
         flex: 0 0 38px !important;
         width: 38px !important;
         min-width: 38px !important;
         height: 38px !important;
     }
 
-    .message-compose {
+    #chatWindow .message-list {
+        flex: 1 1 auto !important;
+        min-height: 0 !important;
+        width: 100% !important;
+        box-sizing: border-box !important;
+        overflow-x: hidden !important;
+        overflow-y: auto !important;
+        padding-bottom: calc(76px + var(--pia-keyboard-height, 0px)) !important;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    #chatWindow .message-compose {
+        position: absolute !important;
+        z-index: 20 !important;
+        left: 0 !important;
+        right: 0 !important;
+        bottom: var(--pia-keyboard-height, 0px) !important;
         box-sizing: border-box !important;
         display: flex !important;
-        flex: 0 0 auto !important;
+        flex: none !important;
         align-items: center !important;
-        gap: 4px !important;
+        gap: 5px !important;
         width: 100% !important;
         max-width: 100% !important;
         min-width: 0 !important;
+        margin: 0 !important;
         padding: 6px 7px max(6px, env(safe-area-inset-bottom)) !important;
-        transform: translate3d(0, calc(-1 * var(--pia-keyboard-height, 0px)), 0);
+        transform: none !important;
         transition: none !important;
     }
 
-    .message-compose #attachBtn,
-    .message-compose .pia-emoji-btn,
-    .message-compose .pia-mic-btn {
+    #chatWindow .message-compose #attachBtn {
         box-sizing: border-box !important;
-        flex: 0 0 34px !important;
-        width: 34px !important;
-        min-width: 34px !important;
-        max-width: 34px !important;
-        height: 38px !important;
-        min-height: 38px !important;
+        flex: 0 0 36px !important;
+        width: 36px !important;
+        min-width: 36px !important;
+        max-width: 36px !important;
+        height: 40px !important;
         margin: 0 !important;
         padding: 0 !important;
     }
 
-    .message-compose #messageInput {
+    #chatWindow .message-compose #messageInput {
         box-sizing: border-box !important;
         flex: 1 1 0% !important;
         width: 0 !important;
@@ -574,7 +598,7 @@ html[data-pia-theme="dark"] .pia-search-bar input { background: #2a3942 !importa
         font-size: 16px !important;
     }
 
-    .message-compose #sendBtn {
+    #chatWindow .message-compose #sendBtn {
         box-sizing: border-box !important;
         display: flex !important;
         flex: 0 0 40px !important;

@@ -481,6 +481,8 @@
     function setupMobileViewport() {
         var viewport = window.visualViewport;
         var baseHeight = window.innerHeight;
+        var root = document.documentElement;
+        var framePending = false;
 
         function isTextEntryFocused() {
             var el = document.activeElement;
@@ -490,33 +492,43 @@
         }
 
         function syncViewport() {
-            if (!isTextEntryFocused()) {
-                baseHeight = window.innerHeight;
-            }
+            if (framePending) return;
+            framePending = true;
 
-            var keyboardHeight = 0;
+            window.requestAnimationFrame(function () {
+                framePending = false;
 
-            if (viewport && isTextEntryFocused()) {
-                keyboardHeight = Math.max(
-                    0,
-                    baseHeight - viewport.height - (viewport.offsetTop || 0)
+                var focused = isTextEntryFocused();
+
+                if (!focused) {
+                    baseHeight = window.innerHeight;
+                }
+
+                var keyboardHeight = 0;
+
+                if (viewport && focused) {
+                    keyboardHeight = Math.max(
+                        0,
+                        baseHeight - viewport.height - (viewport.offsetTop || 0)
+                    );
+                }
+
+                root.style.setProperty(
+                    "--pia-viewport-height",
+                    Math.round(baseHeight) + "px"
                 );
-            }
 
-            document.documentElement.style.setProperty(
-                "--pia-viewport-height",
-                Math.round(baseHeight) + "px"
-            );
-
-            document.documentElement.style.setProperty(
-                "--pia-keyboard-height",
-                Math.round(keyboardHeight) + "px"
-            );
+                root.style.setProperty(
+                    "--pia-keyboard-height",
+                    Math.round(keyboardHeight) + "px"
+                );
+            });
         }
 
         syncViewport();
 
         window.addEventListener("resize", syncViewport, { passive: true });
+
         window.addEventListener("orientationchange", function () {
             setTimeout(syncViewport, 250);
         }, { passive: true });
@@ -534,7 +546,6 @@
             viewport.addEventListener("scroll", syncViewport, { passive: true });
         }
     }
-
     /* ================= BAŞLAT ================= */
     onReady(function () {
         var ctx = document.getElementById("chatWindow") || document.querySelector(".message-compose");

@@ -480,24 +480,58 @@
     /* Mobil klavye açıldığında gerçek görünür alan yüksekliğini uygula. */
     function setupMobileViewport() {
         var viewport = window.visualViewport;
+        var baseHeight = window.innerHeight;
 
-        function syncViewportHeight() {
-            var height = viewport && viewport.height
-                ? viewport.height
-                : window.innerHeight;
-
-            document.documentElement.style.setProperty(
-                "--pia-viewport-height",
-                Math.round(height) + "px"
+        function isTextEntryFocused() {
+            var el = document.activeElement;
+            return !!el && (
+                el.matches("textarea, input:not([type]), input[type=text], input[type=search], input[type=email], input[type=tel], input[type=url], [contenteditable=true]")
             );
         }
 
-        syncViewportHeight();
-        window.addEventListener("resize", syncViewportHeight, { passive: true });
+        function syncViewport() {
+            if (!isTextEntryFocused()) {
+                baseHeight = window.innerHeight;
+            }
+
+            var keyboardHeight = 0;
+
+            if (viewport && isTextEntryFocused()) {
+                keyboardHeight = Math.max(
+                    0,
+                    baseHeight - viewport.height - (viewport.offsetTop || 0)
+                );
+            }
+
+            document.documentElement.style.setProperty(
+                "--pia-viewport-height",
+                Math.round(baseHeight) + "px"
+            );
+
+            document.documentElement.style.setProperty(
+                "--pia-keyboard-height",
+                Math.round(keyboardHeight) + "px"
+            );
+        }
+
+        syncViewport();
+
+        window.addEventListener("resize", syncViewport, { passive: true });
+        window.addEventListener("orientationchange", function () {
+            setTimeout(syncViewport, 250);
+        }, { passive: true });
+
+        document.addEventListener("focusin", function () {
+            setTimeout(syncViewport, 100);
+        });
+
+        document.addEventListener("focusout", function () {
+            setTimeout(syncViewport, 250);
+        });
 
         if (viewport) {
-            viewport.addEventListener("resize", syncViewportHeight, { passive: true });
-            viewport.addEventListener("scroll", syncViewportHeight, { passive: true });
+            viewport.addEventListener("resize", syncViewport, { passive: true });
+            viewport.addEventListener("scroll", syncViewport, { passive: true });
         }
     }
 

@@ -505,3 +505,87 @@ html[data-pia-theme="dark"] .pia-search-bar input { background: #2a3942 !importa
         flex-shrink: 0 !important;
     }
 }
+
+
+/* PIACHAT 1.1.2 - MOBILE KEYBOARD AND COMPOSER FIX */
+@media (max-width: 700px) {
+    .app {
+        height: var(--pia-viewport-height, 100dvh) !important;
+        min-height: 0 !important;
+    }
+
+    .chat-window {
+        height: 100% !important;
+        min-height: 0 !important;
+    }
+
+    .chat-header {
+        flex: 0 0 66px !important;
+        height: 66px !important;
+        min-height: 66px !important;
+        transform: none !important;
+    }
+
+    .chat-header #chatAvatar {
+        flex: 0 0 38px !important;
+        width: 38px !important;
+        min-width: 38px !important;
+        height: 38px !important;
+    }
+
+    .message-compose {
+        box-sizing: border-box !important;
+        display: flex !important;
+        flex: 0 0 auto !important;
+        align-items: center !important;
+        gap: 4px !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+        padding: 6px 7px max(6px, env(safe-area-inset-bottom)) !important;
+        transform: translate3d(0, calc(-1 * var(--pia-keyboard-height, 0px)), 0);
+        transition: none !important;
+    }
+
+    .message-compose #attachBtn,
+    .message-compose .pia-emoji-btn,
+    .message-compose .pia-mic-btn {
+        box-sizing: border-box !important;
+        flex: 0 0 34px !important;
+        width: 34px !important;
+        min-width: 34px !important;
+        max-width: 34px !important;
+        height: 38px !important;
+        min-height: 38px !important;
+        margin: 0 !important;
+        padding: 0 !important;
+    }
+
+    .message-compose #messageInput {
+        box-sizing: border-box !important;
+        flex: 1 1 0% !important;
+        width: 0 !important;
+        min-width: 0 !important;
+        max-width: none !important;
+        min-height: 40px !important;
+        max-height: 20dvh !important;
+        margin: 0 !important;
+        padding: 9px 8px !important;
+        font-size: 16px !important;
+    }
+
+    .message-compose #sendBtn {
+        box-sizing: border-box !important;
+        display: flex !important;
+        flex: 0 0 40px !important;
+        align-items: center !important;
+        justify-content: center !important;
+        width: 40px !important;
+        min-width: 40px !important;
+        max-width: 40px !important;
+        height: 40px !important;
+        min-height: 40px !important;
+        margin: 0 !important;
+        padding: 0 !important;
+    }
+}

@@ -1342,3 +1342,6 @@ select,
     text-align: center !important;
     white-space: nowrap !important;
 }
+
+/* PIA 1.3.9 — gereksiz buyuk ikonlari sade ve dengeli boyuta indir */
+@media (max-width:700px){#chatWindow .chat-header .chat-call-actions{gap:5px!important}#chatWindow .chat-header .chat-call-actions button{flex:0 0 29px!important;width:29px!important;min-width:29px!important;max-width:29px!important;height:29px!important;min-height:29px!important;max-height:29px!important;font-size:13px!important;line-height:1!important;border-width:1px!important}#chatWindow .chat-header #mobileBackBtn{font-size:25px!important}#chatWindow .message-list>.call-history-item .call-history-icon{flex:0 0 19px!important;width:19px!important;height:19px!important;min-width:19px!important;min-height:19px!important;font-size:11px!important;font-weight:600!important;line-height:1!important;box-shadow:none!important}#chatWindow .message-compose button.pia-emoji-btn,#chatWindow .message-compose button#voiceRecordBtn,#chatWindow .message-compose button[aria-label*=Emoji],#chatWindow .message-compose button[title*=Emoji]{font-size:18px!important;min-width:30px!important;width:30px!important;height:36px!important;padding:0!important}}

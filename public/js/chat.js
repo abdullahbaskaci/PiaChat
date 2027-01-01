@@ -3312,33 +3312,40 @@ document.getElementById("mobileBackBtn")?.addEventListener("click", () => {
     app.classList.remove("chat-open");
 });
 async function initialize() {
+    // Oturumu önce doğrula; ardından birbirinden bağımsız ekran verilerini
+    // ayrı ayrı yükle. Kullanıcı/arkadaş listesi hatası sohbetleri engellemesin.
     try {
         await loadMe();
-        initializePiaNotifications();
-        await loadUsers();
-        await loadConversations();
-        const incomingCallId = new URLSearchParams(location.search).get("incoming_call");
-
-        if (incomingCallId) {
-            const restoreIncomingCall = () => {
-                socket.emit("restore_incoming_call", {
-                    call_id: incomingCallId
-                });
-            };
-
-            if (socket.connected) {
-                restoreIncomingCall();
-            } else {
-                socket.once("connect", restoreIncomingCall);
-            }
-        }
-
     } catch (error) {
-        toast(error.message);
+        console.error("PiaChat oturum bilgisi yüklenemedi:", error);
+        toast(error.message || "Oturum doğrulanamadı. Lütfen yeniden giriş yapın.");
+        setTimeout(() => { location.href = "/"; }, 1500);
+        return;
+    }
 
-        setTimeout(() => {
-            location.href = "/";
-        }, 1500);
+    initializePiaNotifications();
+
+    const results = await Promise.allSettled([
+        loadUsers(),
+        loadConversations(),
+        loadConversations(true)
+    ]);
+
+    results.forEach((result, index) => {
+        if (result.status === "rejected") {
+            const section = ["Kullanıcılar", "Sohbetler", "Arşiv"][index];
+            console.error(section + " yüklenemedi:", result.reason);
+            toast(section + " yüklenemedi. Yenilemek için sayfayı aşağı çekin.");
+        }
+    });
+
+    const incomingCallId = new URLSearchParams(location.search).get("incoming_call");
+    if (incomingCallId) {
+        const restoreIncomingCall = () => socket.emit("restore_incoming_call", {
+            call_id: incomingCallId
+        });
+        if (socket.connected) restoreIncomingCall();
+        else socket.once("connect", restoreIncomingCall);
     }
 }
 

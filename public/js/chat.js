@@ -459,6 +459,102 @@ let conversationMediaItems = [];
 let conversationMediaConversationId = null;
 let activeConversationMediaTab = "media";
 
+function callHistoryLabel(call) {
+    if (call.missed_at) {
+        return call.direction === "outgoing" ? "Cevapsız arama" : "Cevapsız gelen arama";
+    }
+    if (call.status === "rejected") {
+        return call.direction === "outgoing" ? "Arama reddedildi" : "Reddettiğiniz arama";
+    }
+    return call.direction === "outgoing" ? "Giden arama" : "Gelen arama";
+}
+
+function formatCallDuration(seconds) {
+    const total = Math.max(0, Number(seconds) || 0);
+    return Math.floor(total / 60) + ":" + String(total % 60).padStart(2, "0");
+}
+
+function createCallHistoryElement(call, inPanel = false) {
+    const outgoing = call.direction === "outgoing";
+    const missed = !!call.missed_at;
+    const answered = !!call.answered_at;
+
+    const icon = document.createElement("span");
+    icon.className = "call-history-icon";
+    icon.textContent = missed ? "↙" : (outgoing ? "↗" : "↙");
+
+    const details = document.createElement("div");
+    details.className = "call-history-details";
+
+    const title = document.createElement("strong");
+    title.textContent = callHistoryLabel(call);
+
+    const subtitle = document.createElement("small");
+    const callType = call.call_type === "video" ? "Görüntülü arama" : "Sesli arama";
+    const duration = answered && Number(call.duration_seconds) > 0
+        ? " · " + formatCallDuration(call.duration_seconds)
+        : "";
+    subtitle.textContent = callType + duration;
+    details.append(title, subtitle);
+
+    const time = document.createElement("time");
+    time.textContent = formatTime(call.created_at);
+
+    const item = document.createElement("div");
+    item.className = "call-history-item" +
+        (missed ? " is-missed" : "") +
+        (outgoing ? " is-outgoing" : "") +
+        (inPanel ? " in-panel" : "");
+    item.dataset.callId = call.call_id;
+    item.dataset.timestamp = String(new Date(call.created_at).getTime());
+    item.append(icon, details, time);
+    return item;
+}
+
+function sortConversationTimeline() {
+    Array.from(messageList.children)
+        .sort((a, b) => Number(a.dataset.timestamp || 0) - Number(b.dataset.timestamp || 0))
+        .forEach(item => messageList.appendChild(item));
+}
+
+function renderCallHistoryList(target, calls, inPanel = false) {
+    if (!target) return;
+    target.replaceChildren();
+    if (!calls.length) {
+        const empty = document.createElement("div");
+        empty.className = "call-history-empty";
+        empty.textContent = "Henüz arama geçmişi yok.";
+        target.appendChild(empty);
+        return;
+    }
+    calls.forEach(call => target.appendChild(createCallHistoryElement(call, inPanel)));
+}
+
+async function loadConversationCallHistory(conversationId, renderTimeline = false) {
+    try {
+        const data = await api(`/api/conversations/${conversationId}/calls`);
+        if (String(currentConversation?.id) !== String(conversationId)) return;
+        const calls = data.calls || [];
+
+        const panel = document.getElementById("conversationCallHistory");
+        if (panel) renderCallHistoryList(panel, calls, true);
+
+        if (renderTimeline) {
+            messageList.querySelectorAll(".call-history-item").forEach(item => item.remove());
+            calls.forEach(call => messageList.appendChild(createCallHistoryElement(call)));
+            sortConversationTimeline();
+            messageList.scrollTop = messageList.scrollHeight;
+        }
+    } catch (error) {
+        console.error("Arama geçmişi yüklenemedi:", error);
+    }
+}
+
+async function refreshCurrentCallHistory(conversationId) {
+    if (String(currentConversation?.id) !== String(conversationId)) return;
+    await loadConversationCallHistory(conversationId, true);
+}
+
 function renderConversationInfoPanel() {
     const content = document.getElementById("conversationInfoContent");
     if (!content || !currentConversation) return;
@@ -534,6 +630,12 @@ function renderConversationInfoPanel() {
 
     content.innerHTML = `
         ${profileHtml}
+        <section class="conversation-call-history-section">
+            <h3 class="conversation-media-heading">Arama geçmişi</h3>
+            <div id="conversationCallHistory">
+                <div class="call-history-empty">Arama geçmişi yükleniyor...</div>
+            </div>
+        </section>
         <section class="conversation-media-browser">
             <h3 class="conversation-media-heading">Sohbette paylaşılanlar</h3>
 
@@ -549,6 +651,8 @@ function renderConversationInfoPanel() {
             </div>
         </section>
     `;
+
+    loadConversationCallHistory(currentConversation.id, false);
 
     content.querySelectorAll("[data-media-tab]").forEach(button => {
         button.addEventListener("click", () => {
@@ -1687,6 +1791,7 @@ async function openConversation(conversation) {
         const messages = data.messages || [];
 
         messages.forEach(addMessage);
+        await loadConversationCallHistory(conversation.id, true);
 
         messages.forEach(message => {
             if (message.sender_id !== currentUser.id) {
@@ -1859,6 +1964,7 @@ function addMessage(message) {
 
     element.className = "message" + (isMine ? " mine" : "");
     element.dataset.messageId = message.id;
+    element.dataset.timestamp = String(new Date(message.created_at).getTime());
 
     const content = document.createElement("div");
     content.className = "message-content";
@@ -2834,15 +2940,34 @@ document.getElementById("endCallBtn")?.addEventListener("click", () => {
 });
 
 socket.on("call_ended", data => {
-    if (activeCallData?.call_id !== data.call_id) return;
-    resetCallUI();
-    toast("Arama sona erdi.");
+    const matchesActive = activeCallData?.call_id === data.call_id;
+    const matchesIncoming = incomingCallData?.call_id === data.call_id;
+
+    if (matchesActive || matchesIncoming) {
+        resetCallUI();
+        if (data.reason === "no_answer") {
+            toast("60 saniye içinde yanıt alınamadı. Arama sona erdi.");
+        } else if (data.reason === "rejected") {
+            toast("Arama karşı tarafça reddedildi.");
+        } else if (data.reason === "busy") {
+            toast("Karşı taraf şu anda meşgul.");
+        } else {
+            toast("Arama sona erdi.");
+        }
+    }
+
+    if (data.conversation_id) {
+        refreshCurrentCallHistory(data.conversation_id);
+    }
 });
 
 socket.on("call_participant_rejected", data => {
     if (activeCallData?.call_id !== data.call_id) return;
     document.getElementById("activeCallStatus").textContent =
         data.busy ? "Katılımcı meşgul." : "Katılımcı aramayı reddetti.";
+    if (activeCallData?.conversation_id) {
+        refreshCurrentCallHistory(activeCallData.conversation_id);
+    }
 });
 
 socket.on("call_participant_left", data => {

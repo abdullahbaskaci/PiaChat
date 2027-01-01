@@ -6,6 +6,13 @@ const auth = require("../middleware/auth");
 const router = express.Router();
 
 // Kullanicinin yalnizca kendi ekraninda gizledigi sohbet mesajlari.
+const callHistorySchemaReady = pool.query(`
+    ALTER TABLE calls ADD COLUMN IF NOT EXISTS missed_at TIMESTAMPTZ
+`).catch(error => {
+    console.error("calls.missed_at sütunu hazırlanamadı:", error);
+    throw error;
+});
+
 const messageHideSchemaReady = pool.query(`
     CREATE TABLE IF NOT EXISTS conversation_message_hides (
         conversation_id UUID NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,
@@ -368,6 +375,52 @@ router.post("/group", async (req, res) => {
         });
     } finally {
         client.release();
+    }
+});
+
+// Sohbetin sesli ve görüntülü arama geçmişi
+router.get("/:id/calls", async (req, res) => {
+    try {
+        await callHistorySchemaReady;
+        const membership = await pool.query(`
+            SELECT 1 FROM conversation_members
+            WHERE conversation_id = $1 AND user_id = $2 AND left_at IS NULL
+            LIMIT 1
+        `, [req.params.id, req.user.id]);
+        if (!membership.rowCount) {
+            return res.status(403).json({
+                success: false,
+                message: "Bu sohbetin arama geçmişini görme yetkiniz yok."
+            });
+        }
+        const result = await pool.query(`
+            SELECT
+                c.id AS call_id, c.conversation_id, c.caller_id,
+                c.call_type, c.status, c.created_at, c.answered_at,
+                c.ended_at, c.duration_seconds, c.missed_at,
+                CASE WHEN c.caller_id = $2 THEN 'outgoing' ELSE 'incoming' END AS direction,
+                COALESCE(others.other_names, 'Sohbet katılımcısı') AS other_name
+            FROM calls c
+            JOIN call_participants mine
+              ON mine.call_id = c.id AND mine.user_id = $2
+            LEFT JOIN LATERAL (
+                SELECT string_agg(COALESCE(u.full_name, u.username, 'Kullanıcı'),
+                                  ', ' ORDER BY u.full_name) AS other_names
+                FROM call_participants cp
+                JOIN users u ON u.id = cp.user_id
+                WHERE cp.call_id = c.id AND cp.user_id <> $2
+            ) others ON TRUE
+            WHERE c.conversation_id = $1 AND c.status <> 'ringing'
+            ORDER BY c.created_at DESC
+            LIMIT 100
+        `, [req.params.id, req.user.id]);
+        res.json({ success: true, calls: result.rows.reverse() });
+    } catch (error) {
+        console.error("Arama geçmişi alınamadı:", error);
+        res.status(500).json({
+            success: false,
+            message: "Arama geçmişi alınamadı."
+        });
     }
 });
 

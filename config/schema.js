@@ -1,0 +1,67 @@
+// Idempotent production schema repair. Adds only missing columns/tables.
+module.exports = async function ensureDatabaseSchema(pool) {
+    const client = await pool.connect();
+    try {
+        await client.query("BEGIN");
+        await client.query(`
+            ALTER TABLE conversation_members
+                ADD COLUMN IF NOT EXISTS archived_at TIMESTAMPTZ,
+                ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ
+        `);
+        await client.query(`
+            ALTER TABLE messages
+                ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ
+        `);
+        await client.query(`
+            CREATE TABLE IF NOT EXISTS friendships (
+                id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+                user_a UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                user_b UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+                CONSTRAINT friendships_user_pair_unique UNIQUE (user_a, user_b),
+                CONSTRAINT friendships_user_order CHECK (user_a < user_b)
+            )
+        `);
+        await client.query(`
+            CREATE TABLE IF NOT EXISTS friend_requests (
+                id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+                requester_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                recipient_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                status VARCHAR(20) NOT NULL DEFAULT 'pending'
+                    CHECK (status IN ('pending', 'accepted', 'rejected', 'cancelled')),
+                created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+                responded_at TIMESTAMPTZ,
+                CONSTRAINT friend_requests_distinct_users CHECK (requester_id <> recipient_id)
+            )
+        `);
+        await client.query(`
+            CREATE TABLE IF NOT EXISTS user_blocks (
+                id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+                blocker_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                blocked_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+                CONSTRAINT user_blocks_distinct_users CHECK (blocker_id <> blocked_id),
+                CONSTRAINT user_blocks_pair_unique UNIQUE (blocker_id, blocked_id)
+            )
+        `);
+        await client.query(`
+            CREATE INDEX IF NOT EXISTS idx_friend_requests_recipient_status
+            ON friend_requests (recipient_id, status, created_at DESC)
+        `);
+        await client.query(`
+            CREATE INDEX IF NOT EXISTS idx_friend_requests_requester_status
+            ON friend_requests (requester_id, status, created_at DESC)
+        `);
+        await client.query(`
+            CREATE INDEX IF NOT EXISTS idx_user_blocks_blocker
+            ON user_blocks (blocker_id, created_at DESC)
+        `);
+        await client.query("COMMIT");
+        console.log("PiaChat veritabani semasi kontrol edildi ve eksik alanlar hazirlandi.");
+    } catch (error) {
+        await client.query("ROLLBACK");
+        throw error;
+    } finally {
+        client.release();
+    }
+};

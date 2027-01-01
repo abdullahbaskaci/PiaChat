@@ -8,6 +8,8 @@ const cookieParser = require("cookie-parser");
 const path = require("path");
 const rateLimit = require("express-rate-limit");
 const pool = require("./config/database");
+const ensureDatabaseSchema = require("./config/schema");
+const schemaReady = ensureDatabaseSchema(pool);
 
 const app = express();
 app.set("trust proxy", 1);
@@ -123,12 +125,17 @@ app.get("/api/health", async (req, res) => {
 
 const PORT = Number(process.env.PORT || 3000);
 
-server.listen(PORT, "0.0.0.0", () => {
-    console.log("--------------------------------");
-    console.log("PIACHAT SUNUCUSU BASLATILDI");
-    console.log(`Bilgisayar: http://localhost:${PORT}`);
-    console.log(`Yerel ag: http://192.168.1.3:${PORT}`);
-    console.log("--------------------------------");
+schemaReady.then(() => {
+    server.listen(PORT, "0.0.0.0", () => {
+        console.log("--------------------------------");
+        console.log("PIACHAT SUNUCUSU BASLATILDI");
+        console.log(`Bilgisayar: http://localhost:${PORT}`);
+        console.log(`Yerel ag: http://192.168.1.3:${PORT}`);
+        console.log("--------------------------------");
+    });
+}).catch(error => {
+    console.error("Veritabani semasi hazirlanamadi; sunucu guvenli sekilde baslatilmadi:", error);
+    process.exit(1);
 });
 
 let shuttingDown = false;

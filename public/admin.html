@@ -45,7 +45,7 @@ button{cursor:pointer}
 .primary{border:0;background:var(--brand);color:#fff;padding:12px 17px;border-radius:10px;font-weight:700;font-size:12px;display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:.18s}
 .primary:hover{background:var(--brand-dark);transform:translateY(-1px)}
 .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:17px;margin-bottom:25px}
-.stat{background:var(--surface);border:1px solid var(--border);border-radius:15px;padding:21px 22px;box-shadow:var(--shadow)}
+.stat{background:var(--surface);border:1px solid var(--border);border-radius:15px;padding:21px 22px;box-shadow:var(--shadow)}.stat-button{width:100%;text-align:left;color:inherit;font-family:inherit;cursor:pointer;transition:transform .18s,border-color .18s,box-shadow .18s}.stat-button:hover,.stat-button:focus-visible{border-color:var(--brand);box-shadow:0 9px 28px rgba(15,118,110,.12);transform:translateY(-2px);outline:none}.stat-button:active{transform:translateY(0)}
 .stat-top{display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:12px;font-weight:600}
 .stat-icon{width:37px;height:37px;border-radius:11px;display:grid;place-items:center;background:var(--brand-soft);color:var(--brand);font-size:18px}
 .stat-number{font-size:29px;font-weight:800;letter-spacing:-1px;margin-top:13px}
@@ -657,15 +657,15 @@ body.audit-view #auditMessages {
   </div>
 
   <section class="stats">
-   <div class="stat"><div class="stat-top"><span>Toplam Kullanıcı</span><span class="stat-icon">♙</span></div><div class="stat-number" id="total">-</div><div class="stat-note">Kayıtlı tüm hesaplar</div></div>
-   <div class="stat"><div class="stat-top"><span>Aktif Kullanıcı</span><span class="stat-icon">✓</span></div><div class="stat-number" id="active">-</div><div class="stat-note">Kullanıma açık hesaplar</div></div>
-   <div class="stat"><div class="stat-top"><span>Pasif Kullanıcı</span><span class="stat-icon">◷</span></div><div class="stat-number" id="passive">-</div><div class="stat-note">Devre dışı hesaplar</div></div>
+   <button type="button" class="stat stat-button" id="totalStat" aria-label="Tüm kullanıcıları listele"><div class="stat-top"><span>Toplam Kullanıcı</span><span class="stat-icon">♙</span></div><div class="stat-number" id="total">-</div><div class="stat-note">Listeyi görmek için tıklayın</div></button>
+   <button type="button" class="stat stat-button" id="activeStat" aria-label="Aktif kullanıcıları listele"><div class="stat-top"><span>Aktif Kullanıcı</span><span class="stat-icon">✓</span></div><div class="stat-number" id="active">-</div><div class="stat-note">Listeyi görmek için tıklayın</div></button>
+   <button type="button" class="stat stat-button" id="passiveStat" aria-label="Pasif kullanıcıları listele"><div class="stat-top"><span>Pasif Kullanıcı</span><span class="stat-icon">◷</span></div><div class="stat-number" id="passive">-</div><div class="stat-note">Listeyi görmek için tıklayın</div></button>
    <div class="stat" id="onlineStat" role="button" tabindex="0" style="cursor:pointer">
     <div class="stat-top"><span>Çevrimiçi Kullanıcı</span><span class="stat-icon">●</span></div>
     <div class="stat-number" id="onlineTotal">0</div>
     <div class="stat-note">Listeyi görmek için tıklayın</div>
    </div>
-   <div class="stat"><div class="stat-top"><span>Paylaşılan Durum</span><span class="stat-icon">◉</span></div><div class="stat-number" id="statusTotal">-</div><div class="stat-note">Toplam paylaşılan durum sayısı</div></div>
+   <button type="button" class="stat stat-button" id="statusStat" aria-label="Paylaşılan durumları listele"><div class="stat-top"><span>Paylaşılan Durum</span><span class="stat-icon">◉</span></div><div class="stat-number" id="statusTotal">-</div><div class="stat-note">Listeyi görmek için tıklayın</div></button>
   </section>
 
   <section class="panel" id="onlinePanel" style="display:none;margin-bottom:25px">
@@ -1195,6 +1195,11 @@ document.querySelectorAll(".nav a").forEach(a=>a.addEventListener("click",e=>{
 
 showAdminView("overview");
 $("logout").onclick=async()=>{try{await api("/api/auth/logout",{method:"POST"});}finally{location.href="/";}};
+function openUserStats(filter){showAdminView("users");$("statusFilter").value=filter;renderUsers();$("usersPanel").scrollIntoView({behavior:"smooth",block:"start"});}
+$("totalStat").addEventListener("click",()=>openUserStats("all"));
+$("activeStat").addEventListener("click",()=>openUserStats("active"));
+$("passiveStat").addEventListener("click",()=>openUserStats("passive"));
+$("statusStat").addEventListener("click",()=>{showAdminView("statusModeration");loadModeratedStatuses();$("statusModerationPanel").scrollIntoView({behavior:"smooth",block:"start"});});
 $("onlineStat").addEventListener("click",async()=>{
  const panel=$("onlinePanel");
  const opening=panel.style.display==="none";

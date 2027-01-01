@@ -180,14 +180,16 @@ router.post("/login", loginLimiter, async (req, res) => {
             FOR UPDATE
         `, [user.id]);
 
-        if (activeSessions.rows.some(session => session.token_hash !== currentTokenHash)) {
-            await client.query("ROLLBACK");
-            transactionOpen = false;
-            return res.status(409).json({
-                success: false,
-                code: "ACTIVE_SESSION_EXISTS",
-                message: "Bu hesap başka bir cihazda açık. Yeni giriş yapabilmek için önce diğer cihazdan çıkış yapın."
-            });
+        // Doğru kullanıcı adı ve şifreyle yeni giriş yapıldığında eski cihaz oturumlarını sonlandır.
+        // Kullanıcı tek cihazda aktif kalır; eski cihazlardaki tokenlar artık geçersizdir.
+        if (activeSessions.rows.length) {
+            await client.query(`
+                UPDATE user_sessions
+                SET revoked_at = NOW()
+                WHERE user_id = $1
+                  AND revoked_at IS NULL
+                  AND expires_at > NOW()
+            `, [user.id]);
         }
 
         if (currentTokenHash) {

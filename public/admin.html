@@ -615,6 +615,9 @@ body.audit-view #auditMessages {
 .moderated-status-actions [data-status-block="release"]{background:#198754;border-color:#198754}
 .status-media-lightbox{position:fixed;inset:0;z-index:1000;background:rgba(8,13,22,.9);display:none;align-items:center;justify-content:center;padding:48px 18px 20px}.status-media-lightbox.show{display:flex}.status-media-lightbox img,.status-media-lightbox video{max-width:min(92vw,1000px);max-height:85vh;object-fit:contain;border-radius:10px}.status-media-close{position:absolute;right:18px;top:14px;width:38px;height:38px;border:0;border-radius:50%;background:rgba(255,255,255,.16);color:#fff;font-size:25px}
 @media(max-width:600px){.status-moderation-grid{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:1fr;gap:8px}.moderated-status-card{min-height:405px;padding:9px}.moderated-status-media,.moderated-status-no-media{height:125px;min-height:125px}.moderated-status-actions{gap:5px}.moderated-status-actions .action-btn{min-height:36px;padding:6px 4px;font-size:9px}}
+
+.moderated-status-views{border:1px solid rgba(25,135,84,.22);background:#e8f5ee;color:#147a46;border-radius:20px;padding:5px 9px;font:700 11px Roboto,Arial,sans-serif;cursor:pointer}.moderated-status-views:hover{background:#d4eddf;border-color:#198754}
+.status-viewers-overlay{position:fixed;inset:0;z-index:1100;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(8,13,22,.58)}.status-viewers-overlay.show{display:flex}.status-viewers-modal{width:min(100%,460px);max-height:min(82vh,680px);overflow:hidden;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:16px;box-shadow:0 25px 80px rgba(0,0,0,.25);display:flex;flex-direction:column}.status-viewers-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:17px 19px;border-bottom:1px solid var(--border)}.status-viewers-head strong{font-size:15px}.status-viewers-close{width:32px;height:32px;border:0;border-radius:9px;background:var(--bg);color:var(--text);font-size:20px}.status-viewers-list{padding:8px 14px 14px;overflow:auto}.status-viewer-row{display:flex;align-items:center;gap:11px;padding:11px 5px;border-bottom:1px solid var(--border)}.status-viewer-row:last-child{border-bottom:0}.status-viewer-avatar{width:38px;height:38px;flex-shrink:0;display:grid;place-items:center;overflow:hidden;border-radius:50%;background:var(--brand-soft);color:var(--brand);font-weight:800}.status-viewer-avatar img{width:100%;height:100%;object-fit:cover}.status-viewer-info{min-width:0;flex:1}.status-viewer-info strong{display:block;font-size:12px}.status-viewer-info small{display:block;margin-top:3px;color:var(--muted);font-size:10px}.status-viewer-time{flex-shrink:0;color:var(--muted);font-size:10px;text-align:right}
 </style></head>
 <body>
 <div class="layout">
@@ -627,7 +630,7 @@ body.audit-view #auditMessages {
    <a href="#sessionsPanel"><span class="nav-icon">◉</span> Aktif Oturumlar</a>
   <a href="#statusSettingsPanel"><span class="nav-icon">◷</span> Durum Ayarları</a>
   <a href="#statusModerationPanel"><span class="nav-icon">▣</span> Durum Denetimi</a>
-  <a href="#createUser"><span class="nav-icon">＋</span> Yeni Kullanıcı</a>
+  <a href="/chat.html"><span class="nav-icon">↩</span> Sohbete Dön</a>
   <a href="#auditPanel"><span class="nav-icon">⌕</span> Mesaj ve Sohbet Denetimi</a>
  </nav>
  <div class="sidebar-bottom">
@@ -806,6 +809,8 @@ body.audit-view #auditMessages {
  </div>
 </div>
 
+
+<div class="status-viewers-overlay" id="statusViewersOverlay" role="dialog" aria-modal="true" aria-labelledby="statusViewersTitle"><section class="status-viewers-modal"><header class="status-viewers-head"><strong id="statusViewersTitle">Durumu gören kişiler</strong><button type="button" class="status-viewers-close" id="closeStatusViewers" aria-label="Kapat">×</button></header><div class="status-viewers-list" id="statusViewersList"><div class="empty">Yükleniyor...</div></div></section></div>
 <div class="status-media-lightbox" id="statusMediaLightbox" role="dialog" aria-modal="true" aria-label="Durum medyası"><button type="button" class="status-media-close" id="closeStatusMedia" aria-label="Kapat">×</button><div id="statusMediaLightboxContent"></div></div>
 <script>
 async function api(url,options={}){
@@ -1098,10 +1103,34 @@ async function loadModeratedStatuses(){
   area.innerHTML=rows.length?'<div class="status-moderation-grid">'+rows.map(s=>{
    const src='/api/status/file/'+encodeURIComponent(s.media_url||'');
    const media=s.media_url?'<div class="moderated-status-media" role="button" tabindex="0" data-status-preview="'+escapeHtml(s.id)+'" data-media-type="'+escapeHtml(s.media_type||'image')+'" data-media-src="'+src+'" aria-label="Durum medyasını büyüt">'+(s.media_type==='video'?'<video src="'+src+'" muted playsinline preload="metadata"></video><span class="media-play">▶</span>':'<img src="'+src+'" alt="Durum fotoğrafı" loading="lazy" onerror="this.closest(\'.moderated-status-media\').classList.add(\'media-error\')">')+'</div>':'<div class="moderated-status-no-media">Yalnızca yazı durumu</div>';
-   return '<article class="moderated-status-card"><div class="moderated-status-user"><div><strong>'+escapeHtml(s.full_name||s.username)+'</strong><span class="user-handle">@'+escapeHtml(s.username)+'</span></div><span class="moderated-status-views">◉ '+Number(s.views_count||0)+'</span></div>'+media+(s.text?'<div class="moderated-status-text">'+escapeHtml(s.text)+'</div>':'')+'<div class="moderated-status-dates"><span>Paylaşım: '+auditDate(s.created_at)+'</span><span>Bitiş: '+auditDate(s.expires_at)+'</span></div><div class="actions moderated-status-actions"><button class="action-btn danger" data-status-delete="'+escapeHtml(s.id)+'">Durumu Sil</button><button class="action-btn danger" data-status-block="24" data-user="'+escapeHtml(s.user_id)+'">24 saat engelle</button><button class="action-btn danger" data-status-block="168" data-user="'+escapeHtml(s.user_id)+'">7 gün engelle</button><button class="action-btn danger" data-status-block="custom" data-user="'+escapeHtml(s.user_id)+'">Süre belirle</button><button class="action-btn danger" data-status-block="permanent" data-user="'+escapeHtml(s.user_id)+'">Kalıcı engelle</button><button class="action-btn" data-status-block="release" data-user="'+escapeHtml(s.user_id)+'">Engeli kaldır</button></div></article>';
+   return '<article class="moderated-status-card"><div class="moderated-status-user"><div><strong>'+escapeHtml(s.full_name||s.username)+'</strong><span class="user-handle">@'+escapeHtml(s.username)+'</span></div><button type="button" class="moderated-status-views" data-status-viewers="'+escapeHtml(s.id)+'" aria-label="Durumu gören kişileri görüntüle">◉ '+Number(s.views_count||0)+'</button></div>'+media+(s.text?'<div class="moderated-status-text">'+escapeHtml(s.text)+'</div>':'')+'<div class="moderated-status-dates"><span>Paylaşım: '+auditDate(s.created_at)+'</span><span>Bitiş: '+auditDate(s.expires_at)+'</span></div><div class="actions moderated-status-actions"><button class="action-btn danger" data-status-delete="'+escapeHtml(s.id)+'">Durumu Sil</button><button class="action-btn danger" data-status-block="24" data-user="'+escapeHtml(s.user_id)+'">24 saat engelle</button><button class="action-btn danger" data-status-block="168" data-user="'+escapeHtml(s.user_id)+'">7 gün engelle</button><button class="action-btn danger" data-status-block="custom" data-user="'+escapeHtml(s.user_id)+'">Süre belirle</button><button class="action-btn danger" data-status-block="permanent" data-user="'+escapeHtml(s.user_id)+'">Kalıcı engelle</button><button class="action-btn" data-status-block="release" data-user="'+escapeHtml(s.user_id)+'">Engeli kaldır</button></div></article>';
   }).join('')+'</div>':'<div class="empty">Henüz durum yok.</div>';
  }catch(e){$("moderatedStatusesMessage").textContent=e.message;}
 }document.addEventListener('click',async e=>{const d=e.target.closest('[data-status-delete]'),b=e.target.closest('[data-status-block]');try{if(d){if(!confirm('Bu durum kalıcı olarak silinsin mi?'))return;await api('/api/admin/statuses/'+encodeURIComponent(d.dataset.statusDelete),{method:'DELETE'});await loadModeratedStatuses();}if(b){let mode=b.dataset.statusBlock;if(mode==='custom'){const value=prompt('Durum paylaşım engeli kaç saat sürsün? (1–8760)', '24');if(value===null)return;mode=String(Number(value));if(!Number.isInteger(Number(mode))||Number(mode)<1||Number(mode)>8760)throw Error('Süre 1 ile 8760 saat arasında olmalıdır.');}const payload=mode==='permanent'?{permanent:true}:mode==='release'?{release:true}:{duration_hours:Number(mode)};if(!confirm('Kullanıcının durum paylaşım yetkisi değiştirilsin mi?'))return;const r=await api('/api/admin/users/'+encodeURIComponent(b.dataset.user)+'/status-restriction',{method:'PUT',body:JSON.stringify(payload)});$("moderatedStatusesMessage").textContent=r.message;await loadModeratedStatuses();}}catch(err){$("moderatedStatusesMessage").textContent=err.message;}});
+
+async function openStatusViewers(statusId){
+ const overlay=$("statusViewersOverlay"),list=$("statusViewersList");
+ $("statusViewersTitle").textContent="Durumu gören kişiler";
+ overlay.classList.add("show");
+ list.innerHTML='<div class="empty">Görüntüleyenler yükleniyor...</div>';
+ try{
+  const data=await api("/api/admin/statuses/"+encodeURIComponent(statusId)+"/viewers");
+  const viewers=data.viewers||[];
+  $("statusViewersTitle").textContent="Durumu gören kişiler · "+viewers.length;
+  list.innerHTML=viewers.length?viewers.map(u=>{
+   const name=u.full_name||u.username||"Kullanıcı";
+   const avatar=u.avatar_url?'<img src="'+escapeHtml(u.avatar_url)+'" alt="" onerror="this.remove()">':escapeHtml(initials(name));
+   return '<div class="status-viewer-row"><div class="status-viewer-avatar">'+avatar+'</div><div class="status-viewer-info"><strong>'+escapeHtml(name)+'</strong><small>@'+escapeHtml(u.username||"")+'</small></div><div class="status-viewer-time">'+auditDate(u.viewed_at)+'</div></div>';
+  }).join(""):'<div class="empty">Bu durumu henüz görüntüleyen yok.</div>';
+ }catch(error){list.innerHTML='<div class="empty">'+escapeHtml(error.message)+'</div>';}
+}
+document.addEventListener("click",e=>{
+ const button=e.target.closest("[data-status-viewers]");
+ if(button){openStatusViewers(button.dataset.statusViewers);return;}
+ if(e.target===$("statusViewersOverlay"))$("statusViewersOverlay").classList.remove("show");
+});
+$("closeStatusViewers").addEventListener("click",()=>$("statusViewersOverlay").classList.remove("show"));
+
 document.addEventListener("click",e=>{const p=e.target.closest("[data-status-preview]");if(!p)return;const box=$("statusMediaLightbox"),content=$("statusMediaLightboxContent"),src=p.dataset.mediaSrc;content.innerHTML=p.dataset.mediaType==="video"?'<video src="'+escapeHtml(src)+'" controls autoplay playsinline></video>':'<img src="'+escapeHtml(src)+'" alt="Durum fotoğrafı">';box.classList.add("show");});
 function closeStatusMedia(){const box=$("statusMediaLightbox");$("statusMediaLightboxContent").innerHTML="";box.classList.remove("show");}
 $("closeStatusMedia").addEventListener("click",closeStatusMedia);

@@ -69,7 +69,9 @@ module.exports = async function ensureDatabaseSchema(pool) {
             )
         `);
         await client.query(`
-            CREATE TABLE IF NOT EXISTS status_views (
+            ALTER TABLE statuses ADD COLUMN IF NOT EXISTS audience_mode VARCHAR(12) NOT NULL DEFAULT 'friends';
+        ALTER TABLE statuses ADD COLUMN IF NOT EXISTS audience_user_ids UUID[] NOT NULL DEFAULT ARRAY[]::UUID[];
+        CREATE TABLE IF NOT EXISTS status_views (
                 status_id UUID NOT NULL REFERENCES statuses(id) ON DELETE CASCADE,
                 viewer_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
                 viewed_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),

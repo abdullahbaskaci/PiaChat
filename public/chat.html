@@ -13,8 +13,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/css/chat.css?v=1.3.30">
-<link rel="stylesheet" href="/css/enhancements.css?v=1.3.30">
+<link rel="stylesheet" href="/css/chat.css?v=1.3.31">
+<link rel="stylesheet" href="/css/enhancements.css?v=1.3.31">
 </head>
 <body>
 
@@ -340,18 +340,19 @@
         <textarea id="statusTextInput" maxlength="700" placeholder="Aklından ne geçiyor?"></textarea>
         <div class="status-create-tools"><label for="statusMediaInput">＋ Fotoğraf veya video ekle</label><input id="statusMediaInput" type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime" hidden><span id="statusMediaName">İsteğe bağlı</span></div>
         <div class="status-backgrounds"><button type="button" data-status-bg="#1f2a44" class="active"></button><button type="button" data-status-bg="#176b58"></button><button type="button" data-status-bg="#80552b"></button><button type="button" data-status-bg="#694b83"></button><button type="button" data-status-bg="#9b4558"></button></div>
+        <div class="status-audience-box"><label for="statusAudienceMode">Durumumu kimler görebilir?</label><select id="statusAudienceMode"><option value="friends">Tüm arkadaşlarım</option><option value="selected">Yalnızca seçtiklerim</option></select><div id="statusAudienceList" class="status-audience-list hidden"></div></div>
         <button type="button" id="publishStatusBtn" class="status-publish-btn">Paylaş</button>
     </div>
 </div>
 <div id="statusViewerModal" class="call-modal hidden">
-    <div class="status-viewer-card"><div id="statusViewerProgress" class="status-viewer-progress"><span id="statusViewerProgressFill"></span></div><div class="status-viewer-top"><div id="statusViewerOwner"></div><span id="statusViewerRemaining" class="status-viewer-remaining">5 sn</span><button type="button" id="closeStatusViewer" aria-label="Durumu kapat">×</button></div><div id="statusViewerContent" class="status-viewer-content"></div><div class="status-viewer-footer"><span id="statusViewerViews"></span><button type="button" id="deleteOwnStatusBtn" class="hidden">Durumu sil</button></div><button type="button" id="statusPrevBtn" class="status-nav status-prev" aria-label="Önceki durum">‹</button><button type="button" id="statusNextBtn" class="status-nav status-next" aria-label="Sonraki durum">›</button></div>
+    <div class="status-viewer-card"><div id="statusViewerProgress" class="status-viewer-progress"><span id="statusViewerProgressFill"></span></div><div class="status-viewer-top"><div id="statusViewerOwner"></div><span id="statusViewerRemaining" class="status-viewer-remaining">5 sn</span><button type="button" id="closeStatusViewer" aria-label="Durumu kapat">×</button></div><div id="statusViewerContent" class="status-viewer-content"></div><div class="status-viewer-footer"><span id="statusViewerViews"></span><div class="status-owner-actions"><button type="button" id="editOwnStatusBtn" class="hidden">Düzenle</button><button type="button" id="deleteOwnStatusBtn" class="hidden">Durumu sil</button></div></div><button type="button" id="statusPrevBtn" class="status-nav status-prev" aria-label="Önceki durum">‹</button><button type="button" id="statusNextBtn" class="status-nav status-next" aria-label="Sonraki durum">›</button></div>
 </div>
 <div id="toast" class="toast"></div>
 
 <script src="/socket.io/socket.io.js"></script>
-<script src="/js/chat.js?v=1.3.30"></script>
-<script src="/js/enhancements.js?v=1.3.30"></script>
-<script src="/js/version.js?v=1.3.30"></script>
+<script src="/js/chat.js?v=1.3.31"></script>
+<script src="/js/enhancements.js?v=1.3.31"></script>
+<script src="/js/version.js?v=1.3.31"></script>
 
 
 <script>

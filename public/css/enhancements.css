@@ -880,3 +880,51 @@ html[data-pia-theme="dark"] .pia-search-bar input { background: #2a3942 !importa
     #chatWindow .message-compose #messageInput { min-width:0 !important; max-height:18dvh !important; }
 }
 /* END PIACHAT 1.1.7 KEYBOARD VIEWPORT FLOW FIX */
+
+
+/* PIACHAT 1.1.8 - SIDEBAR BRAND FIT */
+@media (max-width: 700px) {
+    .sidebar-header {
+        display: flex !important;
+        flex: 0 0 66px !important;
+        width: 100% !important;
+        min-width: 0 !important;
+        max-width: 100% !important;
+        box-sizing: border-box !important;
+        align-items: center !important;
+        justify-content: flex-start !important;
+        gap: 8px !important;
+        padding-left: max(12px, env(safe-area-inset-left, 0px)) !important;
+        padding-right: max(12px, env(safe-area-inset-right, 0px)) !important;
+        overflow: hidden !important;
+    }
+
+    .sidebar-header .brand {
+        display: inline-flex !important;
+        flex: 0 1 auto !important;
+        align-items: baseline !important;
+        width: max-content !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        white-space: nowrap !important;
+        overflow: visible !important;
+        font-size: clamp(20px, 6vw, 25px) !important;
+        line-height: 1 !important;
+        letter-spacing: -0.8px !important;
+    }
+
+    .sidebar-header .brand span {
+        display: inline !important;
+        white-space: nowrap !important;
+        font-size: inherit !important;
+        line-height: inherit !important;
+    }
+
+    .sidebar-header .header-actions {
+        flex: 0 0 auto !important;
+        margin-left: auto !important;
+    }
+}
+/* END PIACHAT 1.1.8 SIDEBAR BRAND FIT */

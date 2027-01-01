@@ -1730,3 +1730,44 @@ body{color:var(--pia-ink);background:var(--pia-canvas)}
 .group-create-actions button[type=submit]{border-color:#1f2a44;background:#1f2a44;color:#fff}
 .group-create-actions button:disabled{opacity:.6;cursor:wait}
 @media(max-width:600px){.new-group-tab-btn{padding:0 8px;font-size:10px}.group-create-card{width:calc(100vw - 18px);max-height:calc(100dvh - 20px - env(safe-area-inset-top) - env(safe-area-inset-bottom));padding:17px;border-radius:18px}.group-friends-list{max-height:35dvh}}
+
+
+/* PIA 1.3.64 — kompakt sohbet içi arama */
+.pia-search-bar{
+    position:absolute;top:9px;right:12px;left:auto;
+    z-index:55;display:flex;align-items:center;gap:5px;
+    width:min(370px,calc(100% - 24px));box-sizing:border-box;
+    padding:6px;background:rgba(255,255,255,.98);
+    border:1px solid #e4e8ed;border-radius:13px;
+    box-shadow:0 8px 26px rgba(18,30,48,.16);
+}
+.pia-search-bar[hidden]{display:none}
+.pia-search-bar input{
+    flex:1 1 auto;width:0;min-width:40px;height:32px;
+    padding:0 9px;border:1px solid #e5e9ee;border-radius:8px;
+    background:#f7f8fa;color:#26354a;font-size:12px;outline:none;
+}
+.pia-search-bar input:focus{border-color:#c9a24d;box-shadow:0 0 0 2px rgba(201,162,77,.13)}
+.pia-search-count{
+    flex:0 0 auto;min-width:34px;text-align:center;
+    color:#748093;font-size:10px;font-weight:700;white-space:nowrap;
+}
+.pia-search-bar button{
+    display:grid;place-items:center;flex:0 0 29px;
+    width:29px;height:29px;padding:0;border:0;border-radius:8px;
+    background:#f1f3f6;color:#47556b;cursor:pointer;
+    font-size:12px;line-height:1;
+}
+.pia-search-bar button:hover{background:#f4ecd9;color:#1f2a44}
+.pia-search-bar .pia-search-close{background:#fff0ef;color:#a7433d;font-size:17px}
+.pia-search-bar .pia-search-close:hover{background:#ffe2df;color:#922f2a}
+html[data-pia-theme="dark"] .pia-search-bar{background:#202c33;border-color:#35434b}
+html[data-pia-theme="dark"] .pia-search-bar input{background:#2a3942;border-color:#3a4a53;color:#e9edef}
+html[data-pia-theme="dark"] .pia-search-bar button{background:#2a3942;color:#e9edef}
+html[data-pia-theme="dark"] .pia-search-bar .pia-search-close{background:#49302f;color:#ffb4ae}
+@media(max-width:600px){
+    .pia-search-bar{top:7px;right:8px;width:min(350px,calc(100% - 16px));gap:4px;padding:5px;border-radius:11px}
+    .pia-search-bar input{height:30px;padding:0 8px;font-size:11px}
+    .pia-search-count{min-width:29px;font-size:9px}
+    .pia-search-bar button{flex-basis:27px;width:27px;height:27px}
+}

@@ -772,5 +772,55 @@ router.get('/statuses',async(req,res)=>{try{const r=await pool.query('SELECT s.i
 router.get('/statuses/:id/viewers',async(req,res)=>{try{const exists=await pool.query('SELECT id FROM statuses WHERE id=$1',[req.params.id]);if(!exists.rowCount)return res.status(404).json({success:false,message:'Durum bulunamadı.'});const r=await pool.query('SELECT u.id,u.username,u.full_name,u.avatar_url,v.viewed_at FROM status_views v JOIN users u ON u.id=v.viewer_id WHERE v.status_id=$1 ORDER BY v.viewed_at DESC',[req.params.id]);res.json({success:true,viewers:r.rows});}catch(e){console.error('Durum görüntüleyenleri:',e);res.status(500).json({success:false,message:'Görüntüleyenler alınamadı.'});}});
 router.delete('/statuses/:id',async(req,res)=>{try{const r=await pool.query('DELETE FROM statuses WHERE id=$1 RETURNING media_url',[req.params.id]);if(!r.rowCount)return res.status(404).json({success:false,message:'Durum bulunamadı.'});if(r.rows[0].media_url)await supabase.storage.from(bucketName).remove(['statuses/'+r.rows[0].media_url]);res.json({success:true,message:'Durum silindi.'});}catch(e){console.error(e);res.status(500).json({success:false,message:'Durum silinemedi.'});}});
 router.put('/users/:id/status-restriction',async(req,res)=>{const permanent=req.body.permanent===true,release=req.body.release===true,hours=Number(req.body.duration_hours);if(!release&&!permanent&&(!Number.isInteger(hours)||hours<1||hours>8760))return res.status(400).json({success:false,message:'Süre 1 saat ile 365 gün arasında olmalıdır.'});try{const r=await pool.query('UPDATE users SET status_block_permanent=$2,status_blocked_until=CASE WHEN $2 OR $3 THEN NULL ELSE NOW()+make_interval(hours=>$4) END,status_block_reason=CASE WHEN $3 THEN NULL ELSE $5 END WHERE id=$1 AND role<>$6 RETURNING id,username,status_block_permanent,status_blocked_until',[req.params.id,permanent&&!release,release,hours||null,String(req.body.reason||'Yönetici kararı').slice(0,250),'admin']);if(!r.rowCount)return res.status(404).json({success:false,message:'Kullanıcı bulunamadı veya yönetici hesabı.'});res.json({success:true,user:r.rows[0],message:release?'Engel kaldırıldı.':permanent?'Kalıcı paylaşım engeli uygulandı.':hours+' saat paylaşım engeli uygulandı.'});}catch(e){console.error(e);res.status(500).json({success:false,message:'Engel kaydedilemedi.'});}});
+
+router.get("/access-logs", async (req, res) => {
+    try {
+        const search = String(req.query.search || "").trim().slice(0, 120);
+        const state = ["active", "ended", "expired"].includes(String(req.query.state || ""))
+            ? String(req.query.state) : "";
+        const from = /^\\d{4}-\\d{2}-\\d{2}$/.test(String(req.query.from || "")) ? String(req.query.from) : "";
+        const to = /^\\d{4}-\\d{2}-\\d{2}$/.test(String(req.query.to || "")) ? String(req.query.to) : "";
+        const result = await pool.query(`
+            WITH filtered AS (
+                SELECT s.id, s.user_id, s.created_at, s.revoked_at, s.expires_at,
+                       u.username, u.full_name, u.role,
+                       CASE
+                         WHEN s.revoked_at IS NOT NULL THEN 'ended'
+                         WHEN s.expires_at <= NOW() THEN 'expired'
+                         ELSE 'active'
+                       END AS state,
+                       GREATEST(0, EXTRACT(EPOCH FROM (
+                         COALESCE(s.revoked_at, LEAST(NOW(), s.expires_at)) - s.created_at
+                       )))::bigint AS duration_seconds
+                FROM user_sessions s
+                JOIN users u ON u.id = s.user_id
+                WHERE ($1 = '' OR u.username ILIKE '%' || $1 || '%' OR COALESCE(u.full_name,'') ILIKE '%' || $1 || '%')
+                  AND ($2 = '' OR s.created_at >= $2::date)
+                  AND ($3 = '' OR s.created_at < ($3::date + INTERVAL '1 day'))
+            )
+            SELECT *, COUNT(*) OVER()::int AS filtered_total,
+                   COUNT(*) FILTER (WHERE state='active') OVER()::int AS active_total,
+                   COUNT(*) FILTER (WHERE state<>'active') OVER()::int AS closed_total
+            FROM filtered
+            WHERE ($4 = '' OR state = $4)
+            ORDER BY created_at DESC
+            LIMIT 500
+        `, [search, from, to, state]);
+        const rows = result.rows;
+        res.json({
+            success: true,
+            stats: {
+                total: rows[0]?.filtered_total || 0,
+                active: rows[0]?.active_total || 0,
+                closed: rows[0]?.closed_total || 0
+            },
+            logs: rows.map(({ filtered_total, active_total, closed_total, ...row }) => row)
+        });
+    } catch (error) {
+        console.error("Giriş / çıkış kayıtları alınamadı:", error);
+        res.status(500).json({ success: false, message: "Giriş / çıkış kayıtları alınamadı." });
+    }
+});
+
 module.exports = router;
 

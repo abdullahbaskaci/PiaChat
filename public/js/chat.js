@@ -573,12 +573,13 @@ function renderConversationInfoPanel() {
     if (currentConversation.type === "group") {
         const title = currentConversation.title || "Grup sohbeti";
         const canManageGroup = String(currentConversation.created_by) === String(currentUser?.id);
+        const canManageGroup = String(currentConversation.created_by) === String(currentUser?.id);
 
         profileHtml = `
             <div class="conversation-info-profile">
                 <div class="conversation-info-avatar">${safeText(initials(title))}</div>
                 <h3>${safeText(title)}</h3>
-                <span>Grup sohbeti</span>
+                <span>Grup sohbeti</span>${canManageGroup ? '<button type="button" id="renameGroupBtn" class="group-inline-action">Grup adını değiştir</button>' : ''}
             </div>
             <div class="conversation-info-section">
                 <div class="group-members-head"><strong>Katılımcılar (${participants.length + 1})</strong>${canManageGroup ? '<button type="button" id="addGroupMembersBtn">＋ Katılımcı ekle</button>' : ""}</div>
@@ -598,6 +599,7 @@ function renderConversationInfoPanel() {
                                     <small>@${safeText(user.username || "")}</small>
                                 </div>
                                 ${canRemove ? `<button type="button" class="group-member-remove" data-remove-member="${safeText(user.id)}" data-member-name="${safeText(name)}" title="Gruptan çıkar" aria-label="${safeText(name)} kişisini gruptan çıkar">Çıkar</button>` : ""}
+                                ${canTransfer ? `<button type="button" class="group-transfer-owner" data-transfer-owner="${safeText(user.id)}" data-member-name="${safeText(name)}">Yönetimi devret</button>` : ""}
                             </div>
                         `;
                     }).join("")}
@@ -677,6 +679,15 @@ function renderConversationInfoPanel() {
         if(!window.confirm("Bu gruptan ayrılmak istediğinize emin misiniz?"))return;
         try{await api('/api/conversations/'+encodeURIComponent(currentConversation.id)+'/leave',{method:"POST"});currentConversation=null;document.getElementById("conversationInfoPanel")?.classList.add("hidden");chatWindow.classList.add("hidden");welcomeScreen.classList.remove("hidden");app.classList.remove("chat-open");messageList.innerHTML="";await loadConversations();toast("Gruptan ayrıldınız.");}catch(error){toast(error.message||"Gruptan ayrılınamadı.");}
     });
+
+    content.querySelector("#renameGroupBtn")?.addEventListener("click",async()=>{
+        const title=window.prompt("Yeni grup adı:",currentConversation?.title||"");if(title===null)return;
+        try{const result=await api('/api/conversations/'+encodeURIComponent(currentConversation.id)+'/group',{method:"PATCH",body:{title}});currentConversation.title=result.title;document.getElementById("chatName").textContent=result.title;renderConversationInfoPanel();renderConversations();toast("Grup adı güncellendi.");}catch(error){toast(error.message||"Grup adı güncellenemedi.");}
+    });
+    content.querySelectorAll("[data-transfer-owner]").forEach(button=>button.addEventListener("click",async()=>{
+        const name=button.dataset.memberName||"Bu üye";if(!window.confirm("Grup yöneticiliğini "+name+" kişisine devretmek istiyor musunuz?"))return;button.disabled=true;
+        try{await api('/api/conversations/'+encodeURIComponent(currentConversation.id)+'/transfer/'+encodeURIComponent(button.dataset.transferOwner),{method:"POST"});currentConversation.created_by=button.dataset.transferOwner;renderConversationInfoPanel();renderConversations();toast("Grup yöneticiliği devredildi.");}catch(error){button.disabled=false;toast(error.message||"Yönetim devredilemedi.");}
+    }));
     content.querySelectorAll("[data-remove-member]").forEach(button => {
         button.addEventListener("click", async () => {
             const userId = button.dataset.removeMember;
@@ -2697,7 +2708,7 @@ socket.on("conversation_member_added",data=>{
 });
 socket.on("conversation_group_updated",data=>{
  if(!data?.conversation_id||String(currentConversation?.id)!==String(data.conversation_id))return;
- currentConversation.title=data.title;document.getElementById("chatName").textContent=data.title;renderConversations();if(!document.getElementById("conversationInfoPanel")?.classList.contains("hidden"))renderConversationInfoPanel();
+ if(data.title){currentConversation.title=data.title;document.getElementById("chatName").textContent=data.title;}if(data.created_by)currentConversation.created_by=data.created_by;renderConversations();if(!document.getElementById("conversationInfoPanel")?.classList.contains("hidden"))renderConversationInfoPanel();
 });
 socket.on("conversation_member_removed", data => {
     if (data?.conversation_id && String(currentConversation?.id) === String(data.conversation_id)) {

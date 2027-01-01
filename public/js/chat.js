@@ -1152,9 +1152,21 @@ function renderConversations() {
                 await loadConversations(); await loadConversations(true); toast("Sohbet arşivlendi.");
             } catch(error) { toast(error.message || "Sohbet arşivlenemedi."); }
         });
-        item.querySelector('[data-chat-action="clear"]').addEventListener("click", event => {
+        item.querySelector('[data-chat-action="clear"]').addEventListener("click", async event => {
             event.stopPropagation(); menu.classList.add("hidden");
-            toast("Sohbeti temizleme henüz kişiye özel mesaj gizleme desteğine bağlı değil. Mesajlarınız korunuyor.");
+            if (!confirm("Bu sohbetin mesajları yalnızca sizin ekranınızdan temizlenecek. Karşı tarafın mesajları etkilenmeyecek. Devam edilsin mi?")) return;
+            try {
+                await api(`/api/conversations/${conversation.id}/clear`, {method:"POST"});
+                if (currentConversation?.id === conversation.id) {
+                    messageList.innerHTML = "";
+                    const empty = document.createElement("div");
+                    empty.className = "empty-list";
+                    empty.textContent = "Bu sohbeti temizlediniz. Yeni mesajlar burada görünecek.";
+                    messageList.appendChild(empty);
+                }
+                await loadConversations();
+                toast("Sohbet yalnızca sizin ekranınızda temizlendi.");
+            } catch(error) { toast(error.message || "Sohbet temizlenemedi."); }
         });
         item.querySelector('[data-chat-action="delete"]').addEventListener("click", async event => {
             event.stopPropagation(); menu.classList.add("hidden");

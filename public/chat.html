@@ -13,32 +13,14 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/css/chat.css?v=1.3.27">
-<link rel="stylesheet" href="/css/enhancements.css?v=1.3.27">
+<link rel="stylesheet" href="/css/chat.css?v=1.3.28">
+<link rel="stylesheet" href="/css/enhancements.css?v=1.3.28">
 </head>
 <body>
 
 <div class="app">
-    <nav class="app-rail" aria-label="Ana gezinme">
-        <button type="button" class="rail-avatar" id="railProfileBtn" title="Profilim">P</button>
-        <div class="rail-nav">
-            <button type="button" class="rail-btn active" data-rail-tab="chats" title="Sohbetler" aria-label="Sohbetler"><svg viewBox="0 0 24 24"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H6l-3 2v-6.5A7.5 7.5 0 1 1 20 11.5Z"/></svg></button>
-            <button type="button" class="rail-btn" data-rail-tab="friends" title="Arkadaşlar" aria-label="Arkadaşlar"><svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM20 8v6m-3-3h6"/></svg></button>
-            <button type="button" class="rail-btn" data-rail-tab="archived" title="Arşiv" aria-label="Arşiv"><svg viewBox="0 0 24 24"><path d="M3 4h18v4H3zM5 8v12h14V8m-9 4h4"/></svg></button>
-            <button type="button" class="rail-btn" id="railSearchBtn" title="Ara" aria-label="Ara"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m16 16 4 4"/></svg></button>
-        </div>
-        <div class="rail-bottom">
-            <button type="button" class="rail-btn" id="railSettingsBtn" title="Ayarlar / Profil" aria-label="Ayarlar"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.6a8 8 0 0 1-1.7 1l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.7-1l-1.7.6-1.4-2.4L5.3 15a8 8 0 0 1 0-2l-1.4-1.1 1.4-2.4 1.7.6a8 8 0 0 1 1.7-1L9 7.3h2.8l.3 1.8a8 8 0 0 1 1.7 1l1.7-.6 1.4 2.4-1.4 1.1a8 8 0 0 1-.1 2Z"/></svg></button>
-            <button type="button" class="rail-btn" id="railThemeBtn" title="Tema görünümü" aria-label="Tema görünümü"><svg viewBox="0 0 24 24"><path d="M20 15.5A8 8 0 0 1 8.5 4 8.5 8.5 0 1 0 20 15.5Z"/></svg></button>
-        </div>
-    </nav>
 
     <aside class="sidebar">
-        <div class="sidebar-brandbar">
-            <div class="sidebar-brand"><span class="pia-mark">pia</span><strong>PiaChat</strong></div>
-            <span class="online-indicator"><i></i> Çevrimiçi</span>
-            <button type="button" class="new-chat-top" id="newChatTopBtn">＋ Yeni</button>
-        </div>
 
 <div class="profile-bar">
     <button type="button" class="avatar my-avatar" id="myAvatar"
@@ -138,22 +120,9 @@
     <main class="chat-area">
 
         <div id="welcomeScreen" class="welcome-screen">
-            <div class="welcome-glow"></div>
-            <section class="welcome-glass">
-                <div class="welcome-logo">pia</div>
-                <h2>PiaChat'e Hoş Geldiniz</h2>
-                <p>Güvenli, hızlı ve keyifli mesajlaşma deneyiminiz burada başlıyor.<br>Arkadaşlarınızla bağlantıda kalın, her anı paylaşın.</p>
-                <div class="welcome-actions">
-                    <button type="button" class="welcome-primary" id="welcomeNewChatBtn">＋ Yeni Sohbet Başlat</button>
-                    <button type="button" class="welcome-secondary" id="welcomeInviteBtn">♧ Kişi Davet Et</button>
-                    <button type="button" class="welcome-secondary" id="welcomeGuideBtn">ⓘ Hızlı Rehberi İncele</button>
-                </div>
-            </section>
-            <div class="welcome-features">
-                <article><span>◇</span><strong>Uçtan Uca Şifreli</strong><small>Gizliliğiniz önceliğimiz.</small></article>
-                <article><span>↗</span><strong>Hızlı Dosya Paylaşımı</strong><small>Dosyalarınızı kolayca paylaşın.</small></article>
-                <article><span>♧</span><strong>Grup Sohbetleri</strong><small>Birlikte iletişimde kalın.</small></article>
-            </div>
+            <div class="welcome-logo">pia</div>
+            <h2>PiaChat'e Hoş Geldiniz</h2>
+            <p>Mesajlaşmaya başlamak için sol taraftan bir sohbet seçin.</p>
         </div>
 
         <section id="chatWindow" class="chat-window hidden">
@@ -358,9 +327,9 @@
 <div id="toast" class="toast"></div>
 
 <script src="/socket.io/socket.io.js"></script>
-<script src="/js/chat.js?v=1.3.27"></script>
-<script src="/js/enhancements.js?v=1.3.27"></script>
-<script src="/js/version.js?v=1.3.27"></script>
+<script src="/js/chat.js?v=1.3.28"></script>
+<script src="/js/enhancements.js?v=1.3.28"></script>
+<script src="/js/version.js?v=1.3.28"></script>
 
 
 <script>

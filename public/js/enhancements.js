@@ -477,73 +477,33 @@
         window.openWallpaperModal = function () { modal.classList.remove("hidden"); };
     }
 
-    /* Mobil klavye açıldığında gerçek görünür alan yüksekliğini uygula. */
+    /* Klavye açıldığında uygulamayı visualViewport alanına göre yeniden boyutlandır. */
     function setupMobileViewport() {
         var viewport = window.visualViewport;
-        var baseHeight = window.innerHeight;
         var root = document.documentElement;
         var framePending = false;
-
-        function isTextEntryFocused() {
-            var el = document.activeElement;
-            return !!el && (
-                el.matches("textarea, input:not([type]), input[type=text], input[type=search], input[type=email], input[type=tel], input[type=url], [contenteditable=true]")
-            );
-        }
 
         function syncViewport() {
             if (framePending) return;
             framePending = true;
-
             window.requestAnimationFrame(function () {
                 framePending = false;
-
-                var focused = isTextEntryFocused();
-
-                if (!focused) {
-                    baseHeight = window.innerHeight;
-                }
-
-                var keyboardHeight = 0;
-
-                if (viewport && focused) {
-                    keyboardHeight = Math.max(
-                        0,
-                        baseHeight - viewport.height - (viewport.offsetTop || 0)
-                    );
-                }
-
-                root.style.setProperty(
-                    "--pia-viewport-height",
-                    Math.round(baseHeight) + "px"
-                );
-
-                root.style.setProperty(
-                    "--pia-keyboard-height",
-                    Math.round(keyboardHeight) + "px"
-                );
+                var visibleHeight = viewport ? viewport.height : window.innerHeight;
+                var visibleTop = viewport ? viewport.offsetTop : 0;
+                root.style.setProperty("--pia-viewport-height", Math.max(1, Math.round(visibleHeight)) + "px");
+                root.style.setProperty("--pia-viewport-offset-top", Math.round(visibleTop) + "px");
+                root.style.setProperty("--pia-keyboard-height", "0px");
             });
         }
 
         syncViewport();
-
-        window.addEventListener("resize", syncViewport, { passive: true });
-
-        window.addEventListener("orientationchange", function () {
-            setTimeout(syncViewport, 250);
-        }, { passive: true });
-
-        document.addEventListener("focusin", function () {
-            setTimeout(syncViewport, 100);
-        });
-
-        document.addEventListener("focusout", function () {
-            setTimeout(syncViewport, 250);
-        });
-
+        window.addEventListener("resize", syncViewport, { passive:true });
+        window.addEventListener("orientationchange", function(){ setTimeout(syncViewport,250); }, { passive:true });
+        document.addEventListener("focusin", function(){ setTimeout(syncViewport,80); });
+        document.addEventListener("focusout", function(){ setTimeout(syncViewport,180); });
         if (viewport) {
-            viewport.addEventListener("resize", syncViewport, { passive: true });
-            viewport.addEventListener("scroll", syncViewport, { passive: true });
+            viewport.addEventListener("resize", syncViewport, { passive:true });
+            viewport.addEventListener("scroll", syncViewport, { passive:true });
         }
     }
     /* ================= BAŞLAT ================= */

@@ -811,3 +811,72 @@ html[data-pia-theme="dark"] .pia-search-bar input { background: #2a3942 !importa
         padding-bottom: max(5px, env(safe-area-inset-bottom, 0px)) !important;
     }
 }
+
+
+/* PIACHAT 1.1.7 - KEYBOARD VIEWPORT FLOW FIX */
+@media (max-width: 700px) {
+    html, body { width:100% !important; height:100% !important; min-height:0 !important; overflow:hidden !important; overscroll-behavior:none !important; }
+    .app, .app.chat-open {
+        position:fixed !important; top:var(--pia-viewport-offset-top, 0px) !important;
+        right:0 !important; bottom:auto !important; left:0 !important;
+        width:100% !important; height:var(--pia-viewport-height, 100dvh) !important;
+        min-height:0 !important; max-height:var(--pia-viewport-height, 100dvh) !important;
+        overflow:hidden !important; transform:none !important;
+    }
+    .app.chat-open .chat-area {
+        display:flex !important; flex:1 1 0 !important; flex-direction:column !important;
+        width:100% !important; height:100% !important; min-width:0 !important;
+        min-height:0 !important; padding:0 !important; overflow:hidden !important;
+    }
+    #chatWindow.chat-window:not(.hidden) {
+        position:relative !important; display:flex !important; flex:1 1 0 !important;
+        flex-direction:column !important; width:100% !important; height:100% !important;
+        min-width:0 !important; min-height:0 !important; max-height:100% !important;
+        overflow:hidden !important;
+    }
+    #chatWindow .chat-header {
+        position:relative !important; display:flex !important;
+        flex:0 0 calc(64px + env(safe-area-inset-top, 0px)) !important;
+        width:100% !important; height:calc(64px + env(safe-area-inset-top, 0px)) !important;
+        min-height:calc(64px + env(safe-area-inset-top, 0px)) !important;
+        max-height:calc(64px + env(safe-area-inset-top, 0px)) !important;
+        box-sizing:border-box !important; align-items:center !important;
+        padding-top:env(safe-area-inset-top, 0px) !important;
+        padding-right:max(8px, env(safe-area-inset-right, 0px)) !important;
+        padding-bottom:0 !important; padding-left:max(8px, env(safe-area-inset-left, 0px)) !important;
+        margin:0 !important; overflow:visible !important; transform:none !important; z-index:30 !important;
+    }
+    #chatWindow .chat-header #mobileBackBtn,
+    #chatWindow .chat-header #chatAvatar,
+    #chatWindow .chat-header .chat-contact,
+    #chatWindow .chat-header .chat-call-actions { transform:none !important; align-self:center !important; }
+    #chatWindow .chat-header #chatAvatar {
+        display:flex !important; flex:0 0 36px !important; width:36px !important;
+        min-width:36px !important; max-width:36px !important; height:36px !important;
+        min-height:36px !important; margin:0 !important; visibility:visible !important; opacity:1 !important;
+    }
+    #chatWindow .message-list {
+        position:relative !important; flex:1 1 0 !important; min-height:0 !important;
+        width:100% !important; padding-top:10px !important; padding-bottom:12px !important;
+        overflow-x:hidden !important; overflow-y:auto !important; -webkit-overflow-scrolling:touch;
+    }
+    #chatWindow .attachment-preview:not(.hidden) {
+        position:relative !important; inset:auto !important; flex:0 1 auto !important;
+        width:100% !important; max-height:min(38dvh, 280px) !important; margin:0 !important;
+        overflow-x:hidden !important; overflow-y:auto !important; transform:none !important;
+    }
+    #chatWindow .message-compose {
+        position:relative !important; inset:auto !important; top:auto !important; right:auto !important;
+        bottom:auto !important; left:auto !important; display:flex !important; flex:0 0 auto !important;
+        align-items:center !important; width:100% !important; max-width:100% !important;
+        min-width:0 !important; min-height:50px !important; height:auto !important;
+        margin:0 !important;
+        padding:5px max(7px, env(safe-area-inset-right, 0px)) max(5px, env(safe-area-inset-bottom, 0px)) max(7px, env(safe-area-inset-left, 0px)) !important;
+        gap:5px !important; overflow:hidden !important; transform:none !important;
+        transition:none !important; z-index:20 !important;
+    }
+    #chatWindow .message-compose #attachBtn,
+    #chatWindow .message-compose #sendBtn { flex-shrink:0 !important; align-self:center !important; }
+    #chatWindow .message-compose #messageInput { min-width:0 !important; max-height:18dvh !important; }
+}
+/* END PIACHAT 1.1.7 KEYBOARD VIEWPORT FLOW FIX */

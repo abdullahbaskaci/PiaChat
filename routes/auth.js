@@ -9,6 +9,7 @@ const rateLimit = require("express-rate-limit");
 const pool = require("../config/database");
 const auth = require("../middleware/auth");
 const { supabase, bucketName } = require("../services/storage");
+const { logAccessEvent } = require("../services/access-logger");
 
 const router = express.Router();
 const avatarUploadDir = path.join(__dirname, "..", "uploads");
@@ -135,6 +136,7 @@ router.post("/login", loginLimiter, async (req, res) => {
         const username = String(req.body.username || "").trim();
         const password = String(req.body.password || "");
         if (!username || !password) {
+            await logAccessEvent(req, "login_failed", { username, details: { reason: "missing_credentials" } });
             return res.status(400).json({ success: false, message: "Kullanıcı adı ve şifre zorunludur." });
         }
         const result = await pool.query(`
@@ -142,20 +144,25 @@ router.post("/login", loginLimiter, async (req, res) => {
             FROM users WHERE LOWER(TRIM(username)) = LOWER(TRIM($1)) LIMIT 1
         `, [username]);
         if (!result.rowCount) {
+            await logAccessEvent(req, "login_failed", { username, details: { reason: "unknown_username" } });
             return res.status(401).json({ success: false, message: "Kullanıcı adı veya şifre hatalı." });
         }
         const user = result.rows[0];
         if (user.approval_status === "pending") {
+            await logAccessEvent(req, "login_denied", { userId: user.id, username: user.username, details: { reason: "approval_pending" } });
             return res.status(403).json({ success: false, message: "Başvurunuz yönetici onayı bekliyor." });
         }
         if (user.approval_status === "rejected") {
+            await logAccessEvent(req, "login_denied", { userId: user.id, username: user.username, details: { reason: "approval_rejected" } });
             return res.status(403).json({ success: false, message: "Üyelik başvurunuz reddedildi." });
         }
         if (!user.is_active) {
+            await logAccessEvent(req, "login_denied", { userId: user.id, username: user.username, details: { reason: "account_disabled" } });
             return res.status(403).json({ success: false, message: "Bu kullanıcı hesabı devre dışı." });
         }
         const validPassword = await bcrypt.compare(password, user.password_hash);
         if (!validPassword) {
+            await logAccessEvent(req, "login_failed", { userId: user.id, username: user.username, details: { reason: "wrong_password" } });
             return res.status(401).json({ success: false, message: "Kullanıcı adı veya şifre hatalı." });
         }
 
@@ -206,6 +213,7 @@ router.post("/login", loginLimiter, async (req, res) => {
         `, [user.id]);
         await client.query("COMMIT");
         transactionOpen = false;
+        await logAccessEvent(req, "login_success", { userId: user.id, username: user.username, details: { remember_me: rememberMe, session_duration: sessionDuration } });
 
         const cookieConfig = { ...cookieOptions };
         if (rememberMe) cookieConfig.maxAge = decoded.exp * 1000 - Date.now();
@@ -220,6 +228,7 @@ router.post("/login", loginLimiter, async (req, res) => {
             try { await client.query("ROLLBACK"); } catch (_) {}
         }
         console.error("Giriş hatası:", error);
+        await logAccessEvent(req, "login_error", { username: String(req.body.username || "").trim(), details: { reason: "server_error" } });
         res.status(500).json({ success: false, message: "Giriş sırasında sunucu hatası oluştu." });
     } finally {
         if (client) client.release();
@@ -234,38 +243,19 @@ router.get("/me", auth, (req, res) => {
 });
 
 router.post("/logout", async (req, res) => {
-    try {
-        const token = req.cookies?.piachat_session;
-
-        if (token) {
-            const tokenHash = crypto
-                .createHash("sha256")
-                .update(token)
-                .digest("hex");
-
-            await pool.query(`
-                UPDATE user_sessions
-                SET revoked_at = NOW()
-                WHERE token_hash = $1
-                  AND revoked_at IS NULL
-            `, [tokenHash]);
-        }
-
-        res.clearCookie("piachat_session", cookieOptions);
-
-        res.json({
-            success: true,
-            message: "Oturum kapatıldı."
-        });
-
-    } catch (error) {
-        console.error("Çıkış hatası:", error);
-
-        res.status(500).json({
-            success: false,
-            message: "Çıkış işlemi tamamlanamadı."
-        });
-    }
+ try {
+  const token=req.cookies?.piachat_session;
+  if(token){
+   const hash=crypto.createHash("sha256").update(token).digest("hex");
+   const result=await pool.query(`UPDATE user_sessions SET revoked_at=NOW() WHERE token_hash=$1 AND revoked_at IS NULL RETURNING user_id`,[hash]);
+   if(result.rowCount){
+    const user=await pool.query("SELECT username FROM users WHERE id=$1",[result.rows[0].user_id]);
+    await logAccessEvent(req,"logout",{userId:result.rows[0].user_id,username:user.rows[0]?.username,details:{reason:"user_logout"}});
+   }
+  }
+  res.clearCookie("piachat_session",cookieOptions);
+  res.json({success:true,message:"Oturum kapatıldı."});
+ }catch(error){console.error("Çıkış hatası:",error);res.status(500).json({success:false,message:"Çıkış işlemi tamamlanamadı."});}
 });
 
 router.patch("/profile", auth, async (req, res) => {

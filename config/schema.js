@@ -90,6 +90,24 @@ module.exports = async function ensureDatabaseSchema(pool) {
         await client.query("CREATE INDEX IF NOT EXISTS idx_statuses_expiry ON statuses (expires_at, user_id)");
         await client.query("CREATE INDEX IF NOT EXISTS idx_status_views_viewer ON status_views (viewer_id, status_id)");
         await client.query("DELETE FROM statuses WHERE expires_at <= NOW()");
+
+        await client.query(`
+            CREATE TABLE IF NOT EXISTS access_event_logs (
+                id BIGSERIAL PRIMARY KEY,
+                event_type VARCHAR(40) NOT NULL,
+                user_id UUID REFERENCES users(id) ON DELETE SET NULL,
+                username_attempt VARCHAR(150),
+                actor_id UUID REFERENCES users(id) ON DELETE SET NULL,
+                ip_address TEXT,
+                user_agent TEXT,
+                device_info JSONB NOT NULL DEFAULT '{}'::jsonb,
+                details JSONB NOT NULL DEFAULT '{}'::jsonb,
+                created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+            )
+        `);
+        await client.query("CREATE INDEX IF NOT EXISTS idx_access_event_logs_created ON access_event_logs (created_at DESC)");
+        await client.query("CREATE INDEX IF NOT EXISTS idx_access_event_logs_user ON access_event_logs (user_id, created_at DESC)");
+        await client.query("CREATE INDEX IF NOT EXISTS idx_access_event_logs_type ON access_event_logs (event_type, created_at DESC)");
         await client.query("COMMIT");
         const inventory = await client.query(`
             SELECT table_name, column_name, data_type

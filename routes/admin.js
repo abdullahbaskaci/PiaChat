@@ -3,6 +3,7 @@ const bcrypt = require("bcrypt");
 const pool = require("../config/database");
 const auth = require("../middleware/auth");
 const { supabase, bucketName } = require("../services/storage");
+const { logAccessEvent } = require("../services/access-logger");
 
 const router = express.Router();
 
@@ -89,51 +90,23 @@ router.get("/sessions", async (req, res) => {
     }
 });
 
-router.delete("/sessions/:sessionKey", async (req, res) => {
-    try {
-        const sessionKey = String(req.params.sessionKey || "");
-        if (!/^[a-f0-9]{64}$/i.test(sessionKey)) {
-            return res.status(400).json({ success: false, message: "Oturum anahtarı geçersiz." });
-        }
-        const result = await pool.query(`
-            UPDATE user_sessions
-            SET revoked_at = NOW()
-            WHERE token_hash = $1
-              AND revoked_at IS NULL
-              AND expires_at > NOW()
-            RETURNING user_id
-        `, [sessionKey]);
-        if (!result.rowCount) {
-            return res.status(404).json({ success: false, message: "Oturum bulunamadı veya zaten kapatılmış." });
-        }
-        res.json({ success: true, message: "Oturum kapatıldı." });
-    } catch (error) {
-        console.error("Oturum kapatılamadı:", error);
-        res.status(500).json({ success: false, message: "Oturum kapatılamadı." });
-    }
+router.delete("/sessions/:sessionKey",async(req,res)=>{
+ try{
+  const key=String(req.params.sessionKey||"");if(!/^[a-f0-9]{64}$/i.test(key))return res.status(400).json({success:false,message:"Oturum anahtarı geçersiz."});
+  const result=await pool.query(`UPDATE user_sessions SET revoked_at=NOW() WHERE token_hash=$1 AND revoked_at IS NULL AND expires_at>NOW() RETURNING user_id`,[key]);
+  if(!result.rowCount)return res.status(404).json({success:false,message:"Oturum bulunamadı veya zaten kapatılmış."});
+  const user=await pool.query("SELECT username FROM users WHERE id=$1",[result.rows[0].user_id]);
+  await logAccessEvent(req,"admin_session_revoked",{userId:result.rows[0].user_id,username:user.rows[0]?.username,actorId:req.user.id,details:{reason:"admin_revoked_single_session"}});
+  res.json({success:true,message:"Oturum kapatıldı."});
+ }catch(error){console.error("Oturum kapatılamadı:",error);res.status(500).json({success:false,message:"Oturum kapatılamadı."});}
 });
 
-router.delete("/users/:id/sessions", async (req, res) => {
-    try {
-        const result = await pool.query(`
-            UPDATE user_sessions
-            SET revoked_at = NOW()
-            WHERE user_id = $1
-              AND revoked_at IS NULL
-              AND expires_at > NOW()
-            RETURNING token_hash
-        `, [req.params.id]);
-        res.json({
-            success: true,
-            revoked: result.rowCount,
-            message: result.rowCount
-                ? result.rowCount + " oturum kapatıldı."
-                : "Bu kullanıcı için açık oturum bulunamadı."
-        });
-    } catch (error) {
-        console.error("Kullanıcı oturumları kapatılamadı:", error);
-        res.status(500).json({ success: false, message: "Kullanıcı oturumları kapatılamadı." });
-    }
+router.delete("/users/:id/sessions",async(req,res)=>{
+ try{
+  const result=await pool.query(`UPDATE user_sessions SET revoked_at=NOW() WHERE user_id=$1 AND revoked_at IS NULL AND expires_at>NOW() RETURNING user_id`,[req.params.id]);
+  if(result.rowCount){const user=await pool.query("SELECT username FROM users WHERE id=$1",[req.params.id]);await logAccessEvent(req,"admin_sessions_revoked",{userId:req.params.id,username:user.rows[0]?.username,actorId:req.user.id,details:{reason:"admin_revoked_all_sessions",count:result.rowCount}});}
+  res.json({success:true,revoked:result.rowCount,message:result.rowCount?result.rowCount+" oturum kapatıldı.":"Bu kullanıcı için açık oturum bulunamadı."});
+ }catch(error){console.error("Kullanıcı oturumları kapatılamadı:",error);res.status(500).json({success:false,message:"Kullanıcı oturumları kapatılamadı."});}
 });
 
 router.get("/status-settings", async (req,res) => {
@@ -773,49 +746,20 @@ router.get('/statuses/:id/viewers',async(req,res)=>{try{const exists=await pool.
 router.delete('/statuses/:id',async(req,res)=>{try{const r=await pool.query('DELETE FROM statuses WHERE id=$1 RETURNING media_url',[req.params.id]);if(!r.rowCount)return res.status(404).json({success:false,message:'Durum bulunamadı.'});if(r.rows[0].media_url)await supabase.storage.from(bucketName).remove(['statuses/'+r.rows[0].media_url]);res.json({success:true,message:'Durum silindi.'});}catch(e){console.error(e);res.status(500).json({success:false,message:'Durum silinemedi.'});}});
 router.put('/users/:id/status-restriction',async(req,res)=>{const permanent=req.body.permanent===true,release=req.body.release===true,hours=Number(req.body.duration_hours);if(!release&&!permanent&&(!Number.isInteger(hours)||hours<1||hours>8760))return res.status(400).json({success:false,message:'Süre 1 saat ile 365 gün arasında olmalıdır.'});try{const r=await pool.query('UPDATE users SET status_block_permanent=$2,status_blocked_until=CASE WHEN $2 OR $3 THEN NULL ELSE NOW()+make_interval(hours=>$4) END,status_block_reason=CASE WHEN $3 THEN NULL ELSE $5 END WHERE id=$1 AND role<>$6 RETURNING id,username,status_block_permanent,status_blocked_until',[req.params.id,permanent&&!release,release,hours||null,String(req.body.reason||'Yönetici kararı').slice(0,250),'admin']);if(!r.rowCount)return res.status(404).json({success:false,message:'Kullanıcı bulunamadı veya yönetici hesabı.'});res.json({success:true,user:r.rows[0],message:release?'Engel kaldırıldı.':permanent?'Kalıcı paylaşım engeli uygulandı.':hours+' saat paylaşım engeli uygulandı.'});}catch(e){console.error(e);res.status(500).json({success:false,message:'Engel kaydedilemedi.'});}});
 
-router.get("/access-logs", async (req, res) => {
-    try {
-        const search = String(req.query.search || "").trim().slice(0, 120);
-        const state = ["active", "ended", "expired"].includes(String(req.query.state || "")) ? String(req.query.state) : "";
-        const from = /^\d{4}-\d{2}-\d{2}$/.test(String(req.query.from || "")) ? String(req.query.from) : "";
-        const to = /^\d{4}-\d{2}-\d{2}$/.test(String(req.query.to || "")) ? String(req.query.to) : "";
-        const filters = `
-            FROM user_sessions s
-            JOIN users u ON u.id = s.user_id
-            WHERE ($1 = '' OR u.username ILIKE '%' || $1 || '%' OR COALESCE(u.full_name,'') ILIKE '%' || $1 || '%')
-              AND ($2 = '' OR s.created_at >= $2::date)
-              AND ($3 = '' OR s.created_at < ($3::date + INTERVAL '1 day'))
-        `;
-        const [statsResult, logsResult] = await Promise.all([
-            pool.query(`
-                SELECT COUNT(*)::int AS total,
-                       COUNT(*) FILTER (WHERE s.revoked_at IS NULL AND s.expires_at > NOW())::int AS active,
-                       COUNT(*) FILTER (WHERE s.revoked_at IS NOT NULL OR s.expires_at <= NOW())::int AS closed
-                ${filters}
-            `, [search, from, to]),
-            pool.query(`
-                SELECT s.id, s.user_id, s.created_at, s.revoked_at, s.expires_at,
-                       u.username, u.full_name, u.role,
-                       CASE WHEN s.revoked_at IS NOT NULL THEN 'ended'
-                            WHEN s.expires_at <= NOW() THEN 'expired'
-                            ELSE 'active' END AS state,
-                       GREATEST(0, EXTRACT(EPOCH FROM (
-                         COALESCE(s.revoked_at, LEAST(NOW(), s.expires_at)) - s.created_at
-                       )))::bigint AS duration_seconds
-                ${filters}
-                  AND ($4 = '' OR
-                       CASE WHEN s.revoked_at IS NOT NULL THEN 'ended'
-                            WHEN s.expires_at <= NOW() THEN 'expired'
-                            ELSE 'active' END = $4)
-                ORDER BY s.created_at DESC
-                LIMIT 500
-            `, [search, from, to, state])
-        ]);
-        res.json({ success: true, stats: statsResult.rows[0], logs: logsResult.rows });
-    } catch (error) {
-        console.error("Giriş / çıkış kayıtları alınamadı:", error);
-        res.status(500).json({ success: false, message: "Giriş / çıkış kayıtları alınamadı." });
-    }
+router.get("/access-logs",async(req,res)=>{
+ try{
+  const search=String(req.query.search||"").trim().slice(0,120),type=String(req.query.type||"").trim();
+  const allowed=["login_success","login_failed","login_denied","login_error","logout","session_replaced","admin_session_revoked","admin_sessions_revoked"];
+  const from=String(req.query.from||""),to=String(req.query.to||""),valid=v=>/^\\d{4}-\\d{2}-\\d{2}$/.test(v),dateFrom=valid(from)?from:"",dateTo=valid(to)?to:"";
+  const filters=`FROM access_event_logs l LEFT JOIN users u ON u.id=l.user_id LEFT JOIN users actor ON actor.id=l.actor_id
+   WHERE ($1='' OR COALESCE(u.username,l.username_attempt,'') ILIKE '%'||$1||'%' OR COALESCE(u.full_name,'') ILIKE '%'||$1||'%' OR COALESCE(l.ip_address,'') ILIKE '%'||$1||'%')
+   AND ($2='' OR l.created_at >= $2::date) AND ($3='' OR l.created_at < ($3::date+INTERVAL '1 day'))`;
+  const [stats,events]=await Promise.all([
+   pool.query(`SELECT COUNT(*)::int total,COUNT(*) FILTER(WHERE l.event_type='login_success')::int successful,COUNT(*) FILTER(WHERE l.event_type IN ('login_failed','login_denied','login_error'))::int failed ${filters}`,[search,dateFrom,dateTo]),
+   pool.query(`SELECT l.id,l.event_type,l.user_id,COALESCE(u.username,l.username_attempt,'Bilinmeyen kullanıcı') username,COALESCE(u.full_name,u.username,l.username_attempt,'Bilinmeyen kullanıcı') full_name,u.role,l.actor_id,actor.username actor_username,l.ip_address,l.device_info,l.details,l.created_at ${filters} AND ($4='' OR l.event_type=$4) ORDER BY l.created_at DESC LIMIT 1000`,[search,dateFrom,dateTo,allowed.includes(type)?type:""])
+  ]);
+  res.json({success:true,stats:stats.rows[0],logs:events.rows});
+ }catch(error){console.error("Erişim kayıtları alınamadı:",error);res.status(500).json({success:false,message:"Erişim kayıtları alınamadı."});}
 });
 
 module.exports = router;

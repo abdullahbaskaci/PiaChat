@@ -732,17 +732,17 @@ body.audit-view #auditMessages {
 
  <section class="panel" id="accessLogsPanel" style="margin-top:28px;display:none">
   <div class="panel-head">
-   <div><h2 class="panel-title">Giriş / Çıkış Kayıtları</h2><div class="panel-subtitle">Kullanıcıların başarılı girişlerini, oturum kapanışlarını ve oturum sürelerini inceleyin.</div></div>
+   <div><h2 class="panel-title">Giriş / Çıkış Kayıtları</h2><div class="panel-subtitle">Başarılı ve başarısız girişleri, çıkışları, IP ve cihaz bilgilerini inceleyin.</div></div>
    <div class="tools"><button class="secondary" type="button" id="refreshAccessLogs">↻ Yenile</button></div>
   </div>
   <div class="access-log-stats" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding:18px 22px 4px">
-   <div class="stat" style="padding:14px 16px"><div class="stat-top">Toplam oturum</div><div class="stat-number" id="accessLogTotal" style="font-size:24px">—</div></div>
-   <div class="stat" style="padding:14px 16px"><div class="stat-top">Açık oturum</div><div class="stat-number" id="accessLogActive" style="font-size:24px;color:#047857">—</div></div>
-   <div class="stat" style="padding:14px 16px"><div class="stat-top">Kapanan / süresi dolan</div><div class="stat-number" id="accessLogClosed" style="font-size:24px">—</div></div>
+   <div class="stat" style="padding:14px 16px"><div class="stat-top">Toplam olay</div><div class="stat-number" id="accessLogTotal" style="font-size:24px">—</div></div>
+   <div class="stat" style="padding:14px 16px"><div class="stat-top">Başarılı giriş</div><div class="stat-number" id="accessLogActive" style="font-size:24px;color:#047857">—</div></div>
+   <div class="stat" style="padding:14px 16px"><div class="stat-top">Başarısız / reddedilen</div><div class="stat-number" id="accessLogClosed" style="font-size:24px">—</div></div>
   </div>
   <div style="padding:18px 22px;display:flex;gap:10px;flex-wrap:wrap;align-items:end">
    <div class="field" style="margin:0;flex:2;min-width:190px"><label for="accessLogSearch">Kullanıcı ara</label><input id="accessLogSearch" placeholder="Ad soyad veya kullanıcı adı" style="width:100%;padding:10px;border:1px solid var(--border);border-radius:9px;background:var(--bg);color:var(--text)"></div>
-   <div class="field" style="margin:0;min-width:155px"><label for="accessLogState">Oturum durumu</label><select id="accessLogState" class="filter" style="width:100%"><option value="all">Tümü</option><option value="active">Açık</option><option value="ended">Kapatılmış</option><option value="expired">Süresi dolmuş</option></select></div>
+   <div class="field" style="margin:0;min-width:155px"><label for="accessLogState">Olay türü</label><select id="accessLogState" class="filter" style="width:100%"><option value="all">Tüm olaylar</option><option value="login_success">Başarılı giriş</option><option value="login_failed">Başarısız giriş</option><option value="login_denied">Giriş engellendi</option><option value="logout">Çıkış</option><option value="admin_session_revoked">Yönetici oturum kapattı</option><option value="admin_sessions_revoked">Yönetici tüm oturumları kapattı</option><option value="session_replaced">Önceki oturum kapatıldı</option></select></div>
    <div class="field" style="margin:0;min-width:140px"><label for="accessLogFrom">Başlangıç tarihi</label><input type="date" id="accessLogFrom" style="width:100%;padding:10px;border:1px solid var(--border);border-radius:9px;background:var(--bg);color:var(--text)"></div>
    <div class="field" style="margin:0;min-width:140px"><label for="accessLogTo">Bitiş tarihi</label><input type="date" id="accessLogTo" style="width:100%;padding:10px;border:1px solid var(--border);border-radius:9px;background:var(--bg);color:var(--text)"></div>
    <button class="secondary" type="button" id="clearAccessLogFilters">Filtreleri Temizle</button>
@@ -750,11 +750,11 @@ body.audit-view #auditMessages {
   <div id="accessLogsMessage" style="padding:0 22px 12px;color:var(--muted);font-size:12px">Kayıtlar yükleniyor...</div>
   <div class="table-wrap">
    <table style="min-width:920px">
-    <thead><tr><th>Kullanıcı</th><th>Hesap türü</th><th>Giriş zamanı</th><th>Sonlandırılma / bitiş zamanı</th><th>Oturum süresi</th><th>Durum</th></tr></thead>
+    <thead><tr><th>Kullanıcı</th><th>Olay</th><th>Tarih / Saat</th><th>IP Adresi</th><th>Cihaz / Tarayıcı</th><th>Açıklama</th></tr></thead>
     <tbody id="accessLogs"><tr><td colspan="6" class="empty">Kayıtlar yükleniyor...</td></tr></tbody>
    </table>
   </div>
-  <div class="footer-note">Kayıtlar mevcut oturum geçmişinden oluşturulur. Açık oturumlarda çıkış zamanı henüz oluşmamıştır. Son 500 oturum listelenir.</div>
+  <div class="footer-note">Yeni olaylar bu sürümden itibaren kaydedilir. IP adresi ve cihaz bilgileri güvenlik denetimi amacıyla saklanır. Son 1.000 olay gösterilir.</div>
  </section>
 
  <section class="panel" id="statusSettingsPanel" style="margin-top:28px;display:none">
@@ -918,39 +918,22 @@ async function loadSessions(){
 }
 
 
-function formatAccessDuration(seconds){
- const n=Math.max(0,Number(seconds)||0),days=Math.floor(n/86400),hours=Math.floor(n%86400/3600),minutes=Math.floor(n%3600/60);
- return (days?days+" gün ":"")+(hours?hours+" sa ":"")+(minutes||(!days&&!hours)?minutes+" dk":"");
-}
+function accessEventLabel(t){return ({login_success:"Başarılı giriş",login_failed:"Başarısız giriş",login_denied:"Giriş engellendi",login_error:"Sunucu hatası",logout:"Kullanıcı çıkışı",session_replaced:"Önceki oturum sonlandırıldı",admin_session_revoked:"Yönetici oturumu kapattı",admin_sessions_revoked:"Yönetici tüm oturumları kapattı"})[t]||t;}
+function accessReasonLabel(d){d=d||{};const labels={unknown_username:"Kullanıcı adı bulunamadı",wrong_password:"Hatalı şifre",missing_credentials:"Eksik giriş bilgisi",approval_pending:"Yönetici onayı bekleniyor",approval_rejected:"Üyelik reddedilmiş",account_disabled:"Hesap devre dışı",server_error:"Sunucu hatası",user_logout:"Kullanıcı çıkış yaptı",admin_revoked_single_session:"Yönetici tek oturumu sonlandırdı",admin_revoked_all_sessions:"Yönetici tüm oturumları sonlandırdı",new_login_ended_previous_sessions:"Yeni giriş önceki oturumları kapattı"};let x=labels[d.reason]||"";if(d.count)x+=(x?" · ":"")+d.count+" oturum";if(d.remember_me)x+=(x?" · ":"")+"Beni hatırla açık";return x||"—";}
 async function loadAccessLogs(){
- const body=$("accessLogs");
- if(!body)return;
- $("accessLogsMessage").textContent="Giriş / çıkış kayıtları yükleniyor...";
+ const body=$("accessLogs");if(!body)return;
+ $("accessLogsMessage").textContent="Erişim kayıtları yükleniyor...";
  body.innerHTML='<tr><td colspan="6" class="empty">Kayıtlar yükleniyor...</td></tr>';
- const params=new URLSearchParams();
- const search=$("accessLogSearch").value.trim(),state=$("accessLogState").value,from=$("accessLogFrom").value,to=$("accessLogTo").value;
- if(search)params.set("search",search);
- if(state&&state!=="all")params.set("state",state);
- if(from)params.set("from",from);
- if(to)params.set("to",to);
+ const p=new URLSearchParams(),search=$("accessLogSearch").value.trim(),type=$("accessLogState").value,from=$("accessLogFrom").value,to=$("accessLogTo").value;
+ if(search)p.set("search",search);if(type&&type!=="all")p.set("type",type);if(from)p.set("from",from);if(to)p.set("to",to);
  try{
-  const data=await api("/api/admin/access-logs?"+params.toString());
-  const rows=data.logs||[],stats=data.stats||{};
-  $("accessLogTotal").textContent=Number(stats.total||0).toLocaleString("tr-TR");
-  $("accessLogActive").textContent=Number(stats.active||0).toLocaleString("tr-TR");
-  $("accessLogClosed").textContent=Number(stats.closed||0).toLocaleString("tr-TR");
-  body.innerHTML=rows.length?rows.map(s=>{
-   const stateLabel=s.state==="active"?"Açık":s.state==="ended"?"Kapatıldı":"Süresi doldu";
-   const end=s.revoked_at||s.expires_at;
-   const endLabel=s.revoked_at?"Oturum kapatıldı":s.state==="expired"?"Süre doldu":"—";
-   return '<tr><td><div class="user-cell"><div class="user-avatar">'+escapeHtml(initials(s.full_name||s.username))+'</div><div><div class="user-name">'+escapeHtml(s.full_name||s.username)+'</div><div class="user-handle">@'+escapeHtml(s.username)+'</div></div></div></td><td><span class="role '+(s.role==="admin"?"admin":"")+'">'+(s.role==="admin"?"Yönetici":"Kullanıcı")+'</span></td><td>'+escapeHtml(new Date(s.created_at).toLocaleString("tr-TR"))+'</td><td><span>'+escapeHtml(endLabel)+'</span><div class="user-handle">'+(s.revoked_at?escapeHtml(new Date(end).toLocaleString("tr-TR")):s.state==="expired"?escapeHtml(new Date(end).toLocaleString("tr-TR")):"—")+'</div></td><td>'+escapeHtml(formatAccessDuration(s.duration_seconds))+'</td><td><span class="access-log-state '+escapeHtml(s.state==='active'?'open':s.state)+'">'+stateLabel+'</span></td></tr>';
-  }).join(""):'<tr><td colspan="6" class="empty">Seçilen filtrelerde oturum kaydı bulunamadı.</td></tr>';
-  $("accessLogsMessage").textContent=rows.length+" oturum kaydı gösteriliyor · En yeni giriş en üstte.";
- }catch(error){
-  $("accessLogsMessage").textContent="Kayıtlar yüklenemedi: "+error.message;
-  body.innerHTML='<tr><td colspan="6" class="empty">Giriş / çıkış kayıtları alınamadı.</td></tr>';
- }
+  const data=await api("/api/admin/access-logs?"+p.toString()),rows=data.logs||[],stats=data.stats||{};
+  $("accessLogTotal").textContent=Number(stats.total||0).toLocaleString("tr-TR");$("accessLogActive").textContent=Number(stats.successful||0).toLocaleString("tr-TR");$("accessLogClosed").textContent=Number(stats.failed||0).toLocaleString("tr-TR");
+  body.innerHTML=rows.length?rows.map(s=>{const d=s.device_info||{},t=s.event_type||"",cls=t==="login_success"||t==="logout"?"open":t.startsWith("login_")?"expired":"ended",device=[d.device,d.os,d.browser].filter(Boolean).join(" · ")||"Bilinmiyor",actor=s.actor_username?"İşlemi yapan: @"+s.actor_username:"";return '<tr><td><div class="user-cell"><div class="user-avatar">'+escapeHtml(initials(s.full_name||s.username))+'</div><div><div class="user-name">'+escapeHtml(s.full_name||s.username)+'</div><div class="user-handle">@'+escapeHtml(s.username||"")+'</div></div></div></td><td><span class="access-log-state '+cls+'">'+escapeHtml(accessEventLabel(t))+'</span></td><td>'+escapeHtml(new Date(s.created_at).toLocaleString("tr-TR"))+'</td><td>'+escapeHtml(s.ip_address||"—")+'</td><td>'+escapeHtml(device)+'</td><td>'+escapeHtml(accessReasonLabel(s.details))+'<div class="user-handle">'+escapeHtml(actor)+'</div></td></tr>';}).join(""):'<tr><td colspan="6" class="empty">Seçilen filtrelerde erişim olayı bulunamadı.</td></tr>';
+  $("accessLogsMessage").textContent=rows.length+" olay gösteriliyor · En yeni kayıt en üstte · En fazla 1.000 kayıt.";
+ }catch(e){$("accessLogsMessage").textContent="Kayıtlar yüklenemedi: "+e.message;body.innerHTML='<tr><td colspan="6" class="empty">Giriş / çıkış kayıtları alınamadı.</td></tr>';}
 }
+
 async function loadPendingRegistrations(){
  const area=$("pendingRegistrations");
  if(!area)return;

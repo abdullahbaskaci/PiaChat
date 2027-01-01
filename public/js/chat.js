@@ -536,7 +536,7 @@ async function loadConversationCallHistory(conversationId, renderTimeline = fals
         if (String(currentConversation?.id) !== String(conversationId)) return;
         const calls = data.calls || [];
 
-        const panel = document.getElementById("conversationCallHistory");
+        const panel = document.getElementById("callHistoryList");
         if (panel) renderCallHistoryList(panel, calls, true);
 
         if (renderTimeline) {

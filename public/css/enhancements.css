@@ -1303,3 +1303,42 @@ select,
     user-select: text !important;
     caret-color: auto !important;
 }
+
+
+/* PiaChat 1.2.8 - Tum uc nokta menulerinde genis dokunma alani */
+.conversation-menu-btn,
+#friendsListContent .friend-actions-toggle,
+.message-menu-trigger {
+    box-sizing: border-box !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex: 0 0 44px !important;
+    width: 44px !important;
+    min-width: 44px !important;
+    max-width: 44px !important;
+    height: 44px !important;
+    min-height: 44px !important;
+    max-height: 44px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    position: relative !important;
+    z-index: 5 !important;
+    cursor: pointer !important;
+    pointer-events: auto !important;
+    touch-action: manipulation !important;
+    -webkit-tap-highlight-color: transparent !important;
+}
+.conversation-menu-wrap,
+#friendsListContent .friend-contact-card,
+.message-action-wrapper {
+    position: relative;
+}
+/* Uc nokta karakteri yalnizca goruntu; butonun bos alani da ayni sekilde tiklanir. */
+.conversation-menu-btn,
+#friendsListContent .friend-actions-toggle,
+.message-menu-trigger {
+    line-height: 1 !important;
+    text-align: center !important;
+    white-space: nowrap !important;
+}

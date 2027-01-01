@@ -290,7 +290,8 @@
         toggle.type = "button";
         toggle.id = "piaSearchToggle";
         toggle.title = "Sohbette ara";
-        toggle.textContent = "🔍";
+        toggle.setAttribute("aria-label", "Sohbette ara");
+        toggle.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.2 4.2"/></svg>';
         actions.insertBefore(toggle, infoBtn || null);
 
         var bar = document.createElement("div");

@@ -1771,3 +1771,10 @@ html[data-pia-theme="dark"] .pia-search-bar .pia-search-close{background:#49302f
     .pia-search-count{min-width:29px;font-size:9px}
     .pia-search-bar button{flex-basis:27px;width:27px;height:27px}
 }
+
+
+/* PIA 1.3.66 — modern sohbet basligi ikonlari */
+#chatWindow .chat-header .chat-call-actions button{display:inline-flex;align-items:center;justify-content:center;-webkit-tap-highlight-color:transparent}
+#chatWindow .chat-header .chat-call-actions button svg{display:block;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+#chatWindow .chat-header .chat-call-actions button:focus-visible{outline:2px solid rgba(201,162,77,.55);outline-offset:2px}
+@media(max-width:700px){#chatWindow .chat-header .chat-call-actions button svg{width:16px;height:16px;stroke-width:1.9}}

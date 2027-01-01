@@ -5243,3 +5243,116 @@ textarea {
         width: min(320px, 84%);
     }
 }
+
+
+/* PIA 1.3.4 — mesaj balonunda imleç/seçim ve üç nokta konumu */
+.message,
+.message *,
+.message *::before,
+.message *::after {
+    -webkit-user-select: none !important;
+    user-select: none !important;
+    -webkit-touch-callout: none !important;
+}
+.message .message-content,
+.message .message-content * {
+    cursor: default !important;
+}
+.message .message-image,
+.message button,
+.message a,
+.message audio,
+.message video,
+.message input {
+    cursor: pointer;
+}
+.message {
+    position: relative !important;
+}
+.message-action-wrapper {
+    position: absolute !important;
+    top: -13px !important;
+    right: 5px !important;
+    left: auto !important;
+    width: 24px !important;
+    height: 22px !important;
+    max-width: none !important;
+    z-index: 35 !important;
+    pointer-events: none !important;
+}
+.message-menu-trigger {
+    pointer-events: auto !important;
+    width: 23px !important;
+    min-width: 23px !important;
+    height: 21px !important;
+    padding: 0 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    border: 1px solid rgba(31, 42, 68, .10) !important;
+    border-radius: 7px !important;
+    background: #fff !important;
+    color: #657386 !important;
+    box-shadow: 0 2px 7px rgba(31, 42, 68, .10) !important;
+    font-size: 15px !important;
+    line-height: 1 !important;
+    opacity: 0 !important;
+    transform: translateY(2px) !important;
+    transition: opacity .14s ease, transform .14s ease, background .14s ease !important;
+}
+.message:hover .message-menu-trigger,
+.message-action-wrapper:focus-within .message-menu-trigger,
+.message-action-wrapper.is-open .message-menu-trigger {
+    opacity: 1 !important;
+    transform: translateY(0) !important;
+}
+.message-menu-trigger:hover,
+.message-menu-trigger:focus-visible {
+    background: #f4f6f8 !important;
+    color: #1f2a44 !important;
+    outline: none !important;
+}
+.message-action-menu {
+    top: 25px !important;
+    right: 0 !important;
+    left: auto !important;
+    z-index: 120 !important;
+    width: 190px !important;
+    min-width: 190px !important;
+    max-width: min(190px, calc(100vw - 24px)) !important;
+}
+.message:not(.mine) .message-action-wrapper {
+    right: 5px !important;
+    left: auto !important;
+}
+.message:not(.mine) .message-action-menu {
+    right: 0 !important;
+    left: auto !important;
+}
+@media (hover: none), (max-width: 700px) {
+    .message-action-wrapper {
+        top: -12px !important;
+        right: 3px !important;
+    }
+    .message-menu-trigger {
+        opacity: .92 !important;
+        transform: none !important;
+        width: 25px !important;
+        height: 23px !important;
+        border-radius: 8px !important;
+        background: rgba(255,255,255,.98) !important;
+        box-shadow: 0 2px 8px rgba(31,42,68,.12) !important;
+    }
+    .message-action-menu {
+        position: fixed !important;
+        top: auto !important;
+        right: 50% !important;
+        bottom: max(12px, env(safe-area-inset-bottom)) !important;
+        left: auto !important;
+        width: min(300px, calc(100vw - 28px)) !important;
+        min-width: 0 !important;
+        max-width: calc(100vw - 28px) !important;
+        transform: translateX(50%) !important;
+        border-radius: 16px !important;
+    }
+}

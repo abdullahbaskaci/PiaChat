@@ -58,7 +58,7 @@ router.get("/:id/views",async(req,res)=>{
     try{
         const status=await pool.query("SELECT id FROM statuses WHERE id=$1 AND user_id=$2 AND expires_at>NOW()",[req.params.id,req.user.id]);
         if(!status.rowCount)return res.status(404).json({success:false,message:"Durum bulunamadı."});
-        const result=await pool.query(`SELECT u.id,u.username,u.full_name,u.avatar_url,sv.created_at AS viewed_at
+        const result=await pool.query(`SELECT u.id,u.username,u.full_name,u.avatar_url,sv.viewed_at AS viewed_at
             FROM status_views sv JOIN users u ON u.id=sv.viewer_id
             WHERE sv.status_id=$1 ORDER BY sv.created_at DESC`,[req.params.id]);
         res.json({success:true,viewers:result.rows});

@@ -704,6 +704,83 @@ main.content#overview>#onlinePanel{margin:0 0 10px!important;border-radius:0 0 2
 .modal-head{padding:14px 18px!important}.modal-body{padding:15px 18px!important}.field{margin-bottom:10px!important}
 @media(max-width:700px){.content{padding:12px 9px 20px!important}.stats{gap:8px!important;margin-bottom:10px!important}.stat{padding:11px 12px!important}.panel{margin-top:9px!important}.panel-head{padding:11px 12px!important}.audit-chat-panel{padding:9px!important}.audit-conversation-item{border-radius:18px!important}.actions{flex-wrap:wrap}}
 </style>
+<style id="pia-audit-redesign-v3">
+/* Mesaj ve Sohbet Denetimi — lacivert / altın, iki panelli çalışma alanı */
+body.audit-view{--audit-navy:#1F2A44;--audit-gold:#C9A24D;--audit-paper:#F4F6F8;--audit-line:#e4e8ee;overflow:hidden!important;background:var(--audit-paper)}
+body.audit-view .main{height:100vh!important;min-height:0!important;overflow:hidden!important;background:var(--audit-paper)}
+body.audit-view .topbar{height:64px;padding:0 22px;background:#fff;border-bottom:1px solid var(--audit-line)}
+body.audit-view .content{height:calc(100vh - 64px)!important;min-height:0!important;padding:0!important;margin:0!important;overflow:hidden!important;max-width:none!important}
+body.audit-view #auditPanel{height:100%!important;min-height:0!important;margin:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:var(--audit-paper);display:flex!important;flex-direction:column;overflow:hidden!important}
+body.audit-view #auditPanel>.panel-head{flex:0 0 auto;padding:15px 22px!important;background:var(--audit-navy)!important;color:#fff;border:0!important;min-height:72px}
+body.audit-view #auditPanel .panel-title{font-size:17px;color:#fff;letter-spacing:-.2px}
+body.audit-view #auditPanel .panel-subtitle{font-size:11px;color:rgba(255,255,255,.72);margin-top:4px}
+body.audit-view #auditRefresh{border:1px solid rgba(255,255,255,.28)!important;background:var(--audit-gold)!important;color:#1F2A44!important;font-weight:800;padding:9px 17px!important}
+body.audit-view #auditPanel>div[style*="padding:18px 22px"]{flex:0 0 auto;padding:11px 18px!important;display:grid!important;grid-template-columns:minmax(220px,2fr) repeat(4,minmax(115px,1fr)) auto;gap:9px!important;align-items:end!important;background:#fff;border-bottom:1px solid var(--audit-line)}
+body.audit-view #auditPanel .field{min-width:0!important}
+body.audit-view #auditPanel .field label{display:block;font-size:10px;font-weight:800;color:#687386;margin:0 0 5px 4px}
+body.audit-view #auditPanel input,body.audit-view #auditPanel select{height:37px!important;width:100%;min-width:0;padding:0 12px!important;border:1px solid #dce2e9!important;border-radius:999px!important;background:#f8fafc!important;color:#263247!important;font-size:11px!important;outline:none}
+body.audit-view #auditSearchBtn{height:37px;padding:0 18px!important;border-radius:999px!important;background:var(--audit-navy)!important;color:#fff!important;white-space:nowrap}
+body.audit-view #auditSummary{flex:0 0 auto;padding:8px 18px!important;margin:0!important;background:#fff;color:#687386!important;font-size:10px!important;border-bottom:1px solid var(--audit-line)}
+body.audit-view .audit-layout{flex:1 1 auto;min-height:0!important;overflow:hidden!important;display:grid!important;grid-template-columns:310px minmax(0,1fr)!important;gap:0!important;border:0!important;background:var(--audit-paper)}
+body.audit-view .audit-sidebar{min-height:0!important;overflow:hidden!important;background:#fff!important;border-right:1px solid var(--audit-line)!important;display:flex;flex-direction:column}
+body.audit-view .audit-sidebar-title{flex:0 0 auto;padding:14px 16px!important;background:#fff;border-bottom:1px solid var(--audit-line);font-size:12px;font-weight:900;color:var(--audit-navy);letter-spacing:.2px}
+body.audit-view .audit-conversation-list{flex:1;min-height:0;height:auto!important;max-height:none!important;overflow-y:auto!important;padding:7px!important;background:#f8fafc}
+body.audit-view .audit-conversation-item{width:calc(100% - 8px)!important;margin:4px!important;padding:12px 13px!important;border:1px solid transparent!important;border-radius:15px!important;background:#fff!important;box-shadow:0 2px 8px rgba(31,42,68,.045);text-align:left;transition:.16s}
+body.audit-view .audit-conversation-item:hover{transform:translateY(-1px);border-color:#e5d7b6!important;background:#fffdf8!important}
+body.audit-view .audit-conversation-item.active{border:1px solid rgba(201,162,77,.75)!important;border-left:4px solid var(--audit-gold)!important;background:#fffaf0!important;box-shadow:0 4px 12px rgba(31,42,68,.07)}
+body.audit-view .audit-conversation-name{font-size:12px;font-weight:900;color:var(--audit-navy);margin-bottom:4px}
+body.audit-view .audit-conversation-people{font-size:10px;line-height:1.45;color:#778194;margin-bottom:5px}
+body.audit-view .audit-conversation-last{font-size:10px;color:#667085}
+body.audit-view .audit-conversation-date{font-size:9px;color:#929aaa;margin-top:6px}
+body.audit-view .audit-chat-panel{min-height:0!important;overflow:hidden!important;display:flex!important;flex-direction:column!important;gap:0!important;padding:14px 18px!important;background:var(--audit-paper)!important}
+body.audit-view #auditDetail>div:first-child{flex:0 0 auto;padding:2px 2px 12px;border-bottom:1px solid var(--audit-line)}
+body.audit-view #auditDetailTitle{font-size:15px!important;font-weight:900!important;color:var(--audit-navy);margin:0 0 4px!important}
+body.audit-view #auditParticipants{font-size:10px!important;color:#778194;line-height:1.5}
+body.audit-view #auditExport{border-radius:999px!important;border:1px solid #d8dee7!important;background:#fff!important;color:var(--audit-navy)!important;padding:8px 14px!important;font-weight:800}
+body.audit-view #auditDetail>div:nth-child(2){flex:0 0 auto!important;display:grid!important;grid-template-columns:minmax(0,1fr) minmax(155px,.45fr) auto!important;gap:8px!important;margin:10px 0!important}
+body.audit-view #auditDetail>div:nth-child(2) input,body.audit-view #auditDetail>div:nth-child(2) select{height:36px!important;border-radius:999px!important;background:#fff!important}
+body.audit-view #auditMessageSearchBtn{border-radius:999px!important;background:var(--audit-navy)!important;color:#fff!important;padding:0 15px!important}
+body.audit-view #auditMessageSummary{flex:0 0 auto!important;margin:0 0 7px!important;padding:0 3px;font-size:10px!important;color:#7b8493}
+body.audit-view #auditMessages{flex:1 1 auto!important;min-height:0!important;max-height:none!important;overflow-y:auto!important;padding:17px!important;gap:11px!important;border:1px solid #e3e7ed!important;border-radius:18px!important;background:linear-gradient(180deg,#f8fafc,#f1f4f7)!important}
+body.audit-view .audit-message-row{width:100%;display:flex}
+body.audit-view .audit-message-row.own{justify-content:flex-start}
+body.audit-view .audit-message-row.other{justify-content:flex-end}
+body.audit-view .audit-message{max-width:min(76%,680px)!important;min-width:160px;padding:11px 14px!important;border-radius:17px!important;background:#fff!important;border:1px solid #e1e6ed!important;box-shadow:0 3px 10px rgba(31,42,68,.045)!important}
+body.audit-view .audit-message-row.own .audit-message{border-top-left-radius:5px!important;background:#fffaf0!important;border-color:#ead9b5!important}
+body.audit-view .audit-message-row.other .audit-message{border-top-right-radius:5px!important;background:#fff!important;border-color:#dfe4eb!important}
+body.audit-view .audit-sender strong{font-size:11px;color:var(--audit-navy)}
+body.audit-view .audit-avatar{width:27px;height:27px;background:#e9edf3;color:var(--audit-navy)}
+body.audit-view .audit-message-head{margin-bottom:7px!important}
+body.audit-view .audit-message-head>span{font-size:9px!important;color:#8992a1}
+body.audit-view .audit-message-body{font-size:12px!important;line-height:1.6!important;color:#293449}
+body.audit-view .audit-meta{font-size:9px!important;color:#8992a1}
+body.audit-view #auditMore{border-radius:999px!important;padding:8px 16px!important;background:#fff!important;border:1px solid #d9dfe7!important;color:var(--audit-navy)!important;font-weight:800}
+body.audit-view #auditPanel>.footer-note{flex:0 0 auto;padding:6px 15px!important;background:#fff;border-top:1px solid var(--audit-line);font-size:9px;color:#8992a1}
+body.audit-view #auditPanel button{transition:transform .15s,box-shadow .15s}
+body.audit-view #auditPanel button:active{transform:scale(.98)}
+@media(max-width:1100px){body.audit-view #auditPanel>div[style*="padding:18px 22px"]{grid-template-columns:repeat(3,minmax(0,1fr))}body.audit-view .audit-layout{grid-template-columns:270px minmax(0,1fr)!important}}
+@media(max-width:760px){
+ body.audit-view .topbar{height:56px;padding:0 10px}
+ body.audit-view .content{height:calc(100dvh - 56px)!important}
+ body.audit-view #auditPanel>.panel-head{padding:10px 12px!important;min-height:62px}
+ body.audit-view #auditPanel>div[style*="padding:18px 22px"]{grid-template-columns:repeat(2,minmax(0,1fr));padding:9px!important;gap:7px!important}
+ body.audit-view #auditPanel>div[style*="padding:18px 22px"]>.field:first-child{grid-column:1/-1}
+ body.audit-view #auditSearchBtn{width:100%}
+ body.audit-view .audit-layout{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:155px minmax(0,1fr)!important}
+ body.audit-view .audit-sidebar{max-height:155px;border-right:0!important;border-bottom:1px solid var(--audit-line)}
+ body.audit-view .audit-sidebar-title{padding:8px 12px!important}
+ body.audit-view .audit-conversation-list{display:flex;gap:7px;overflow-x:auto!important;overflow-y:hidden!important;padding:7px!important}
+ body.audit-view .audit-conversation-item{flex:0 0 220px;width:220px!important;margin:0!important;padding:9px 11px!important}
+ body.audit-view .audit-chat-panel{padding:9px!important}
+ body.audit-view #auditDetail>div:nth-child(2){grid-template-columns:minmax(0,1fr) minmax(0,.7fr)!important}
+ body.audit-view #auditMessageSearchBtn{grid-column:1/-1;height:34px}
+ body.audit-view #auditMessages{padding:9px!important}
+ body.audit-view .audit-message{max-width:92%!important;min-width:0}
+ body.audit-view #auditPanel>.footer-note{display:none}
+}
+@media(max-width:390px){body.audit-view #auditPanel>div[style*="padding:18px 22px"]{grid-template-columns:1fr 1fr}body.audit-view #auditDetail>div:nth-child(2){grid-template-columns:1fr!important}}
+</style>
+
 </head>
 <body>
 <div class="layout">

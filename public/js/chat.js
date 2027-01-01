@@ -3419,24 +3419,50 @@ async function openStatusCreate(){piaStatusEditingId=null;document.querySelector
 }
 async function publishPiaStatus() {
     const textValue = document.getElementById("statusTextInput").value.trim();
-    const file = document.getElementById("statusMediaInput").files[0];
-    if (!textValue && !file) return toast("Bir yazı veya fotoğraf/video ekleyin.");
-    const form = new FormData();
-    form.append("text", textValue);
-    form.append("background",piaStatusBackground);form.append("audience_mode",document.getElementById("statusAudienceMode").value);form.append("audience_user_ids",JSON.stringify(selectedStatusAudience()));if(file)form.append("file",file);
+    const files = Array.from(document.getElementById("statusMediaInput").files || []);
+    if (!textValue && !files.length) return toast("Bir yazı veya fotoğraf/video ekleyin.");
     const button = document.getElementById("publishStatusBtn");
+    const audienceMode = document.getElementById("statusAudienceMode").value;
+    const audienceIds = selectedStatusAudience();
+    const wasEditing = !!piaStatusEditingId;
     button.disabled = true;
-    button.textContent = "Paylaşılıyor...";
     try {
-        if(piaStatusEditingId)await api("/api/status/"+piaStatusEditingId,{method:"PUT",body:JSON.stringify({text:textValue,background:piaStatusBackground,audience_mode:document.getElementById("statusAudienceMode").value,audience_user_ids:selectedStatusAudience()})});else await api("/api/status",{method:"POST",body:form});
+        if (wasEditing) {
+            await api("/api/status/" + piaStatusEditingId, {method:"PUT",body:JSON.stringify({text:textValue,background:piaStatusBackground,audience_mode:audienceMode,audience_user_ids:audienceIds})});
+        } else if (files.length) {
+            for (let index = 0; index < files.length; index++) {
+                button.textContent = "Paylaşılıyor " + (index + 1) + "/" + files.length + "...";
+                const form = new FormData();
+                form.append("text", textValue);
+                form.append("background", piaStatusBackground);
+                form.append("audience_mode", audienceMode);
+                form.append("audience_user_ids", JSON.stringify(audienceIds));
+                form.append("file", files[index]);
+                await api("/api/status", {method:"POST",body:form});
+            }
+        } else {
+            const form = new FormData();
+            form.append("text", textValue);
+            form.append("background", piaStatusBackground);
+            form.append("audience_mode", audienceMode);
+            form.append("audience_user_ids", JSON.stringify(audienceIds));
+            await api("/api/status", {method:"POST",body:form});
+        }
         document.getElementById("statusCreateModal").classList.add("hidden");
-        const wasEditing=!!piaStatusEditingId;
-        const editedId=piaStatusEditingId;
+        const editedId = piaStatusEditingId;
         await loadPiaStatuses();
-        if(wasEditing){const refreshed=piaStatuses.find(status=>String(status.id)===String(editedId));if(refreshed){piaStatusGroup[piaStatusIndex]=refreshed;showPiaStatus();}}
-        toast(wasEditing?"Durum güncellendi.":"Durumun paylaşıldı.");piaStatusEditingId=null;
+        if (wasEditing) {
+            const refreshed = piaStatuses.find(status => String(status.id) === String(editedId));
+            if (refreshed) { piaStatusGroup[piaStatusIndex] = refreshed; showPiaStatus(); }
+            toast("Durum güncellendi.");
+        } else if (files.length) toast(files.length + " durum paylaşıldı.");
+        else toast("Durumun paylaşıldı.");
+        piaStatusEditingId = null;
+        document.getElementById("statusMediaInput").value = "";
+        document.getElementById("statusMediaName").textContent = "İsteğe bağlı";
     } catch (error) {
         toast(error.message || "Durum paylaşılamadı.");
+        await loadPiaStatuses().catch(() => {});
     } finally {
         button.disabled = false;
         button.textContent = "Paylaş";
@@ -3488,7 +3514,7 @@ document.getElementById("statusOwnBtn")?.addEventListener("click", () => {
 document.getElementById("closeStatusCreate")?.addEventListener("click", () => document.getElementById("statusCreateModal").classList.add("hidden"));
 document.getElementById("publishStatusBtn")?.addEventListener("click", publishPiaStatus);
 document.getElementById("statusMediaInput")?.addEventListener("change", event => {
-    document.getElementById("statusMediaName").textContent = event.target.files[0]?.name || "İsteğe bağlı";
+    const files = Array.from(event.target.files || []); document.getElementById("statusMediaName").textContent = files.length ? files.length + " medya seçildi" : "İsteğe bağlı";
 });
 document.querySelectorAll("[data-status-bg]").forEach(button => button.addEventListener("click", () => {
     piaStatusBackground = button.dataset.statusBg;

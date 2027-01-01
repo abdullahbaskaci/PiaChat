@@ -3430,8 +3430,11 @@ async function publishPiaStatus() {
     try {
         if(piaStatusEditingId)await api("/api/status/"+piaStatusEditingId,{method:"PUT",body:JSON.stringify({text:textValue,background:piaStatusBackground,audience_mode:document.getElementById("statusAudienceMode").value,audience_user_ids:selectedStatusAudience()})});else await api("/api/status",{method:"POST",body:form});
         document.getElementById("statusCreateModal").classList.add("hidden");
+        const wasEditing=!!piaStatusEditingId;
+        const editedId=piaStatusEditingId;
         await loadPiaStatuses();
-        toast(piaStatusEditingId?"Durum güncellendi.":"Durumun paylaşıldı.");piaStatusEditingId=null;
+        if(wasEditing){const refreshed=piaStatuses.find(status=>String(status.id)===String(editedId));if(refreshed){piaStatusGroup[piaStatusIndex]=refreshed;showPiaStatus();}}
+        toast(wasEditing?"Durum güncellendi.":"Durumun paylaşıldı.");piaStatusEditingId=null;
     } catch (error) {
         toast(error.message || "Durum paylaşılamadı.");
     } finally {

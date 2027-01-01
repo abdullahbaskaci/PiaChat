@@ -1823,39 +1823,60 @@ function createMessageActions(message, isMine) {
     const menu = document.createElement("div");
     menu.className = "message-action-menu hidden";
 
-    function addOption(label, symbol, callback, danger = false) {
+    const iconPaths = {
+        reply: ["M10 15 5 10l5-5", "M5 10h8a6 6 0 0 1 6 6v1"],
+        forward: ["M14 7 19 12l-5 5", "M19 12H9a5 5 0 0 0-5 5"],
+        copy: ["M8 8h11v13H8z", "M5 16H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"],
+        edit: ["M12 20h9", "M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"],
+        delete: ["M3 6h18", "M8 6V4h8v2", "M19 6l-1 14H6L5 6", "M10 11v5", "M14 11v5"]
+    };
+
+    function addOption(label, iconName, callback, danger = false) {
         const button = document.createElement("button");
         button.type = "button";
         button.className = "message-action-item" + (danger ? " danger" : "");
 
         const icon = document.createElement("span");
         icon.className = "message-action-icon";
-        icon.textContent = symbol;
+        const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        svg.setAttribute("viewBox", "0 0 24 24");
+        svg.setAttribute("width", "17");
+        svg.setAttribute("height", "17");
+        svg.setAttribute("fill", "none");
+        svg.setAttribute("stroke", "currentColor");
+        svg.setAttribute("stroke-width", "1.8");
+        svg.setAttribute("stroke-linecap", "round");
+        svg.setAttribute("stroke-linejoin", "round");
+        (iconPaths[iconName] || []).forEach(d => {
+            const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+            path.setAttribute("d", d);
+            svg.appendChild(path);
+        });
+        icon.appendChild(svg);
 
         const text = document.createElement("span");
         text.textContent = label;
-
         button.append(icon, text);
 
         button.addEventListener("click", async event => {
             event.stopPropagation();
             menu.classList.add("hidden");
+            wrapper.classList.remove("is-open");
             await callback();
         });
-
         menu.appendChild(button);
     }
 
-    addOption("Yanıtla", "↩", async () => {
+    addOption("Yanıtla", "reply", async () => {
         toast("Yanıtlama özelliğini sonraki aşamada etkinleştireceğiz.");
     });
 
-    addOption("İlet", "➜", async () => {
+    addOption("İlet", "forward", async () => {
         toast("İletme özelliğini sonraki aşamada etkinleştireceğiz.");
     });
 
     if (message.message_type === "text") {
-        addOption("Kopyala", "▢", async () => {
+        addOption("Kopyala", "copy", async () => {
             try {
                 await navigator.clipboard.writeText(message.content || "");
                 toast("Mesaj kopyalandı.");
@@ -1866,33 +1887,64 @@ function createMessageActions(message, isMine) {
     }
 
     if (isMine && message.message_type === "text") {
-        addOption("Düzenle", "✎", async () => {
-            const updated = prompt("Mesajı düzenle:", message.content || "");
-            if (updated === null || !updated.trim()) return;
+        addOption("Düzenle", "edit", async () => {
+            const overlay = document.createElement("div");
+            overlay.className = "pia-message-edit-overlay";
+            overlay.innerHTML = '<section class="pia-message-edit-dialog" role="dialog" aria-modal="true" aria-label="Mesajı düzenle"><div class="pia-message-edit-title">Mesajı düzenle</div><textarea class="pia-message-edit-input" maxlength="5000"></textarea><div class="pia-message-edit-actions"><button type="button" class="pia-message-edit-cancel">Vazgeç</button><button type="button" class="pia-message-edit-save">Kaydet</button></div></section>';
+            const input = overlay.querySelector("textarea");
+            input.value = message.content || "";
+            document.body.appendChild(overlay);
+            requestAnimationFrame(() => {
+                input.focus();
+                input.setSelectionRange(input.value.length, input.value.length);
+            });
 
-            try {
-                await api(`/api/conversations/${currentConversation.id}/messages/${message.id}`, {
-                    method: "PUT",
-                    body: JSON.stringify({ content: updated.trim() })
-                });
-                toast("Mesaj güncellendi.");
-            } catch (error) {
-                toast(error.message);
-            }
+            const close = () => overlay.remove();
+            overlay.addEventListener("click", event => {
+                if (event.target === overlay) close();
+            });
+            overlay.querySelector(".pia-message-edit-cancel").addEventListener("click", close);
+            overlay.querySelector(".pia-message-edit-save").addEventListener("click", async event => {
+                const updated = input.value.trim();
+                if (!updated) {
+                    toast("Mesaj boş olamaz.");
+                    input.focus();
+                    return;
+                }
+                if (updated === (message.content || "")) {
+                    close();
+                    return;
+                }
+                const save = event.currentTarget;
+                save.disabled = true;
+                save.textContent = "Kaydediliyor…";
+                try {
+                    await api(`/api/conversations/${currentConversation.id}/messages/${message.id}`, {
+                        method: "PUT",
+                        body: JSON.stringify({ content: updated })
+                    });
+                    message.content = updated;
+                    close();
+                    toast("Mesaj güncellendi.");
+                } catch (error) {
+                    save.disabled = false;
+                    save.textContent = "Kaydet";
+                    toast(error.message || "Mesaj düzenlenemedi.");
+                }
+            });
         });
     }
 
     if (isMine) {
-        addOption("Sil", "⌫", async () => {
-            if (!confirm("Bu mesajı silmek istiyor musunuz?")) return;
-
+        addOption("Mesajı sil", "delete", async () => {
+            if (!confirm("Bu mesajı herkesten silmek istiyor musunuz?")) return;
             try {
                 await api(`/api/conversations/${currentConversation.id}/messages/${message.id}`, {
                     method: "DELETE"
                 });
-                toast("Mesaj silindi.");
+                toast("Mesaj herkesten silindi.");
             } catch (error) {
-                toast(error.message);
+                toast(error.message || "Mesaj silinemedi.");
             }
         }, true);
     }
@@ -1910,12 +1962,8 @@ function createMessageActions(message, isMine) {
     if (!document.documentElement.dataset.messageMenuOutside) {
         document.addEventListener("click", event => {
             if (!event.target.closest(".message-action-wrapper")) {
-                document.querySelectorAll(".message-action-menu").forEach(item => {
-                    item.classList.add("hidden");
-                });
-                document.querySelectorAll(".message-action-wrapper").forEach(item => {
-                    item.classList.remove("is-open");
-                });
+                document.querySelectorAll(".message-action-menu").forEach(item => item.classList.add("hidden"));
+                document.querySelectorAll(".message-action-wrapper").forEach(item => item.classList.remove("is-open"));
             }
         });
         document.documentElement.dataset.messageMenuOutside = "1";

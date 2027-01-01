@@ -57,6 +57,26 @@ module.exports = async function ensureDatabaseSchema(pool) {
             ON user_blocks (blocker_id, created_at DESC)
         `);
         await client.query("COMMIT");
+        const inventory = await client.query(`
+            SELECT table_name, column_name, data_type
+            FROM information_schema.columns
+            WHERE table_schema = 'public'
+            ORDER BY table_name, ordinal_position
+        `);
+        const rowCounts = await client.query(`
+            SELECT
+                (SELECT COUNT(*) FROM users) AS users,
+                (SELECT COUNT(*) FROM conversations) AS conversations,
+                (SELECT COUNT(*) FROM conversation_members) AS conversation_members,
+                (SELECT COUNT(*) FROM messages) AS messages,
+                (SELECT COUNT(*) FROM friend_requests) AS friend_requests,
+                (SELECT COUNT(*) FROM friendships) AS friendships,
+                (SELECT COUNT(*) FROM user_blocks) AS user_blocks
+        `);
+        const roles = await client.query("SELECT role, COUNT(*)::int AS total FROM users GROUP BY role ORDER BY role");
+        console.log("PIACHAT_SCHEMA_INVENTORY", JSON.stringify(inventory.rows));
+        console.log("PIACHAT_DATA_COUNTS", JSON.stringify(rowCounts.rows[0]));
+        console.log("PIACHAT_ROLE_COUNTS", JSON.stringify(roles.rows));
         console.log("PiaChat veritabani semasi kontrol edildi ve eksik alanlar hazirlandi.");
     } catch (error) {
         await client.query("ROLLBACK");

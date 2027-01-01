@@ -175,6 +175,7 @@ router.get("/", async (req, res) => {
             ) DESC
         `, [req.user.id]);
 
+        console.info("PIACHAT_USER_CONVERSATIONS", JSON.stringify({ role: req.user.role, total: result.rowCount }));
         res.json({
             success: true,
             conversations: result.rows

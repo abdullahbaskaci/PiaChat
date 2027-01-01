@@ -340,6 +340,7 @@ router.get("/", async (req, res) => {
             ORDER BY u.full_name
         `, [req.user.id]);
 
+        console.info("PIACHAT_USER_FRIENDS", JSON.stringify({ role: req.user.role, total: result.rowCount }));
         res.json({ success: true, friends: result.rows });
     } catch (error) {
         console.error("Friends list error:", error);

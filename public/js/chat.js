@@ -1613,15 +1613,15 @@ function renderFriendItems(items, type, targetId = "friendsListContent") {
             actions = `<button class="friend-action-btn secondary" data-action="unblock" data-user-id="${safeText(user.id)}">Engeli kaldır</button>`;
         }
 
+        const isSearchResult = type === "search";
         row.innerHTML = `
             <div class="avatar">${safeText(initials(user.full_name || user.username))}</div>
             <div class="conversation-details">
                 <strong>${safeText(user.full_name || user.username)}</strong>
                 <small>@${safeText(user.username)}</small>
             </div>
-            <button type="button" class="friend-actions-toggle"
-                    aria-expanded="false" aria-label="İşlemleri aç">⋮</button>
-            <div class="friend-item-actions hidden">${actions}</div>
+            ${isSearchResult ? "" : '<button type="button" class="friend-actions-toggle" aria-expanded="false" aria-label="İşlemleri aç">⋮</button>'}
+            <div class="friend-item-actions ${isSearchResult ? "" : "hidden"}">${actions}</div>
         `;
 
         content.appendChild(row);

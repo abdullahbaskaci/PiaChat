@@ -5007,3 +5007,116 @@ textarea {
         padding: 9px 11px;
     }
 }
+
+
+/* MESAJ ISLEMLERI - DAHA SAKIN, KOMPAKT VE MOBIL UYUMLU */
+.message,
+.message .message-content,
+.message .message-footer,
+.message .message-time,
+.message .message-tick {
+    -webkit-user-select: none !important;
+    user-select: none !important;
+    -webkit-touch-callout: none;
+}
+
+.message-action-wrapper {
+    top: -9px !important;
+    right: 5px !important;
+    left: auto !important;
+    z-index: 30;
+    pointer-events: none;
+}
+
+.message-menu-trigger {
+    pointer-events: auto;
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    width: 24px !important;
+    min-width: 24px;
+    height: 21px !important;
+    padding: 0 !important;
+    border: 1px solid rgba(31, 42, 68, .08) !important;
+    border-radius: 7px !important;
+    background: rgba(255, 255, 255, .96) !important;
+    color: #75808b !important;
+    box-shadow: 0 1px 4px rgba(31, 42, 68, .08) !important;
+    font-size: 15px !important;
+    line-height: 1 !important;
+    opacity: 0 !important;
+    transform: translateY(2px);
+    transition: opacity .14s ease, transform .14s ease, background .14s ease;
+}
+
+.message:hover .message-menu-trigger,
+.message:focus-within .message-menu-trigger,
+.message-menu-trigger:focus-visible {
+    opacity: 1 !important;
+    transform: translateY(0);
+}
+
+.message-menu-trigger:hover,
+.message-menu-trigger:focus-visible {
+    background: #f4f6f8 !important;
+    color: #1f2a44 !important;
+    outline: none;
+}
+
+.message-content {
+    padding-right: 0 !important;
+    cursor: default;
+}
+
+.message-action-menu {
+    width: 164px !important;
+    min-width: 164px;
+    padding: 4px !important;
+    border: 1px solid #eceff2 !important;
+    border-radius: 11px !important;
+    box-shadow: 0 7px 22px rgba(20, 30, 45, .14) !important;
+}
+
+.message-action-item {
+    min-height: 33px !important;
+    padding: 6px 9px !important;
+    gap: 9px !important;
+    border-radius: 7px !important;
+    font-size: 12px !important;
+    font-weight: 450;
+}
+
+.message-action-icon {
+    width: 16px !important;
+    min-width: 16px;
+    font-size: 14px !important;
+}
+
+@media (hover: none), (max-width: 700px) {
+    /* Mobilde üç nokta sürekli görünmez; mesaja uzun basınca menü açılır. */
+    .message-menu-trigger {
+        display: none !important;
+    }
+
+    .message-action-menu {
+        width: min(176px, calc(100vw - 28px)) !important;
+        min-width: 0;
+        padding: 5px !important;
+        right: 12px !important;
+        left: auto !important;
+        bottom: 16px !important;
+        border-radius: 12px !important;
+    }
+
+    .message-action-item {
+        min-height: 36px !important;
+        padding: 7px 10px !important;
+        font-size: 13px !important;
+    }
+
+    .message,
+    .message-content {
+        -webkit-user-select: none !important;
+        user-select: none !important;
+    }
+}

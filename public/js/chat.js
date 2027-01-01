@@ -503,7 +503,7 @@ function createCallHistoryElement(call, inPanel = false) {
     const item = document.createElement("div");
     item.className = "call-history-item" +
         (missed ? " is-missed" : "") +
-        (outgoing ? " is-outgoing" : "") +
+        (outgoing ? " is-outgoing" : " is-incoming") +
         (inPanel ? " in-panel" : "");
     item.dataset.callId = call.call_id;
     item.dataset.timestamp = String(new Date(call.created_at).getTime());
@@ -1958,7 +1958,7 @@ function addMessage(message) {
         return;
     }
 
-    const isMine = message.sender_id === currentUser.id;
+    const isMine = String(message.sender_id) === String(currentUser.id);
 
     const element = document.createElement("div");
 
@@ -2128,7 +2128,15 @@ function sendMessage() {
             return;
         }
 
+        // Sunucu onayını alan mesajı gönderen ekranda da anında göster.
+        // Socket olayı aynı anda gelirse addMessage kimlik kontrolüyle tekrarı engeller.
+        if (response.message) {
+            addMessage(response.message);
+            refreshOpenConversationMedia(response.message);
+        }
+
         input.value = "";
+        input.style.height = "auto";
     });
 }
 
@@ -2325,14 +2333,14 @@ async function sendAttachment() {
 
 // Yeni mesaj geldiğinde
 socket.on("new_message", message => {
-    if (message.sender_id !== currentUser?.id) {
+    if (String(message.sender_id) !== String(currentUser?.id)) {
         notifyIncomingMessage(message);
     }
     if (currentConversation?.id === message.conversation_id) {
         addMessage(message);
         refreshOpenConversationMedia(message);
 
-        if (message.sender_id !== currentUser?.id) {
+        if (String(message.sender_id) !== String(currentUser?.id)) {
             markMessageRead(message);
         }
     }

@@ -1187,3 +1187,33 @@ html[data-pia-theme="dark"] .pia-search-bar input { background: #2a3942 !importa
     cursor: pointer !important;
     z-index: 30 !important;
 }
+
+
+/* PiaChat 1.2.5 - Arkadas sekmeleri tek satir ve yatay kaydirma */
+#friendsPanel .friends-navigation {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    gap: 5px !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    white-space: nowrap !important;
+    -webkit-overflow-scrolling: touch !important;
+    scrollbar-width: none !important;
+}
+#friendsPanel .friends-navigation::-webkit-scrollbar { display: none !important; }
+#friendsPanel .friend-nav,
+#friendsPanel .friend-nav.active {
+    display: inline-flex !important;
+    flex: 0 0 auto !important;
+    width: auto !important;
+    min-width: max-content !important;
+    white-space: nowrap !important;
+    overflow-wrap: normal !important;
+    word-break: normal !important;
+    min-height: 36px !important;
+    padding: 7px 11px !important;
+    font-size: 11px !important;
+}

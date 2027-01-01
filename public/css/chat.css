@@ -5548,3 +5548,115 @@ textarea {
         max-width: min(245px, 72%) !important;
     }
 }
+
+
+/* PIA 1.3.8 — arama kayitlari ve mobil mesaj menusu son duzen */
+.message-list {
+    align-items: stretch;
+    overflow-x: hidden !important;
+}
+.message-list > .call-history-item {
+    display: inline-flex !important;
+    align-self: flex-start !important;
+    flex: 0 1 auto !important;
+    width: max-content !important;
+    max-width: min(285px, 84%) !important;
+    min-width: 0 !important;
+    min-height: 48px !important;
+    margin: 5px 0 !important;
+    padding: 7px 10px !important;
+    gap: 9px !important;
+    border: 1px solid #e7e5df !important;
+    border-radius: 13px !important;
+    background: #fff !important;
+    box-shadow: 0 1px 3px rgba(31,42,68,.06) !important;
+}
+.message-list > .call-history-item.is-outgoing {
+    align-self: flex-end !important;
+    margin-left: auto !important;
+    margin-right: 0 !important;
+    background: #edf7f2 !important;
+    border-color: #dcece3 !important;
+}
+.message-list > .call-history-item.is-incoming {
+    align-self: flex-start !important;
+    margin-left: 0 !important;
+    margin-right: auto !important;
+}
+.message-list > .call-history-item .call-history-icon {
+    display: grid !important;
+    flex: 0 0 26px !important;
+    width: 26px !important;
+    height: 26px !important;
+    border-radius: 50% !important;
+    font-family: Arial, sans-serif !important;
+    font-size: 16px !important;
+    line-height: 1 !important;
+    background: #edf4f1 !important;
+    color: #39836a !important;
+}
+.message-list > .call-history-item.is-missed .call-history-icon {
+    background: #fff0ee !important;
+    color: #c34b43 !important;
+}
+.message-list > .call-history-item .call-history-details {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    gap: 2px !important;
+}
+.message-list > .call-history-item .call-history-details strong {
+    font-size: 12px !important;
+    line-height: 1.2 !important;
+    font-weight: 650 !important;
+}
+.message-list > .call-history-item .call-history-details small {
+    font-size: 10.5px !important;
+    line-height: 1.2 !important;
+}
+.message-list > .call-history-item time {
+    align-self: center !important;
+    margin-left: 4px !important;
+    font-size: 10.5px !important;
+    white-space: nowrap !important;
+}
+.message-action-menu {
+    box-sizing: border-box !important;
+    position: fixed !important;
+    top: auto !important;
+    left: 50% !important;
+    right: auto !important;
+    bottom: max(10px, env(safe-area-inset-bottom, 0px)) !important;
+    width: max-content !important;
+    min-width: 0 !important;
+    max-width: calc(100vw - 28px) !important;
+    max-height: min(48vh, 360px) !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    transform: translateX(-50%) !important;
+    z-index: 9999 !important;
+}
+.message-action-item {
+    max-width: 100% !important;
+    white-space: nowrap !important;
+}
+@media (max-width: 700px), (hover: none) {
+    html, body, .app, .chat-area, #chatWindow {
+        max-width: 100vw !important;
+        overflow-x: hidden !important;
+    }
+    #chatWindow .message-list {
+        width: 100% !important;
+        max-width: 100% !important;
+        overflow-x: hidden !important;
+    }
+    .message-list > .call-history-item {
+        max-width: min(275px, 84%) !important;
+    }
+    .message-action-menu {
+        left: 50% !important;
+        right: auto !important;
+        width: max-content !important;
+        max-width: calc(100vw - 28px) !important;
+        transform: translateX(-50%) !important;
+    }
+}

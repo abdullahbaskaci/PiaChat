@@ -481,7 +481,7 @@ function createCallHistoryElement(call, inPanel = false) {
 
     const icon = document.createElement("span");
     icon.className = "call-history-icon";
-    icon.textContent = missed ? "↙" : (outgoing ? "↗" : "↙");
+    icon.textContent = missed ? "↙︎" : (outgoing ? "↗︎" : "↙︎");
 
     const details = document.createElement("div");
     details.className = "call-history-details";
@@ -1937,6 +1937,9 @@ function attachMessageLongPress(messageElement, actions) {
     const openMenu = () => {
         document.querySelectorAll(".message-action-menu").forEach(item => {
             if (item !== menu) item.classList.add("hidden");
+        });
+        document.querySelectorAll(".message-action-wrapper").forEach(item => {
+            if (item !== actions) item.classList.remove("is-open");
         });
         menu.classList.remove("hidden");
         actions.classList.add("is-open");

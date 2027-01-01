@@ -573,7 +573,6 @@ function renderConversationInfoPanel() {
     if (currentConversation.type === "group") {
         const title = currentConversation.title || "Grup sohbeti";
         const canManageGroup = String(currentConversation.created_by) === String(currentUser?.id);
-        const canManageGroup = String(currentConversation.created_by) === String(currentUser?.id);
 
         profileHtml = `
             <div class="conversation-info-profile">

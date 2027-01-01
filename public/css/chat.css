@@ -6310,3 +6310,112 @@ html[data-pia-theme="dark"] .welcome-quick-actions .welcome-action-primary{backg
     margin-top: 0 !important;
   }
 }
+
+
+/* PiaChat 1.3.83 — mobilde durum panelini yeniden sol dikey sütuna al */
+@media (max-width: 700px) {
+  .app {
+    flex-direction: row !important;
+    height: 100vh;
+    height: 100dvh;
+    min-height: 0;
+  }
+  .app > .status-rail {
+    order: 0;
+    display: flex !important;
+    flex: 0 0 64px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 9px;
+    width: 64px !important;
+    min-width: 64px !important;
+    max-width: 64px;
+    height: 100%;
+    min-height: 0;
+    max-height: none;
+    padding: calc(10px + env(safe-area-inset-top)) 3px 10px !important;
+    overflow-x: hidden;
+    overflow-y: auto;
+    border-right: 1px solid #e8e6e0;
+    border-bottom: 0;
+    background: #f8f8f6;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .app > .status-rail::-webkit-scrollbar { display: none; }
+  .app > .status-rail .status-rail-heading { display: none !important; }
+  .app > .status-rail .status-own-button,
+  .app > .status-rail .status-create-quick-btn,
+  .app > .status-rail .status-rail-item {
+    flex: 0 0 66px;
+    width: 58px !important;
+    min-width: 58px;
+    min-height: 66px;
+    height: 66px;
+    justify-content: center;
+    align-items: center;
+    gap: 4px;
+    padding: 0;
+  }
+  .app > .status-rail .status-ring,
+  .app > .status-rail .status-create-icon,
+  .app > .status-rail .status-rail-item .status-ring {
+    width: 44px;
+    height: 44px;
+    flex: 0 0 44px;
+  }
+  .app > .status-rail .status-avatar,
+  .app > .status-rail .status-rail-item .status-avatar {
+    width: 36px;
+    height: 36px;
+  }
+  .app > .status-rail .status-plus { top: 30px; right: 4px; }
+  .app > .status-rail .status-own-button small,
+  .app > .status-rail .status-create-quick-btn small,
+  .app > .status-rail .status-rail-item small {
+    display: block;
+    width: 58px;
+    max-width: 58px;
+    min-width: 0;
+    font-size: 9px;
+    line-height: 11px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    text-align: center;
+  }
+  .app > .status-rail .status-rail-divider {
+    flex: 0 0 1px;
+    width: 34px;
+    height: 1px;
+    margin: 0;
+  }
+  .app > .status-rail .status-rail-list {
+    flex: 0 0 auto;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 8px;
+    width: 100%;
+    min-width: 0;
+    height: auto;
+  }
+  .app > .sidebar {
+    order: 1;
+    flex: 1 1 0;
+    width: 0;
+    min-width: 0;
+    min-height: 0;
+    height: 100%;
+  }
+  .app.chat-open > .status-rail,
+  .app.chat-open > .sidebar { display: none !important; }
+  .app.chat-open > .chat-area {
+    display: flex !important;
+    flex: 1 1 100%;
+    width: 100%;
+    min-height: 0;
+    height: 100%;
+  }
+}

@@ -1820,14 +1820,6 @@ function createMessageActions(message, isMine) {
     const wrapper = document.createElement("div");
     wrapper.className = "message-action-wrapper";
 
-    const trigger = document.createElement("button");
-    trigger.type = "button";
-    trigger.className = "message-menu-trigger";
-    trigger.textContent = "⋯";
-    trigger.setAttribute("aria-label", "Mesaj işlemleri");
-    trigger.setAttribute("aria-haspopup", "true");
-    trigger.setAttribute("aria-expanded", "false");
-
     const menu = document.createElement("div");
     menu.className = "message-action-menu hidden";
 
@@ -1905,38 +1897,58 @@ function createMessageActions(message, isMine) {
         }, true);
     }
 
-    let triggerPressTimer = null;
-    let longPressOpened = false;
-
-    trigger.addEventListener("touchstart", event => {
-        longPressOpened = false;
-        triggerPressTimer = setTimeout(() => {
-            longPressOpened = true;
-            document.querySelectorAll(".message-action-menu").forEach(item => {
-                item.classList.add("hidden");
-            });
-            menu.classList.remove("hidden");
-        }, 400);
-    }, { passive: true });
-
-    ["touchend", "touchmove", "touchcancel"].forEach(name => {
-        trigger.addEventListener(name, () => {
-            if (triggerPressTimer) clearTimeout(triggerPressTimer);
-            triggerPressTimer = null;
-        }, { passive: true });
-    });
-    trigger.addEventListener("click", event => {
-        event.stopPropagation();
-
+    function openMenu() {
         document.querySelectorAll(".message-action-menu").forEach(item => {
             if (item !== menu) item.classList.add("hidden");
         });
+        menu.classList.remove("hidden");
+        wrapper.classList.add("is-open");
+    }
 
-        const willOpen = menu.classList.contains("hidden");
-        menu.classList.toggle("hidden");
-        trigger.setAttribute("aria-expanded", String(willOpen));
-        wrapper.classList.toggle("is-open", willOpen);
-    });
+    let holdTimer = null;
+    let holdStartX = 0;
+    let holdStartY = 0;
+    let holdOpened = false;
+
+    // Mesaj balonuna basılı tutulduğunda işlem menüsünü aç.
+    const messageElement = wrapper.closest(".message");
+    if (messageElement) {
+        messageElement.addEventListener("pointerdown", event => {
+            if (event.target.closest(".message-action-menu, button, a, audio, video, input")) return;
+            if (event.pointerType === "mouse" && event.button !== 0) return;
+
+            holdOpened = false;
+            holdStartX = event.clientX;
+            holdStartY = event.clientY;
+            clearTimeout(holdTimer);
+            holdTimer = setTimeout(() => {
+                holdOpened = true;
+                openMenu();
+                if (navigator.vibrate) navigator.vibrate(12);
+            }, 500);
+        });
+
+        ["pointerup", "pointercancel", "pointerleave"].forEach(name => {
+            messageElement.addEventListener(name, () => {
+                clearTimeout(holdTimer);
+                holdTimer = null;
+            });
+        });
+
+        messageElement.addEventListener("pointermove", event => {
+            if (!holdTimer) return;
+            if (Math.abs(event.clientX - holdStartX) > 10 ||
+                Math.abs(event.clientY - holdStartY) > 10) {
+                clearTimeout(holdTimer);
+                holdTimer = null;
+            }
+        });
+
+        messageElement.addEventListener("contextmenu", event => {
+            event.preventDefault();
+            openMenu();
+        });
+    }
 
     menu.addEventListener("click", event => event.stopPropagation());
 
@@ -1948,14 +1960,13 @@ function createMessageActions(message, isMine) {
                 });
                 document.querySelectorAll(".message-action-wrapper").forEach(item => {
                     item.classList.remove("is-open");
-                    item.querySelector(".message-menu-trigger")?.setAttribute("aria-expanded", "false");
                 });
             }
         });
         document.documentElement.dataset.messageMenuOutside = "1";
     }
 
-    wrapper.append(trigger, menu);
+    wrapper.append(menu);
     return wrapper;
 }
 function addMessage(message) {

@@ -5994,3 +5994,7 @@ textarea {
 .status-media-queue-item>span{position:absolute;left:5px;bottom:5px;min-width:19px;height:19px;padding:0 4px;border-radius:10px;background:rgba(0,0,0,.68);color:#fff;font-size:11px;display:grid;place-items:center}
 .status-media-queue-item>button{position:absolute;right:4px;top:4px;width:23px;height:23px;border:0;border-radius:50%;background:rgba(0,0,0,.72);color:#fff;font-size:18px;line-height:1;cursor:pointer}
 .status-media-queue-item>button:active{transform:scale(.92)}
+
+/* PIA 1.3.49 — düzenleme penceresini durum görüntüleyicinin önüne al */
+#statusCreateModal{z-index:10020}
+#statusViewerModal{z-index:10010}

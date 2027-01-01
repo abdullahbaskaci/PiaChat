@@ -1,4 +1,4 @@
-const CACHE_NAME = "piachat-v4";
+const CACHE_NAME = "piachat-v5";
 
 self.addEventListener("install", event => {
     self.skipWaiting();
@@ -42,9 +42,24 @@ self.addEventListener("push", event => {
         }
     };
 
-    event.waitUntil(
-        self.registration.showNotification(title, options)
-    );
+    event.waitUntil((async () => {
+        // Uygulama ekranda açık ve odaktaysa Socket.IO zaten tam ekran
+        // arama penceresini açar; ikinci bir bildirim göstermeyelim.
+        if (data.type === "call") {
+            const windows = await self.clients.matchAll({
+                type: "window",
+                includeUncontrolled: true
+            });
+
+            const appIsVisible = windows.some(client =>
+                client.visibilityState === "visible" && client.focused
+            );
+
+            if (appIsVisible) return;
+        }
+
+        await self.registration.showNotification(title, options);
+    })());
 });
 
 self.addEventListener("notificationclick", event => {

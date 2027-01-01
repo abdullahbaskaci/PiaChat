@@ -776,46 +776,42 @@ router.put('/users/:id/status-restriction',async(req,res)=>{const permanent=req.
 router.get("/access-logs", async (req, res) => {
     try {
         const search = String(req.query.search || "").trim().slice(0, 120);
-        const state = ["active", "ended", "expired"].includes(String(req.query.state || ""))
-            ? String(req.query.state) : "";
-        const from = /^\\d{4}-\\d{2}-\\d{2}$/.test(String(req.query.from || "")) ? String(req.query.from) : "";
-        const to = /^\\d{4}-\\d{2}-\\d{2}$/.test(String(req.query.to || "")) ? String(req.query.to) : "";
-        const result = await pool.query(`
-            WITH filtered AS (
+        const state = ["active", "ended", "expired"].includes(String(req.query.state || "")) ? String(req.query.state) : "";
+        const from = /^\d{4}-\d{2}-\d{2}$/.test(String(req.query.from || "")) ? String(req.query.from) : "";
+        const to = /^\d{4}-\d{2}-\d{2}$/.test(String(req.query.to || "")) ? String(req.query.to) : "";
+        const filters = `
+            FROM user_sessions s
+            JOIN users u ON u.id = s.user_id
+            WHERE ($1 = '' OR u.username ILIKE '%' || $1 || '%' OR COALESCE(u.full_name,'') ILIKE '%' || $1 || '%')
+              AND ($2 = '' OR s.created_at >= $2::date)
+              AND ($3 = '' OR s.created_at < ($3::date + INTERVAL '1 day'))
+        `;
+        const [statsResult, logsResult] = await Promise.all([
+            pool.query(`
+                SELECT COUNT(*)::int AS total,
+                       COUNT(*) FILTER (WHERE s.revoked_at IS NULL AND s.expires_at > NOW())::int AS active,
+                       COUNT(*) FILTER (WHERE s.revoked_at IS NOT NULL OR s.expires_at <= NOW())::int AS closed
+                ${filters}
+            `, [search, from, to]),
+            pool.query(`
                 SELECT s.id, s.user_id, s.created_at, s.revoked_at, s.expires_at,
                        u.username, u.full_name, u.role,
-                       CASE
-                         WHEN s.revoked_at IS NOT NULL THEN 'ended'
-                         WHEN s.expires_at <= NOW() THEN 'expired'
-                         ELSE 'active'
-                       END AS state,
+                       CASE WHEN s.revoked_at IS NOT NULL THEN 'ended'
+                            WHEN s.expires_at <= NOW() THEN 'expired'
+                            ELSE 'active' END AS state,
                        GREATEST(0, EXTRACT(EPOCH FROM (
                          COALESCE(s.revoked_at, LEAST(NOW(), s.expires_at)) - s.created_at
                        )))::bigint AS duration_seconds
-                FROM user_sessions s
-                JOIN users u ON u.id = s.user_id
-                WHERE ($1 = '' OR u.username ILIKE '%' || $1 || '%' OR COALESCE(u.full_name,'') ILIKE '%' || $1 || '%')
-                  AND ($2 = '' OR s.created_at >= $2::date)
-                  AND ($3 = '' OR s.created_at < ($3::date + INTERVAL '1 day'))
-            )
-            SELECT *, COUNT(*) OVER()::int AS filtered_total,
-                   COUNT(*) FILTER (WHERE state='active') OVER()::int AS active_total,
-                   COUNT(*) FILTER (WHERE state<>'active') OVER()::int AS closed_total
-            FROM filtered
-            WHERE ($4 = '' OR state = $4)
-            ORDER BY created_at DESC
-            LIMIT 500
-        `, [search, from, to, state]);
-        const rows = result.rows;
-        res.json({
-            success: true,
-            stats: {
-                total: rows[0]?.filtered_total || 0,
-                active: rows[0]?.active_total || 0,
-                closed: rows[0]?.closed_total || 0
-            },
-            logs: rows.map(({ filtered_total, active_total, closed_total, ...row }) => row)
-        });
+                ${filters}
+                  AND ($4 = '' OR
+                       CASE WHEN s.revoked_at IS NOT NULL THEN 'ended'
+                            WHEN s.expires_at <= NOW() THEN 'expired'
+                            ELSE 'active' END = $4)
+                ORDER BY s.created_at DESC
+                LIMIT 500
+            `, [search, from, to, state])
+        ]);
+        res.json({ success: true, stats: statsResult.rows[0], logs: logsResult.rows });
     } catch (error) {
         console.error("Giriş / çıkış kayıtları alınamadı:", error);
         res.status(500).json({ success: false, message: "Giriş / çıkış kayıtları alınamadı." });

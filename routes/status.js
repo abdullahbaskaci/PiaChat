@@ -89,7 +89,7 @@ router.get("/file/:filename",async(req,res)=>{
     try{
         const filename=String(req.params.filename||"");
         if(!/^[a-f0-9-]{36}\.(jpg|png|webp|gif|mp4|webm|mov)$/i.test(filename))return res.status(400).send("Geçersiz dosya.");
-        const result=await pool.query(`SELECT s.media_type FROM statuses s WHERE s.media_url=$1 AND s.expires_at>NOW() AND (s.user_id=$2 OR (s.audience_mode='friends' AND EXISTS(SELECT 1 FROM friendships f WHERE f.user_a=LEAST($2::uuid,s.user_id) AND f.user_b=GREATEST($2::uuid,s.user_id))) OR (s.audience_mode='selected' AND $2::uuid=ANY(s.audience_user_ids))) LIMIT 1`,[filename,req.user.id,req.user.role]);
+        const result=await pool.query(`SELECT s.media_type FROM statuses s WHERE s.media_url=$1 AND s.expires_at>NOW() AND ($3='admin' OR s.user_id=$2 OR (s.audience_mode='friends' AND EXISTS(SELECT 1 FROM friendships f WHERE f.user_a=LEAST($2::uuid,s.user_id) AND f.user_b=GREATEST($2::uuid,s.user_id))) OR (s.audience_mode='selected' AND $2::uuid=ANY(s.audience_user_ids))) LIMIT 1`,[filename,req.user.id,req.user.role]);
         if(!result.rowCount)return res.status(404).send("Durum bulunamadı.");
         const {data,error}=await supabase.storage.from(bucketName).download("statuses/"+filename);
         if(error||!data)return res.status(404).send("Medya bulunamadı.");

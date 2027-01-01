@@ -55,14 +55,18 @@ let attachmentObjectUrl = null;
 // API işlemleri
 async function api(url, options = {}) {
     const headers = { ...(options.headers || {}) };
+    const requestOptions = { ...options };
 
-    if (!(options.body instanceof FormData)) {
-        headers["Content-Type"] = "application/json";
+    if (requestOptions.body != null && !(requestOptions.body instanceof FormData)) {
+        if (typeof requestOptions.body !== "string") {
+            requestOptions.body = JSON.stringify(requestOptions.body);
+        }
+        headers["Content-Type"] = headers["Content-Type"] || "application/json";
     }
 
     const response = await fetch(url, {
         credentials: "same-origin",
-        ...options,
+        ...requestOptions,
         headers
     });
 

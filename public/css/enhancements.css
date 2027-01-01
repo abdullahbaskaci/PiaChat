@@ -928,3 +928,24 @@ html[data-pia-theme="dark"] .pia-search-bar input { background: #2a3942 !importa
     }
 }
 /* END PIACHAT 1.1.8 SIDEBAR BRAND FIT */
+
+
+/* PIACHAT 1.1.9 - iOS HOME SCREEN SAFE AREA */
+@media (max-width: 700px) {
+    /* Ana sohbet listesinde marka başlığı durum çubuğunun arkasında kalıyordu.
+       Başlığı kaldırıp aynı alanı iOS güvenli üst boşluğuna ayırıyoruz. */
+    .app:not(.chat-open) .sidebar-header {
+        display: none !important;
+    }
+
+    .app:not(.chat-open) .sidebar {
+        padding-top: env(safe-area-inset-top, 0px) !important;
+        background: #f0f2f5 !important;
+        min-height: 0 !important;
+    }
+
+    .app:not(.chat-open) .profile-bar {
+        flex: 0 0 auto !important;
+    }
+}
+/* END PIACHAT 1.1.9 iOS HOME SCREEN SAFE AREA */

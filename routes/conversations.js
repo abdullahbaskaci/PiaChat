@@ -457,6 +457,30 @@ router.get("/:id/calls", async (req, res) => {
     }
 });
 
+// Grup kurucusu aktif bir üyeyi gruptan çıkarabilir.
+router.delete("/:id/members/:userId", async (req, res) => {
+    const conversationId = req.params.id;
+    const targetUserId = req.params.userId;
+    if (String(targetUserId) === String(req.user.id)) return res.status(400).json({ success: false, message: "Grup kurucusu kendisini gruptan çıkaramaz." });
+    try {
+        const access = await pool.query(`SELECT c.type, c.created_by FROM conversations c JOIN conversation_members cm ON cm.conversation_id = c.id AND cm.user_id = $2 AND cm.left_at IS NULL WHERE c.id = $1 LIMIT 1`, [conversationId, targetUserId]);
+        if (!access.rowCount) return res.status(404).json({ success: false, message: "Aktif grup üyesi bulunamadı." });
+        const group = access.rows[0];
+        if (group.type !== "group") return res.status(400).json({ success: false, message: "Bu işlem yalnızca grup sohbetlerinde kullanılabilir." });
+        if (String(group.created_by) !== String(req.user.id)) return res.status(403).json({ success: false, message: "Gruptan üye çıkarma yetkisi yalnızca grup kurucusundadır." });
+        if (String(targetUserId) === String(group.created_by)) return res.status(400).json({ success: false, message: "Grup kurucusu gruptan çıkarılamaz." });
+        const removed = await pool.query(`UPDATE conversation_members SET left_at = NOW(), archived_at = COALESCE(archived_at, NOW()), pinned_at = NULL WHERE conversation_id = $1 AND user_id = $2 AND left_at IS NULL RETURNING user_id`, [conversationId, targetUserId]);
+        if (!removed.rowCount) return res.status(404).json({ success: false, message: "Üye zaten gruptan çıkarılmış." });
+        const io = req.app.get("io");
+        const event = { conversation_id: conversationId, removed_user_id: targetUserId, removed_by: req.user.id };
+        io?.to("user:" + targetUserId).emit("conversation_member_removed", event);
+        io?.to("conversation:" + conversationId).emit("conversation_member_changed", event);
+        res.json({ success: true, removed_user_id: targetUserId });
+    } catch (error) {
+        console.error("Grup üyesi çıkarma hatası:", error);
+        res.status(500).json({ success: false, message: "Grup üyesi çıkarılamadı." });
+    }
+});
 // Sohbet mesaj geçmişi
 router.get("/:id/messages", async (req, res) => {
     try {

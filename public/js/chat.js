@@ -587,14 +587,15 @@ function renderConversationInfoPanel() {
                         const avatar = user.avatar_url
                             ? `<img src="${safeText(user.avatar_url)}" alt="">`
                             : safeText(initials(name));
-
+                        const canRemove = String(currentConversation.created_by) === String(currentUser?.id);
                         return `
                             <div class="conversation-info-member">
                                 <div class="conversation-info-member-avatar">${avatar}</div>
-                                <div>
+                                <div class="conversation-info-member-details">
                                     <strong>${safeText(name)}</strong>
                                     <small>@${safeText(user.username || "")}</small>
                                 </div>
+                                ${canRemove ? `<button type="button" class="group-member-remove" data-remove-member="${safeText(user.id)}" data-member-name="${safeText(name)}" title="Gruptan çıkar" aria-label="${safeText(name)} kişisini gruptan çıkar">Çıkar</button>` : ""}
                             </div>
                         `;
                     }).join("")}
@@ -659,6 +660,25 @@ function renderConversationInfoPanel() {
 
     loadConversationCallHistory(currentConversation.id, false);
 
+    content.querySelectorAll("[data-remove-member]").forEach(button => {
+        button.addEventListener("click", async () => {
+            const userId = button.dataset.removeMember;
+            const memberName = button.dataset.memberName || "Bu kullanıcı";
+            if (!currentConversation || currentConversation.type !== "group") return;
+            if (!window.confirm(`${memberName} kişisini bu gruptan çıkarmak istiyor musunuz?`)) return;
+            button.disabled = true;
+            try {
+                await api(`/api/conversations/${encodeURIComponent(currentConversation.id)}/members/${encodeURIComponent(userId)}`, { method: "DELETE" });
+                currentConversation.participants = (currentConversation.participants || []).filter(member => String(member.id) !== String(userId));
+                renderConversationInfoPanel();
+                await loadConversations();
+                toast(`${memberName} gruptan çıkarıldı.`);
+            } catch (error) {
+                button.disabled = false;
+                toast(error.message || "Üye gruptan çıkarılamadı.");
+            }
+        });
+    });
     content.querySelectorAll("[data-media-tab]").forEach(button => {
         button.addEventListener("click", () => {
             activeConversationMediaTab = button.dataset.mediaTab;
@@ -2638,6 +2658,30 @@ async function sendAttachment() {
 
 // Yeni gruba eklendiğinde sohbet listesini yenile
 socket.on("conversation_added", () => { loadConversations().catch(() => {}); });
+
+socket.on("conversation_member_changed", data => {
+    if (!data?.conversation_id || String(currentConversation?.id) !== String(data.conversation_id)) { loadConversations().catch(() => {}); return; }
+    if (String(data.removed_user_id) === String(currentUser?.id)) {
+        currentConversation = null;
+        document.getElementById("conversationInfoPanel")?.classList.add("hidden");
+        chatWindow.classList.add("hidden"); welcomeScreen.classList.remove("hidden"); app.classList.remove("chat-open"); messageList.innerHTML = "";
+        toast("Bu gruptan çıkarıldınız.");
+    } else {
+        currentConversation.participants = (currentConversation.participants || []).filter(user => String(user.id) !== String(data.removed_user_id));
+        if (!document.getElementById("conversationInfoPanel")?.classList.contains("hidden")) renderConversationInfoPanel();
+    }
+    loadConversations().catch(() => {});
+});
+
+socket.on("conversation_member_removed", data => {
+    if (data?.conversation_id && String(currentConversation?.id) === String(data.conversation_id)) {
+        currentConversation = null;
+        document.getElementById("conversationInfoPanel")?.classList.add("hidden");
+        chatWindow.classList.add("hidden"); welcomeScreen.classList.remove("hidden"); app.classList.remove("chat-open"); messageList.innerHTML = "";
+        toast("Bu gruptan çıkarıldınız.");
+    }
+    loadConversations().catch(() => {});
+});
 
 // Yeni mesaj geldiğinde
 socket.on("new_message", message => {

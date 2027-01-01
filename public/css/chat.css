@@ -6147,3 +6147,13 @@ html[data-pia-theme="dark"] .welcome-quick-actions .welcome-action-primary{backg
 @media (max-width: 700px) {
     .message.has-text { max-width: 85%; }
 }
+
+/* Grup üyesi yönetimi */
+.conversation-info-member-details { flex: 1; min-width: 0; }
+.group-member-remove {
+    flex: 0 0 auto; border: 1px solid #ead4d1; border-radius: 999px;
+    background: #fff7f6; color: #b42318; padding: 6px 11px;
+    font-size: 11px; font-weight: 700; cursor: pointer;
+}
+.group-member-remove:hover { background: #b42318; border-color: #b42318; color: #fff; }
+.group-member-remove:disabled { opacity: .55; cursor: wait; }

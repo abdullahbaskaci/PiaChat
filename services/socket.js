@@ -237,20 +237,22 @@ module.exports = function initializeSocket(server) {
                 `, [conversationId]);
 
                 for (const member of members.rows) {
-                    if (member.user_id === userId) continue;
-
+                    // Mesajı gönderenin diğer açık cihazları dahil tüm oturumlara ilet.
                     io.to("user:" + member.user_id)
                         .emit("new_message", message);
 
-                        sendPushNotification(member.user_id, {
-                            title: socket.user.full_name || socket.user.username || "PiaChat",
-                            body: "Yeni bir mesajınız var.",
-                            type: "message",
-                            url: "/chat.html",
-                            tag: "piachat-message-" + conversationId
-                        }).catch(error => {
-                            console.error("Mesaj push hatası:", error.message);
-                        });
+                    // Push bildirimi yalnızca diğer katılımcılara gönderilir.
+                    if (String(member.user_id) === String(userId)) continue;
+
+                    sendPushNotification(member.user_id, {
+                        title: socket.user.full_name || socket.user.username || "PiaChat",
+                        body: "Yeni bir mesajınız var.",
+                        type: "message",
+                        url: "/chat.html",
+                        tag: "piachat-message-" + conversationId
+                    }).catch(error => {
+                        console.error("Mesaj push hatası:", error.message);
+                    });
                 }
 
                 callback?.({

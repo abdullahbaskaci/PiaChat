@@ -1159,10 +1159,6 @@ function renderConversations() {
                 await api(`/api/conversations/${conversation.id}/clear`, {method:"POST"});
                 if (currentConversation?.id === conversation.id) {
                     messageList.innerHTML = "";
-                    const empty = document.createElement("div");
-                    empty.className = "empty-list";
-                    empty.textContent = "Bu sohbeti temizlediniz. Yeni mesajlar burada görünecek.";
-                    messageList.appendChild(empty);
                 }
                 await loadConversations();
                 toast("Sohbet yalnızca sizin ekranınızda temizlendi.");

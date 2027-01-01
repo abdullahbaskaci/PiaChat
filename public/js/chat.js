@@ -1948,13 +1948,15 @@ function attachMessageLongPress(messageElement, actions) {
 
         // Menüyü seçilen mesaj balonunun yanına, ekranın içinde konumlandır.
         menu.classList.remove("hidden");
-        menu.style.position = "fixed";
-        menu.style.right = "auto";
-        menu.style.bottom = "auto";
-        menu.style.transform = "none";
-        menu.style.maxHeight = "min(48vh, 360px)";
-        menu.style.overflowY = "auto";
-        menu.style.zIndex = "9999";
+        // CSS'teki eski mobil bottom/right kurallari !important oldugundan,
+        // koordinatlari da important onceligiyle yazarak alt saga sabitlenmesini engelle.
+        menu.style.setProperty("position", "fixed", "important");
+        menu.style.setProperty("right", "auto", "important");
+        menu.style.setProperty("bottom", "auto", "important");
+        menu.style.setProperty("transform", "none", "important");
+        menu.style.setProperty("max-height", "min(48vh, 360px)", "important");
+        menu.style.setProperty("overflow-y", "auto", "important");
+        menu.style.setProperty("z-index", "9999", "important");
 
         const rect = messageElement.getBoundingClientRect();
         const vw = document.documentElement.clientWidth;
@@ -1968,8 +1970,8 @@ function attachMessageLongPress(messageElement, actions) {
             ? rect.bottom + 8
             : Math.max(12, rect.top - height - 8);
 
-        menu.style.left = left + "px";
-        menu.style.top = top + "px";
+        menu.style.setProperty("left", left + "px", "important");
+        menu.style.setProperty("top", top + "px", "important");
         actions.classList.add("is-open");
         longPressOpened = true;
         if (navigator.vibrate) navigator.vibrate(18);

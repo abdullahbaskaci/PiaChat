@@ -54,6 +54,87 @@ router.get("/online-users", async (req, res) => {
     }
 });
 
+
+/* Aktif oturum yönetimi: yönetici dışında erişilemez (router.use(auth + admin) ile korunur). */
+router.get("/sessions", async (req, res) => {
+    try {
+        const result = await pool.query(`
+            SELECT s.token_hash AS session_key,
+                   s.expires_at,
+                   u.id AS user_id,
+                   u.username,
+                   u.full_name,
+                   u.role
+            FROM user_sessions s
+            JOIN users u ON u.id = s.user_id
+            WHERE s.revoked_at IS NULL
+              AND s.expires_at > NOW()
+            ORDER BY u.full_name NULLS LAST, u.username, s.expires_at DESC
+        `);
+        res.json({
+            success: true,
+            sessions: result.rows.map(row => ({
+                session_key: row.session_key,
+                user_id: row.user_id,
+                username: row.username,
+                full_name: row.full_name,
+                role: row.role,
+                expires_at: row.expires_at
+            }))
+        });
+    } catch (error) {
+        console.error("Aktif oturumlar alınamadı:", error);
+        res.status(500).json({ success: false, message: "Aktif oturumlar alınamadı." });
+    }
+});
+
+router.delete("/sessions/:sessionKey", async (req, res) => {
+    try {
+        const sessionKey = String(req.params.sessionKey || "");
+        if (!/^[a-f0-9]{64}$/i.test(sessionKey)) {
+            return res.status(400).json({ success: false, message: "Oturum anahtarı geçersiz." });
+        }
+        const result = await pool.query(`
+            UPDATE user_sessions
+            SET revoked_at = NOW()
+            WHERE token_hash = $1
+              AND revoked_at IS NULL
+              AND expires_at > NOW()
+            RETURNING user_id
+        `, [sessionKey]);
+        if (!result.rowCount) {
+            return res.status(404).json({ success: false, message: "Oturum bulunamadı veya zaten kapatılmış." });
+        }
+        res.json({ success: true, message: "Oturum kapatıldı." });
+    } catch (error) {
+        console.error("Oturum kapatılamadı:", error);
+        res.status(500).json({ success: false, message: "Oturum kapatılamadı." });
+    }
+});
+
+router.delete("/users/:id/sessions", async (req, res) => {
+    try {
+        const result = await pool.query(`
+            UPDATE user_sessions
+            SET revoked_at = NOW()
+            WHERE user_id = $1
+              AND revoked_at IS NULL
+              AND expires_at > NOW()
+            RETURNING token_hash
+        `, [req.params.id]);
+        res.json({
+            success: true,
+            revoked: result.rowCount,
+            message: result.rowCount
+                ? result.rowCount + " oturum kapatıldı."
+                : "Bu kullanıcı için açık oturum bulunamadı."
+        });
+    } catch (error) {
+        console.error("Kullanıcı oturumları kapatılamadı:", error);
+        res.status(500).json({ success: false, message: "Kullanıcı oturumları kapatılamadı." });
+    }
+});
+
 function validPassword(password) {
     return typeof password === "string" &&
         /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9\s]).{8,}$/.test(password);

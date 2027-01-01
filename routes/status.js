@@ -58,7 +58,35 @@ router.post("/",(req,res,next)=>upload.single("file")(req,res,error=>{
     }catch(error){if(stored)await supabase.storage.from(bucketName).remove([stored]).catch(()=>{});if(error.message&&(/arkadaş|seçmelisiniz/i.test(error.message)))return res.status(400).json({success:false,message:error.message});console.error("Status create:",error);res.status(500).json({success:false,message:"Durum paylaşılamadı."});}
 });
 router.get("/audience",async(req,res)=>{try{const r=await pool.query("SELECT u.id,u.username,u.full_name,u.avatar_url FROM friendships f JOIN users u ON u.id=CASE WHEN f.user_a=$1 THEN f.user_b ELSE f.user_a END WHERE f.user_a=$1 OR f.user_b=$1 ORDER BY u.full_name",[req.user.id]);res.json({success:true,friends:r.rows});}catch(e){console.error("Status audience:",e);res.status(500).json({success:false,message:"Arkadaş listesi alınamadı."});}});
-router.put("/:id",async(req,res)=>{try{const text=String(req.body.text||"").trim().slice(0,700);const background=/^#[0-9a-f]{6}$/i.test(String(req.body.background||""))?req.body.background:"#1f2a44";const audience=await resolveAudience(req.user.id,req.body.audience_mode,req.body.audience_user_ids);const r=await pool.query("UPDATE statuses SET text=$3,background=$4,audience_mode=$5,audience_user_ids=$6::uuid[] WHERE id=$1 AND user_id=$2 AND expires_at>NOW() RETURNING id,user_id,text,media_url,media_type,background,created_at,audience_mode,audience_user_ids",[req.params.id,req.user.id,text||null,background,audience.audienceMode,audience.ids]);if(!r.rowCount)return res.status(404).json({success:false,message:"Durum bulunamadı."});res.json({success:true,status:r.rows[0]});}catch(e){if(e.message&&(/arkadaş|seçmelisiniz/i.test(e.message)))return res.status(400).json({success:false,message:e.message});console.error("Status update:",e);res.status(500).json({success:false,message:"Durum güncellenemedi."});}});
+router.put("/:id",(req,res,next)=>upload.single("file")(req,res,error=>{
+    if(error)return res.status(400).json({success:false,message:error.message});next();
+}),async(req,res)=>{
+    let stored=null;
+    try{
+        const text=String(req.body.text||"").trim().slice(0,700);
+        const background=/^#[0-9a-f]{6}$/i.test(String(req.body.background||""))?req.body.background:"#1f2a44";
+        const audience=await resolveAudience(req.user.id,req.body.audience_mode,req.body.audience_user_ids);
+        let mediaType=null,mediaName=null;
+        if(req.file){
+            const ext=path.extname(req.file.originalname).toLowerCase();
+            const key=crypto.randomUUID()+ext;
+            stored="statuses/"+key;
+            const {error}=await supabase.storage.from(bucketName).upload(stored,req.file.buffer,{contentType:req.file.mimetype,upsert:false});
+            if(error)throw error;
+            mediaType=req.file.mimetype.startsWith("video/")?"video":"image";
+            mediaName=key;
+        }
+        const r=await pool.query(`UPDATE statuses SET text=$3,background=$4,audience_mode=$5,audience_user_ids=$6::uuid[],
+            media_url=CASE WHEN $7::text IS NULL THEN media_url ELSE $7 END,
+            media_type=CASE WHEN $8::text IS NULL THEN media_type ELSE $8 END
+            WHERE id=$1 AND user_id=$2 AND expires_at>NOW()
+            RETURNING id,user_id,text,media_url,media_type,background,created_at,audience_mode,audience_user_ids`,
+            [req.params.id,req.user.id,text||null,background,audience.audienceMode,audience.ids,mediaName,mediaType]);
+        if(!r.rowCount){if(stored)await supabase.storage.from(bucketName).remove([stored]);return res.status(404).json({success:false,message:"Durum bulunamadı."});}
+        if(req.file && r.rows[0].media_url && r.rows[0].media_url!==mediaName)await supabase.storage.from(bucketName).remove(["statuses/"+r.rows[0].media_url]);
+        res.json({success:true,status:r.rows[0]});
+    }catch(e){if(stored)await supabase.storage.from(bucketName).remove([stored]).catch(()=>{});if(e.message&&(/arkadaş|seçmelisiniz/i.test(e.message)))return res.status(400).json({success:false,message:e.message});console.error("Status update:",e);res.status(500).json({success:false,message:"Durum güncellenemedi."});}
+});
 router.get("/:id/views",async(req,res)=>{
     try{
         const status=await pool.query("SELECT id FROM statuses WHERE id=$1 AND user_id=$2 AND expires_at>NOW()",[req.params.id,req.user.id]);

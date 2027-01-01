@@ -3451,7 +3451,13 @@ async function publishPiaStatus() {
     button.disabled = true;
     try {
         if (wasEditing) {
-            await api("/api/status/" + piaStatusEditingId, {method:"PUT",body:JSON.stringify({text:textValue,background:piaStatusBackground,audience_mode:audienceMode,audience_user_ids:audienceIds})});
+            const form = new FormData();
+            form.append("text", textValue);
+            form.append("background", piaStatusBackground);
+            form.append("audience_mode", audienceMode);
+            form.append("audience_user_ids", JSON.stringify(audienceIds));
+            if (files[0]) form.append("file", files[0]);
+            await api("/api/status/" + piaStatusEditingId, {method:"PUT",body:form});
         } else if (files.length) {
             for (let index = 0; index < files.length; index++) {
                 button.textContent = "Paylaşılıyor " + (index + 1) + "/" + files.length + "...";

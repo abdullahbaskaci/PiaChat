@@ -668,3 +668,146 @@ html[data-pia-theme="dark"] .pia-search-bar input { background: #2a3942 !importa
     }
 }
 /* END PIACHAT COMPACT MOBILE COMPOSER */
+
+/* PIACHAT 1.1.6 - iOS SAFE AREA + CHAT HEADER VISIBILITY */
+@media (max-width: 700px) {
+    html, body {
+        width: 100%;
+        min-width: 0;
+        overflow: hidden;
+        overscroll-behavior: none;
+    }
+    .app, .app.chat-open, .app.chat-open .chat-area {
+        box-sizing: border-box !important;
+        min-width: 0 !important;
+        min-height: 0 !important;
+        overflow: hidden !important;
+    }
+    .app.chat-open .chat-area {
+        display: flex !important;
+        flex-direction: column !important;
+        width: 100% !important;
+        height: 100% !important;
+        padding-top: 0 !important;
+    }
+    #chatWindow.chat-window:not(.hidden) {
+        box-sizing: border-box !important;
+        display: flex !important;
+        flex: 1 1 auto !important;
+        width: 100% !important;
+        min-width: 0 !important;
+        min-height: 0 !important;
+        height: 100% !important;
+        max-height: 100% !important;
+        overflow: hidden !important;
+    }
+    #chatWindow .chat-header {
+        box-sizing: border-box !important;
+        position: relative !important;
+        z-index: 30 !important;
+        display: flex !important;
+        flex: 0 0 calc(66px + env(safe-area-inset-top, 0px)) !important;
+        width: 100% !important;
+        height: calc(66px + env(safe-area-inset-top, 0px)) !important;
+        min-height: calc(66px + env(safe-area-inset-top, 0px)) !important;
+        max-height: calc(66px + env(safe-area-inset-top, 0px)) !important;
+        align-items: center !important;
+        gap: 6px !important;
+        padding-top: env(safe-area-inset-top, 0px) !important;
+        padding-right: max(8px, env(safe-area-inset-right, 0px)) !important;
+        padding-bottom: 0 !important;
+        padding-left: max(8px, env(safe-area-inset-left, 0px)) !important;
+        margin: 0 !important;
+        transform: none !important;
+        overflow: visible !important;
+    }
+    #chatWindow .chat-header #mobileBackBtn {
+        display: inline-flex !important;
+        flex: 0 0 30px !important;
+        width: 30px !important;
+        min-width: 30px !important;
+        max-width: 30px !important;
+        height: 40px !important;
+        min-height: 40px !important;
+        align-items: center !important;
+        justify-content: center !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        border: 0 !important;
+        border-radius: 9px !important;
+        background: transparent !important;
+        color: #1f2a44 !important;
+        font-size: 32px !important;
+        line-height: 1 !important;
+        visibility: visible !important;
+        opacity: 1 !important;
+        position: relative !important;
+        z-index: 32 !important;
+    }
+    #chatWindow .chat-header #chatAvatar {
+        display: flex !important;
+        flex: 0 0 36px !important;
+        width: 36px !important;
+        min-width: 36px !important;
+        max-width: 36px !important;
+        height: 36px !important;
+        min-height: 36px !important;
+        margin: 0 !important;
+        visibility: visible !important;
+        opacity: 1 !important;
+    }
+    #chatWindow .chat-header .chat-contact {
+        display: flex !important;
+        flex: 1 1 auto !important;
+        min-width: 0 !important;
+        max-width: none !important;
+        overflow: hidden !important;
+        gap: 3px !important;
+        visibility: visible !important;
+        opacity: 1 !important;
+    }
+    #chatWindow .chat-header .chat-contact strong,
+    #chatWindow .chat-header .chat-contact small {
+        display: block !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
+        white-space: nowrap !important;
+        visibility: visible !important;
+        opacity: 1 !important;
+    }
+    #chatWindow .chat-header .chat-call-actions {
+        display: flex !important;
+        flex: 0 0 auto !important;
+        min-width: 0 !important;
+        margin-left: auto !important;
+        gap: 4px !important;
+        visibility: visible !important;
+        opacity: 1 !important;
+    }
+    #chatWindow .chat-header .chat-call-actions button {
+        box-sizing: border-box !important;
+        flex: 0 0 33px !important;
+        width: 33px !important;
+        min-width: 33px !important;
+        max-width: 33px !important;
+        height: 33px !important;
+        min-height: 33px !important;
+        padding: 0 !important;
+        font-size: 15px !important;
+    }
+    #chatWindow .message-list {
+        min-height: 0 !important;
+        flex: 1 1 auto !important;
+        padding-top: 10px !important;
+    }
+    #chatWindow .message-compose {
+        right: 0 !important;
+        left: 0 !important;
+        max-width: 100% !important;
+        padding-left: max(7px, env(safe-area-inset-left, 0px)) !important;
+        padding-right: max(7px, env(safe-area-inset-right, 0px)) !important;
+        padding-bottom: max(5px, env(safe-area-inset-bottom, 0px)) !important;
+    }
+}

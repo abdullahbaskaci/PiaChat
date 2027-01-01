@@ -4863,3 +4863,64 @@ textarea {
 #friendsListContent .friend-item-actions .friend-action-btn{min-height:38px!important;padding:8px 11px!important;border-radius:8px!important;font-size:13px!important;text-align:left!important}
 .conversation-menu button.danger{color:#b42318!important}
 @media(max-width:700px){.conversation-info-panel{position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;max-height:100dvh!important;z-index:500!important}.conversation-info-profile{padding-top:14px!important}}
+
+/* 1.2.2 - Kişi bilgileri paneli görünürlük ve taşma düzeltmesi */
+.chat-window { min-height: 0; overflow: hidden; }
+.conversation-info-panel {
+    top: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    height: auto !important;
+    max-height: none !important;
+    width: min(370px, 100%) !important;
+    box-sizing: border-box !important;
+}
+.conversation-info-header {
+    position: relative !important;
+    z-index: 5 !important;
+    flex: 0 0 58px !important;
+    height: 58px !important;
+    min-height: 58px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    padding: 0 14px 0 18px !important;
+    background: #fff !important;
+}
+.conversation-info-header button#closeConversationInfoBtn {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 40px !important;
+    min-width: 40px !important;
+    height: 40px !important;
+    border: 1px solid #e1e7eb !important;
+    border-radius: 50% !important;
+    background: #f5f7f8 !important;
+    color: #344054 !important;
+    font-size: 26px !important;
+    line-height: 1 !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+}
+.conversation-info-content {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch;
+}
+@media (max-width: 700px) {
+    .conversation-info-panel {
+        position: absolute !important;
+        inset: 0 !important;
+        width: 100% !important;
+        height: 100% !important;
+        max-width: 100% !important;
+        z-index: 80 !important;
+        padding-top: env(safe-area-inset-top, 0px) !important;
+        padding-bottom: env(safe-area-inset-bottom, 0px) !important;
+    }
+    .conversation-info-profile { padding: 14px 14px 16px !important; }
+    .conversation-info-avatar { width: 76px !important; height: 76px !important; margin-bottom: 8px !important; }
+}

@@ -6020,9 +6020,11 @@ textarea {
 }
 
 
-/* Sohbet ekranından hızlı yeni durum paylaşımı */
-.status-create-quick-btn{width:54px;min-height:48px;padding:5px 1px;border:1px solid #e4dccb;border-radius:12px;background:#fffdf8;color:#8c6b2e;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;box-shadow:0 2px 7px rgba(31,42,68,.06);transition:background .18s,border-color .18s,transform .18s}
-.status-create-quick-btn>span{font-size:22px;line-height:22px;font-weight:500}
-.status-create-quick-btn small{font-size:9px;font-weight:700;white-space:nowrap;color:#62543c}
-.status-create-quick-btn:active{transform:scale(.96);background:#f5efdf}
-.status-create-quick-btn:focus-visible{outline:2px solid #c9a24d;outline-offset:2px}
+/* Sohbet ekranından hızlı yeni durum paylaşımı — kamera + simgesi */
+.status-create-quick-btn{width:60px;min-height:72px;padding:3px 0;border:0;border-radius:12px;background:transparent;color:#514d45;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:5px;box-shadow:none;transition:transform .18s}
+.status-create-icon{width:48px;height:48px;flex:0 0 48px;display:grid;place-items:center;border:2px solid #d8bd7d;border-radius:50%;background:linear-gradient(145deg,#263653,#172238);box-shadow:0 3px 10px rgba(31,42,68,.16);transition:box-shadow .18s,background .18s}
+.status-create-icon svg{width:24px;height:24px;fill:none;stroke:#f2d28b;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+.status-create-quick-btn small{font-size:10px;line-height:13px;font-weight:700;white-space:nowrap;color:#514d45}
+.status-create-quick-btn:hover .status-create-icon{background:linear-gradient(145deg,#344767,#1f2a44);box-shadow:0 4px 13px rgba(31,42,68,.24)}
+.status-create-quick-btn:active{transform:scale(.95)}
+.status-create-quick-btn:focus-visible{outline:2px solid #c9a24d;outline-offset:2px;border-radius:14px}

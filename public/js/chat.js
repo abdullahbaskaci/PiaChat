@@ -1243,18 +1243,24 @@ function renderConversations() {
         if (currentConversation?.id === conversation.id) item.classList.add("selected");
         const name = getConversationName(conversation);
         const unreadCount = Number(conversation.unread_count || 0);
+        const participant = conversation.type === "group" ? null : getOtherParticipant(conversation);
+        const lastSeen = participant?.last_seen_at ? new Date(participant.last_seen_at).getTime() : 0;
+        const isOnline = !!lastSeen && (Date.now() - lastSeen) >= 0 && (Date.now() - lastSeen) <= 120000;
         item.innerHTML = `
-            <div class="avatar"></div>
+            <div class="conversation-avatar-wrap">
+                <div class="avatar"></div>
+                ${isOnline ? '<span class="presence-dot is-online" role="img" aria-label="Çevrimiçi" title="Çevrimiçi"></span>' : ""}
+            </div>
             <div class="conversation-details">
                 <strong>${safeText(name)}</strong>
                 <small>${safeText(conversation.last_message || "Mesajlaşmaya başlayın")}</small>
             </div>
             <div class="conversation-meta">
                 ${conversation.last_message_at ? `<small>${safeText(formatTime(conversation.last_message_at))}</small>` : ""}
-                ${unreadCount > 0 ? `<span class="unread-count">${unreadCount > 99 ? "99+" : unreadCount}</span>` : ""}
+                ${unreadCount > 0 ? `<span class="unread-count" aria-label="${unreadCount} okunmamış mesaj">${unreadCount > 99 ? "99+" : unreadCount}</span>` : ""}
             </div>
             <div class="conversation-menu-wrap">
-                <button type="button" class="conversation-menu-btn" aria-label="Sohbet seçenekleri" aria-expanded="false">⋮</button>
+                <button type="button" class="conversation-menu-btn" aria-label="${safeText(name)} sohbet seçenekleri" aria-expanded="false">⋮</button>
                 <div class="conversation-menu hidden">
                     <button type="button" data-chat-action="archive">Arşive al</button>
                     <button type="button" data-chat-action="clear">Sohbeti temizle</button>
@@ -1266,7 +1272,12 @@ function renderConversations() {
         const menu = item.querySelector(".conversation-menu");
         menuButton.addEventListener("click", event => {
             event.stopPropagation();
-            document.querySelectorAll(".conversation-menu").forEach(el => { if (el !== menu) el.classList.add("hidden"); });
+            document.querySelectorAll(".conversation-menu").forEach(el => {
+                if (el !== menu) {
+                    el.classList.add("hidden");
+                    el.closest(".conversation-menu-wrap")?.querySelector(".conversation-menu-btn")?.setAttribute("aria-expanded", "false");
+                }
+            });
             menu.classList.toggle("hidden");
             menuButton.setAttribute("aria-expanded", String(!menu.classList.contains("hidden")));
         });

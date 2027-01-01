@@ -1535,6 +1535,20 @@ document.getElementById("friendSearchInput").addEventListener("input", event => 
     friendSearchTimer = setTimeout(() => searchFriendUsers(term), 300);
 });
 
+
+// Açık üç nokta işlem menüsünü, menü dışındaki herhangi bir yere basıldığında kapat.
+if (!document.documentElement.dataset.friendMenuOutside) {
+    document.addEventListener("click", event => {
+        if (event.target.closest("#friendsListContent .friend-actions-toggle, #friendsListContent .friend-item-actions")) return;
+        document.querySelectorAll("#friendsListContent .friend-item-actions:not(.hidden)").forEach(panel => {
+            panel.classList.add("hidden");
+            const card = panel.closest(".friend-contact-card");
+            card?.querySelector(".friend-actions-toggle")?.setAttribute("aria-expanded", "false");
+        });
+    });
+    document.documentElement.dataset.friendMenuOutside = "1";
+}
+
 document.getElementById("friendsListContent").addEventListener("click", async event => {
     const toggle = event.target.closest(".friend-actions-toggle");
     if (toggle) {

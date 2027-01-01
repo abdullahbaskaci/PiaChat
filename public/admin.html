@@ -627,11 +627,11 @@ body.audit-view #auditMessages {
  <nav class="nav">
   <a href="#overview" class="active"><span class="nav-icon">▦</span> Genel Bakış</a>
   <a href="#usersPanel"><span class="nav-icon">♙</span> Kullanıcı Yönetimi</a>
-   <a href="#sessionsPanel"><span class="nav-icon">◉</span> Aktif Oturumlar</a>
-  <a href="#statusSettingsPanel"><span class="nav-icon">◷</span> Durum Ayarları</a>
   <a href="#statusModerationPanel"><span class="nav-icon">▣</span> Durum Denetimi</a>
-  <a href="/chat.html"><span class="nav-icon">↩</span> Sohbete Dön</a>
+  <a href="#statusSettingsPanel"><span class="nav-icon">◷</span> Durum Ayarları</a>
+  <a href="#sessionsPanel"><span class="nav-icon">◉</span> Aktif Oturumlar</a>
   <a href="#auditPanel"><span class="nav-icon">⌕</span> Mesaj ve Sohbet Denetimi</a>
+  <a href="/chat.html"><span class="nav-icon">↩</span> Sohbete Dön</a>
  </nav>
  <div class="sidebar-bottom">
   <div class="admin-mini"><div class="avatar" id="adminAvatar">A</div><div style="min-width:0"><strong id="adminName">Yönetici</strong><small>Yönetici hesabı</small></div></div>
@@ -1165,8 +1165,13 @@ document.addEventListener("click",async e=>{
 });
 
 document.querySelectorAll(".nav a").forEach(a=>a.addEventListener("click",e=>{
- e.preventDefault();
  const target=a.getAttribute("href");
+ if(target && !target.startsWith("#")){
+  e.preventDefault();
+  location.href=target;
+  return;
+ }
+ e.preventDefault();
 
  if(target==="#usersPanel") showAdminView("users");
  else if(target==="#auditPanel") showAdminView("audit");

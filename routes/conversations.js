@@ -5,6 +5,22 @@ const auth = require("../middleware/auth");
 
 const router = express.Router();
 
+// Kullanicinin yalnizca kendi ekraninda gizledigi sohbet mesajlari.
+const messageHideSchemaReady = pool.query(`
+    CREATE TABLE IF NOT EXISTS conversation_message_hides (
+        conversation_id UUID NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,
+        user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        message_id UUID NOT NULL REFERENCES messages(id) ON DELETE CASCADE,
+        hidden_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        PRIMARY KEY (conversation_id, user_id, message_id)
+    )
+`).catch(error => {
+    console.error("conversation_message_hides tablo hazirlanamadi:", error);
+    throw error;
+});
+
+
+
 router.use(auth);
 
 // Kullanıcı listesi
@@ -358,6 +374,7 @@ router.post("/group", async (req, res) => {
 // Sohbet mesaj geçmişi
 router.get("/:id/messages", async (req, res) => {
     try {
+        await messageHideSchemaReady;
         const membership = await pool.query(`
             SELECT 1
             FROM conversation_members
@@ -416,6 +433,12 @@ m.is_edited,
 
             WHERE m.conversation_id = $1
               AND m.deleted_at IS NULL
+              AND NOT EXISTS (
+                  SELECT 1 FROM conversation_message_hides h
+                  WHERE h.message_id = m.id
+                    AND h.conversation_id = m.conversation_id
+                    AND h.user_id = $2
+              )
 
             ORDER BY m.created_at DESC
             LIMIT 100
@@ -441,6 +464,7 @@ m.is_edited,
 // SOHBETTE PAYLASILAN TUM MEDYALAR
 router.get("/:id/media", async (req, res) => {
     try {
+        await messageHideSchemaReady;
         const membership = await pool.query(`
             SELECT 1
             FROM conversation_members
@@ -472,6 +496,12 @@ router.get("/:id/media", async (req, res) => {
             JOIN users u ON u.id = m.sender_id
             WHERE m.conversation_id = $1
               AND m.deleted_at IS NULL
+              AND NOT EXISTS (
+                  SELECT 1 FROM conversation_message_hides h
+                  WHERE h.message_id = m.id
+                    AND h.conversation_id = m.conversation_id
+                    AND h.user_id = $2
+              )
               AND (
                     (
                         m.attachment_url IS NOT NULL
@@ -605,6 +635,7 @@ router.delete("/:id/messages/:messageId", async (req, res) => {
 // SOHBET ICINDE MESAJ ARAMA
 router.get("/:id/search", async (req, res) => {
     try {
+        await messageHideSchemaReady;
         const query = String(req.query.q || "").trim();
 
         if (query.length < 2 || query.length > 100) {
@@ -641,6 +672,12 @@ router.get("/:id/search", async (req, res) => {
             JOIN users u ON u.id = m.sender_id
             WHERE m.conversation_id = $1
               AND m.deleted_at IS NULL
+              AND NOT EXISTS (
+                  SELECT 1 FROM conversation_message_hides h
+                  WHERE h.message_id = m.id
+                    AND h.conversation_id = m.conversation_id
+                    AND h.user_id = $3
+              )
               AND m.content ILIKE $2
             ORDER BY m.created_at DESC
             LIMIT 50
@@ -657,6 +694,40 @@ router.get("/:id/search", async (req, res) => {
             success: false,
             message: "Mesajlar aranirken hata olustu."
         });
+    }
+});
+
+// SOHBETI YALNIZCA BU KULLANICININ EKRANINDA TEMIZLE
+router.post("/:id/clear", async (req, res) => {
+    try {
+        await messageHideSchemaReady;
+        const membership = await pool.query(`
+            SELECT 1
+            FROM conversation_members
+            WHERE conversation_id = $1
+              AND user_id = $2
+              AND left_at IS NULL
+              AND deleted_at IS NULL
+            LIMIT 1
+        `, [req.params.id, req.user.id]);
+
+        if (!membership.rowCount) {
+            return res.status(404).json({ success: false, message: "Sohbet bulunamadi." });
+        }
+
+        const result = await pool.query(`
+            INSERT INTO conversation_message_hides (conversation_id, user_id, message_id)
+            SELECT m.conversation_id, $2, m.id
+            FROM messages m
+            WHERE m.conversation_id = $1
+              AND m.deleted_at IS NULL
+            ON CONFLICT (conversation_id, user_id, message_id) DO NOTHING
+        `, [req.params.id, req.user.id]);
+
+        res.json({ success: true, hidden_count: result.rowCount });
+    } catch (error) {
+        console.error("Kisisel sohbet temizleme hatasi:", error);
+        res.status(500).json({ success: false, message: "Sohbet temizlenemedi." });
     }
 });
 

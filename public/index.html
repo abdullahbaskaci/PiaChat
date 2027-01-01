@@ -417,6 +417,18 @@ registerForm.addEventListener("submit", async (event) => {
 });
 
 
+// Gecerli oturum varsa tekrar sifre istemeden sohbete devam et.
+(async () => {
+    try {
+        const response = await fetch("/api/auth/me", {
+            method: "GET", credentials: "same-origin", cache: "no-store"
+        });
+        if (response.ok) window.location.replace("/chat.html");
+    } catch (error) {
+        console.warn("Oturum kontrolü yapılamadı.");
+    }
+})();
+
 try {
     const savedUsername = localStorage.getItem("piachat_saved_username");
     if (savedUsername) {

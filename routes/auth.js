@@ -129,125 +129,98 @@ router.post("/register", registerLimiter, async (req, res) => {
 });
 
 router.post("/login", loginLimiter, async (req, res) => {
+    let client;
+    let transactionOpen = false;
     try {
         const username = String(req.body.username || "").trim();
         const password = String(req.body.password || "");
-
         if (!username || !password) {
-            return res.status(400).json({
-                success: false,
-                message: "Kullanıcı adı ve şifre zorunludur."
-            });
+            return res.status(400).json({ success: false, message: "Kullanıcı adı ve şifre zorunludur." });
         }
-
         const result = await pool.query(`
-            SELECT id, username, password_hash,
-                   full_name, role, is_active, approval_status
-            FROM users
-            WHERE LOWER(TRIM(username)) = LOWER(TRIM($1))
-            LIMIT 1
+            SELECT id, username, password_hash, full_name, role, is_active, approval_status
+            FROM users WHERE LOWER(TRIM(username)) = LOWER(TRIM($1)) LIMIT 1
         `, [username]);
-
         if (!result.rowCount) {
-            return res.status(401).json({
-                success: false,
-                message: "Kullanıcı adı veya şifre hatalı."
-            });
+            return res.status(401).json({ success: false, message: "Kullanıcı adı veya şifre hatalı." });
         }
-
         const user = result.rows[0];
-
         if (user.approval_status === "pending") {
-            return res.status(403).json({
-                success: false,
-                message: "Başvurunuz yönetici onayı bekliyor."
-            });
+            return res.status(403).json({ success: false, message: "Başvurunuz yönetici onayı bekliyor." });
         }
-
         if (user.approval_status === "rejected") {
-            return res.status(403).json({
-                success: false,
-                message: "Üyelik başvurunuz reddedildi."
-            });
+            return res.status(403).json({ success: false, message: "Üyelik başvurunuz reddedildi." });
         }
-
         if (!user.is_active) {
-            return res.status(403).json({
-                success: false,
-                message: "Bu kullanıcı hesabı devre dışı."
-            });
+            return res.status(403).json({ success: false, message: "Bu kullanıcı hesabı devre dışı." });
         }
-
-        const validPassword = await bcrypt.compare(
-            password,
-            user.password_hash
-        );
-
+        const validPassword = await bcrypt.compare(password, user.password_hash);
         if (!validPassword) {
-            return res.status(401).json({
-                success: false,
-                message: "Kullanıcı adı veya şifre hatalı."
-            });
+            return res.status(401).json({ success: false, message: "Kullanıcı adı veya şifre hatalı." });
         }
 
         const rememberMe = req.body.rememberMe === true;
-        const sessionDuration = rememberMe
-            ? "30d"
-            : (process.env.JWT_EXPIRES_IN || "8h");
-
-        const token = jwt.sign(
-            { sub: user.id },
-            process.env.JWT_SECRET,
-            { expiresIn: sessionDuration }
-        );
-
+        const sessionDuration = rememberMe ? "30d" : (process.env.JWT_EXPIRES_IN || "8h");
+        const token = jwt.sign({ sub: user.id }, process.env.JWT_SECRET, { expiresIn: sessionDuration });
         const decoded = jwt.decode(token);
+        const tokenHash = crypto.createHash("sha256").update(token).digest("hex");
 
-        const tokenHash = crypto
-            .createHash("sha256")
-            .update(token)
-            .digest("hex");
+        client = await pool.connect();
+        await client.query("BEGIN");
+        transactionOpen = true;
+        await client.query("SELECT pg_advisory_xact_lock(hashtext($1))", [String(user.id)]);
 
-        await pool.query(`
-            INSERT INTO user_sessions
-                (user_id, token_hash, expires_at)
-            VALUES ($1, $2, $3)
-        `, [
-            user.id,
-            tokenHash,
-            new Date(decoded.exp * 1000)
-        ]);
-
-        await pool.query(`
-            UPDATE users
-            SET last_seen_at = NOW(),
-                updated_at = NOW()
-            WHERE id = $1
+        const currentToken = req.cookies?.piachat_session;
+        const currentTokenHash = currentToken
+            ? crypto.createHash("sha256").update(currentToken).digest("hex")
+            : null;
+        const activeSessions = await client.query(`
+            SELECT token_hash FROM user_sessions
+            WHERE user_id = $1 AND revoked_at IS NULL AND expires_at > NOW()
+            FOR UPDATE
         `, [user.id]);
 
-        res.cookie("piachat_session", token, {
-            ...cookieOptions,
-            maxAge: decoded.exp * 1000 - Date.now()
-        });
+        if (activeSessions.rows.some(session => session.token_hash !== currentTokenHash)) {
+            await client.query("ROLLBACK");
+            transactionOpen = false;
+            return res.status(409).json({
+                success: false,
+                code: "ACTIVE_SESSION_EXISTS",
+                message: "Bu hesap başka bir cihazda açık. Yeni giriş yapabilmek için önce diğer cihazdan çıkış yapın."
+            });
+        }
 
+        if (currentTokenHash) {
+            await client.query(`
+                UPDATE user_sessions SET revoked_at = NOW()
+                WHERE user_id = $1 AND token_hash = $2 AND revoked_at IS NULL
+            `, [user.id, currentTokenHash]);
+        }
+        await client.query(`
+            INSERT INTO user_sessions (user_id, token_hash, expires_at) VALUES ($1, $2, $3)
+        `, [user.id, tokenHash, new Date(decoded.exp * 1000)]);
+        await client.query(`
+            UPDATE users SET last_seen_at = NOW(), updated_at = NOW() WHERE id = $1
+        `, [user.id]);
+        await client.query("COMMIT");
+        transactionOpen = false;
+
+        const cookieConfig = { ...cookieOptions };
+        if (rememberMe) cookieConfig.maxAge = decoded.exp * 1000 - Date.now();
+        res.cookie("piachat_session", token, cookieConfig);
         res.json({
             success: true,
             message: "Giriş başarılı.",
-            user: {
-                id: user.id,
-                username: user.username,
-                full_name: user.full_name,
-                role: user.role
-            }
+            user: { id: user.id, username: user.username, full_name: user.full_name, role: user.role }
         });
-
     } catch (error) {
+        if (client && transactionOpen) {
+            try { await client.query("ROLLBACK"); } catch (_) {}
+        }
         console.error("Giriş hatası:", error);
-
-        res.status(500).json({
-            success: false,
-            message: "Giriş sırasında sunucu hatası oluştu."
-        });
+        res.status(500).json({ success: false, message: "Giriş sırasında sunucu hatası oluştu." });
+    } finally {
+        if (client) client.release();
     }
 });
 

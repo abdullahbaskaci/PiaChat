@@ -5400,3 +5400,64 @@ textarea {
         border-radius: 16px !important;
     }
 }
+
+
+/* PIA 1.3.6 — mobil uzun basma ve içerik kadar kompakt işlem menüsü */
+.message {
+    -webkit-touch-callout: none !important;
+    -webkit-user-select: none !important;
+    user-select: none !important;
+    touch-action: pan-y;
+}
+.message-action-menu {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    width: fit-content !important;
+    min-width: 0 !important;
+    max-width: min(220px, calc(100vw - 28px)) !important;
+    padding: 5px !important;
+}
+.message-action-item {
+    display: inline-flex !important;
+    align-items: center;
+    align-self: stretch;
+    width: auto !important;
+    min-width: 0 !important;
+    min-height: 34px !important;
+    padding: 6px 9px !important;
+    gap: 8px !important;
+    white-space: nowrap;
+    flex: 0 0 auto;
+}
+.message-action-icon {
+    width: 21px !important;
+    min-width: 21px !important;
+    height: 21px !important;
+    flex: 0 0 21px;
+}
+.message-action-wrapper {
+    pointer-events: none !important;
+}
+.message-action-menu,
+.message-action-item {
+    pointer-events: auto !important;
+}
+@media (hover: none), (max-width: 700px) {
+    .message-action-menu {
+        position: fixed !important;
+        top: auto !important;
+        right: 50% !important;
+        bottom: max(12px, env(safe-area-inset-bottom)) !important;
+        left: auto !important;
+        width: fit-content !important;
+        min-width: 0 !important;
+        max-width: calc(100vw - 28px) !important;
+        transform: translateX(50%) !important;
+        border-radius: 14px !important;
+    }
+    .message-action-item {
+        min-height: 36px !important;
+        font-size: 12.5px !important;
+    }
+}

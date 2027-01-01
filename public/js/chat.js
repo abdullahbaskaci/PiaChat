@@ -1905,51 +1905,6 @@ function createMessageActions(message, isMine) {
         wrapper.classList.add("is-open");
     }
 
-    let holdTimer = null;
-    let holdStartX = 0;
-    let holdStartY = 0;
-    let holdOpened = false;
-
-    // Mesaj balonuna basılı tutulduğunda işlem menüsünü aç.
-    const messageElement = wrapper.closest(".message");
-    if (messageElement) {
-        messageElement.addEventListener("pointerdown", event => {
-            if (event.target.closest(".message-action-menu, button, a, audio, video, input")) return;
-            if (event.pointerType === "mouse" && event.button !== 0) return;
-
-            holdOpened = false;
-            holdStartX = event.clientX;
-            holdStartY = event.clientY;
-            clearTimeout(holdTimer);
-            holdTimer = setTimeout(() => {
-                holdOpened = true;
-                openMenu();
-                if (navigator.vibrate) navigator.vibrate(12);
-            }, 500);
-        });
-
-        ["pointerup", "pointercancel", "pointerleave"].forEach(name => {
-            messageElement.addEventListener(name, () => {
-                clearTimeout(holdTimer);
-                holdTimer = null;
-            });
-        });
-
-        messageElement.addEventListener("pointermove", event => {
-            if (!holdTimer) return;
-            if (Math.abs(event.clientX - holdStartX) > 10 ||
-                Math.abs(event.clientY - holdStartY) > 10) {
-                clearTimeout(holdTimer);
-                holdTimer = null;
-            }
-        });
-
-        messageElement.addEventListener("contextmenu", event => {
-            event.preventDefault();
-            openMenu();
-        });
-    }
-
     menu.addEventListener("click", event => event.stopPropagation());
 
     if (!document.documentElement.dataset.messageMenuOutside) {
@@ -1969,6 +1924,65 @@ function createMessageActions(message, isMine) {
     wrapper.append(menu);
     return wrapper;
 }
+function attachMessageLongPress(messageElement, actions) {
+    if (!messageElement || !actions) return;
+
+    const menu = actions.querySelector(".message-action-menu");
+    if (!menu) return;
+
+    const openMenu = () => {
+        document.querySelectorAll(".message-action-menu").forEach(item => {
+            if (item !== menu) item.classList.add("hidden");
+        });
+        menu.classList.remove("hidden");
+        actions.classList.add("is-open");
+    };
+
+    let holdTimer = null;
+    let startX = 0;
+    let startY = 0;
+    let activePointerId = null;
+
+    const cancelHold = () => {
+        if (holdTimer) clearTimeout(holdTimer);
+        holdTimer = null;
+        activePointerId = null;
+    };
+
+    messageElement.addEventListener("pointerdown", event => {
+        if (event.pointerType === "mouse" && event.button !== 0) return;
+        if (event.target.closest(".message-action-menu, button, a, audio, video, input")) return;
+
+        cancelHold();
+        startX = event.clientX;
+        startY = event.clientY;
+        activePointerId = event.pointerId;
+
+        holdTimer = setTimeout(() => {
+            holdTimer = null;
+            activePointerId = null;
+            openMenu();
+            if (navigator.vibrate) navigator.vibrate(15);
+        }, 550);
+    });
+
+    messageElement.addEventListener("pointermove", event => {
+        if (!holdTimer || (activePointerId !== null && event.pointerId !== activePointerId)) return;
+        if (Math.abs(event.clientX - startX) > 12 || Math.abs(event.clientY - startY) > 12) {
+            cancelHold();
+        }
+    }, { passive: true });
+
+    ["pointerup", "pointercancel", "lostpointercapture"].forEach(type => {
+        messageElement.addEventListener(type, cancelHold, { passive: true });
+    });
+
+    messageElement.addEventListener("contextmenu", event => {
+        event.preventDefault();
+        openMenu();
+    });
+}
+
 function addMessage(message) {
     if (!message?.id) return;
 
@@ -2103,16 +2117,8 @@ function addMessage(message) {
     const actions = createMessageActions(message, isMine);
     if (actions) {
         element.appendChild(actions);
-
-        element.addEventListener("contextmenu", event => {
-            event.preventDefault();
-            document.querySelectorAll(".message-action-menu").forEach(item => {
-                item.classList.add("hidden");
-            });
-            actions.querySelector(".message-action-menu").classList.remove("hidden");
-        });
-
-}
+        attachMessageLongPress(element, actions);
+    }
 
     element.appendChild(footer);
 

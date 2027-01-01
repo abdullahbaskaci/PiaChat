@@ -513,7 +513,7 @@ router.get("/:id/media", async (req, res) => {
                     )
               )
             ORDER BY m.created_at DESC
-        `, [req.params.id]);
+        `, [req.params.id, req.user.id]);
 
         res.json({
             success: true,
@@ -681,7 +681,7 @@ router.get("/:id/search", async (req, res) => {
               AND m.content ILIKE $2
             ORDER BY m.created_at DESC
             LIMIT 50
-        `, [req.params.id, "%" + query + "%"]);
+        `, [req.params.id, "%" + query + "%", req.user.id]);
 
         res.json({
             success: true,

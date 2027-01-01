@@ -481,6 +481,40 @@ router.delete("/:id/members/:userId", async (req, res) => {
         res.status(500).json({ success: false, message: "Grup üyesi çıkarılamadı." });
     }
 });
+router.post("/:id/members", async (req,res)=>{
+ const ids=Array.isArray(req.body.user_ids)?[...new Set(req.body.user_ids.map(String))]:[];
+ if(!ids.length||ids.length>100)return res.status(400).json({success:false,message:"1-100 arası arkadaş seçin."});
+ const client=await pool.connect();
+ try{
+  await client.query("BEGIN");
+  const group=await client.query("SELECT type,created_by FROM conversations WHERE id=$1 FOR UPDATE",[req.params.id]);
+  if(!group.rowCount||group.rows[0].type!=="group"){await client.query("ROLLBACK");return res.status(404).json({success:false,message:"Grup bulunamadı."});}
+  if(String(group.rows[0].created_by)!==String(req.user.id)){await client.query("ROLLBACK");return res.status(403).json({success:false,message:"Yalnızca grup kurucusu katılımcı ekleyebilir."});}
+  const count=await client.query("SELECT COUNT(*)::int AS total FROM conversation_members WHERE conversation_id=$1 AND left_at IS NULL",[req.params.id]);
+  if(Number(count.rows[0].total)+ids.length>100){await client.query("ROLLBACK");return res.status(400).json({success:false,message:"Bir grupta en fazla 100 katılımcı olabilir."});}
+  const valid=await client.query("SELECT u.id FROM users u WHERE u.id=ANY($2::uuid[]) AND u.is_active=TRUE AND EXISTS(SELECT 1 FROM friendships f WHERE f.user_a=LEAST($1::uuid,u.id) AND f.user_b=GREATEST($1::uuid,u.id)) AND NOT EXISTS(SELECT 1 FROM user_blocks b WHERE (b.blocker_id=$1 AND b.blocked_id=u.id) OR (b.blocker_id=u.id AND b.blocked_id=$1))",[req.user.id,ids]);
+  if(valid.rowCount!==ids.length){await client.query("ROLLBACK");return res.status(400).json({success:false,message:"Yalnızca arkadaşlarınızı ekleyebilirsiniz."});}
+  const exists=await client.query("SELECT user_id FROM conversation_members WHERE conversation_id=$1 AND user_id=ANY($2::uuid[]) AND left_at IS NULL",[req.params.id,ids]);
+  if(exists.rowCount){await client.query("ROLLBACK");return res.status(409).json({success:false,message:"Seçilen kişilerden biri zaten grupta."});}
+  for(const id of ids)await client.query("INSERT INTO conversation_members(conversation_id,user_id,left_at,archived_at) VALUES($1,$2,NULL,NULL) ON CONFLICT(conversation_id,user_id) DO UPDATE SET left_at=NULL,archived_at=NULL",[req.params.id,id]);
+  const added=await client.query("SELECT id,username,full_name,avatar_url,email,phone,last_seen_at FROM users WHERE id=ANY($1::uuid[])",[ids]);
+  await client.query("COMMIT");
+  const io=req.app.get("io");for(const user of added.rows){io?.to("user:"+user.id).emit("conversation_added",{conversation_id:req.params.id});io?.to("conversation:"+req.params.id).emit("conversation_member_added",{conversation_id:req.params.id,user});}
+  res.status(201).json({success:true,users:added.rows});
+ }catch(error){await client.query("ROLLBACK");console.error(error);res.status(500).json({success:false,message:"Katılımcılar eklenemedi."});}finally{client.release();}
+});
+
+router.patch("/:id/group",async(req,res)=>{
+ const title=String(req.body.title||"").trim();if(!title||title.length>150)return res.status(400).json({success:false,message:"Grup adı 1-150 karakter olmalıdır."});
+ try{const result=await pool.query("UPDATE conversations SET title=$1 WHERE id=$2 AND type=$3 AND created_by=$4 RETURNING id,title",[title,req.params.id,"group",req.user.id]);if(!result.rowCount)return res.status(403).json({success:false,message:"Grup bulunamadı veya yetkiniz yok."});req.app.get("io")?.to("conversation:"+req.params.id).emit("conversation_group_updated",{conversation_id:req.params.id,title});res.json({success:true,title});}
+ catch(error){console.error(error);res.status(500).json({success:false,message:"Grup adı güncellenemedi."});}
+});
+
+router.post("/:id/leave",async(req,res)=>{
+ try{const group=await pool.query("SELECT type,created_by FROM conversations WHERE id=$1",[req.params.id]);if(!group.rowCount||group.rows[0].type!=="group")return res.status(404).json({success:false,message:"Grup bulunamadı."});if(String(group.rows[0].created_by)===String(req.user.id))return res.status(400).json({success:false,message:"Grup kurucusu ayrılmadan önce sahipliği devretmelidir."});const result=await pool.query("UPDATE conversation_members SET left_at=NOW(),archived_at=COALESCE(archived_at,NOW()),pinned_at=NULL WHERE conversation_id=$1 AND user_id=$2 AND left_at IS NULL RETURNING user_id",[req.params.id,req.user.id]);if(!result.rowCount)return res.status(404).json({success:false,message:"Bu grubun aktif üyesi değilsiniz."});req.app.get("io")?.to("conversation:"+req.params.id).emit("conversation_member_changed",{conversation_id:req.params.id,removed_user_id:req.user.id,removed_by:req.user.id});res.json({success:true});}
+ catch(error){console.error(error);res.status(500).json({success:false,message:"Gruptan ayrılınamadı."});}
+});
+
 // Sohbet mesaj geçmişi
 router.get("/:id/messages", async (req, res) => {
     try {

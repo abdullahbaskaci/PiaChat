@@ -572,6 +572,7 @@ function renderConversationInfoPanel() {
 
     if (currentConversation.type === "group") {
         const title = currentConversation.title || "Grup sohbeti";
+        const canManageGroup = String(currentConversation.created_by) === String(currentUser?.id);
 
         profileHtml = `
             <div class="conversation-info-profile">
@@ -580,7 +581,8 @@ function renderConversationInfoPanel() {
                 <span>Grup sohbeti</span>
             </div>
             <div class="conversation-info-section">
-                <strong>Katılımcılar (${participants.length + 1})</strong>
+                <div class="group-members-head"><strong>Katılımcılar (${participants.length + 1})</strong>${canManageGroup ? '<button type="button" id="addGroupMembersBtn">＋ Katılımcı ekle</button>' : ""}</div>
+                <div id="groupAddMembersArea" class="group-add-members-area hidden"><div id="groupAddFriendsList"></div><button type="button" id="confirmAddGroupMembersBtn">Seçilenleri ekle</button></div>
                 <div class="conversation-info-members">
                     ${participants.map(user => {
                         const name = user.full_name || user.username || "Kullanıcı";
@@ -600,6 +602,7 @@ function renderConversationInfoPanel() {
                         `;
                     }).join("")}
                 </div>
+                ${!canManageGroup ? '<button type="button" id="leaveGroupBtn" class="group-leave-button">Gruptan ayrıl</button>' : ""}
             </div>
         `;
     } else {
@@ -660,6 +663,20 @@ function renderConversationInfoPanel() {
 
     loadConversationCallHistory(currentConversation.id, false);
 
+
+    content.querySelector("#addGroupMembersBtn")?.addEventListener("click", async () => {
+        const area=content.querySelector("#groupAddMembersArea");area?.classList.toggle("hidden");const list=content.querySelector("#groupAddFriendsList");
+        if(!area||area.classList.contains("hidden")||area.dataset.loaded==="true")return;
+        try{const data=await api("/api/friends");const existing=new Set((currentConversation.participants||[]).map(user=>String(user.id)));existing.add(String(currentUser?.id));const choices=(data.friends||[]).filter(user=>!existing.has(String(user.id)));list.innerHTML=choices.length?choices.map(user=>'<label class="group-add-friend-option"><input type="checkbox" value="'+safeText(user.id)+'"><span>'+safeText(user.full_name||user.username||"Kullanıcı")+'</span></label>').join(""):'<div class="empty-list">Eklenecek yeni arkadaş bulunamadı.</div>';area.dataset.loaded="true";}catch(error){list.textContent=error.message||"Arkadaşlar yüklenemedi.";}
+    });
+    content.querySelector("#confirmAddGroupMembersBtn")?.addEventListener("click",async event=>{
+        const button=event.currentTarget;const user_ids=[...content.querySelectorAll("#groupAddFriendsList input:checked")].map(input=>input.value);if(!user_ids.length)return toast("Önce eklenecek arkadaşları seç.");button.disabled=true;
+        try{const result=await api('/api/conversations/'+encodeURIComponent(currentConversation.id)+'/members',{method:"POST",body:{user_ids}});currentConversation.participants=[...(currentConversation.participants||[]),...(result.users||[])];renderConversationInfoPanel();await loadConversations();toast("Katılımcılar gruba eklendi.");}catch(error){toast(error.message||"Katılımcılar eklenemedi.");}finally{button.disabled=false;}
+    });
+    content.querySelector("#leaveGroupBtn")?.addEventListener("click",async()=>{
+        if(!window.confirm("Bu gruptan ayrılmak istediğinize emin misiniz?"))return;
+        try{await api('/api/conversations/'+encodeURIComponent(currentConversation.id)+'/leave',{method:"POST"});currentConversation=null;document.getElementById("conversationInfoPanel")?.classList.add("hidden");chatWindow.classList.add("hidden");welcomeScreen.classList.remove("hidden");app.classList.remove("chat-open");messageList.innerHTML="";await loadConversations();toast("Gruptan ayrıldınız.");}catch(error){toast(error.message||"Gruptan ayrılınamadı.");}
+    });
     content.querySelectorAll("[data-remove-member]").forEach(button => {
         button.addEventListener("click", async () => {
             const userId = button.dataset.removeMember;
@@ -2673,6 +2690,15 @@ socket.on("conversation_member_changed", data => {
     loadConversations().catch(() => {});
 });
 
+
+socket.on("conversation_member_added",data=>{
+ if(data?.conversation_id&&String(currentConversation?.id)===String(data.conversation_id)&&data.user){const list=currentConversation.participants||[];if(!list.some(user=>String(user.id)===String(data.user.id))&&String(data.user.id)!==String(currentUser?.id))currentConversation.participants=[...list,data.user];if(!document.getElementById("conversationInfoPanel")?.classList.contains("hidden"))renderConversationInfoPanel();}
+ loadConversations().catch(()=>{});
+});
+socket.on("conversation_group_updated",data=>{
+ if(!data?.conversation_id||String(currentConversation?.id)!==String(data.conversation_id))return;
+ currentConversation.title=data.title;document.getElementById("chatName").textContent=data.title;renderConversations();if(!document.getElementById("conversationInfoPanel")?.classList.contains("hidden"))renderConversationInfoPanel();
+});
 socket.on("conversation_member_removed", data => {
     if (data?.conversation_id && String(currentConversation?.id) === String(data.conversation_id)) {
         currentConversation = null;

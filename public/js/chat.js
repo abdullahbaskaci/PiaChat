@@ -536,7 +536,7 @@ async function loadConversationCallHistory(conversationId, renderTimeline = fals
         if (String(currentConversation?.id) !== String(conversationId)) return;
         const calls = data.calls || [];
 
-        const panel = document.getElementById("conversationCallHistory");
+        const panel = document.getElementById("callHistoryList");
         if (panel) renderCallHistoryList(panel, calls, true);
 
         if (renderTimeline) {
@@ -549,6 +549,32 @@ async function loadConversationCallHistory(conversationId, renderTimeline = fals
         console.error("Arama geçmişi yüklenemedi:", error);
     }
 }
+
+function setChatContentView(view) {
+    const messagesButton = document.getElementById("showMessagesTab");
+    const callsButton = document.getElementById("showCallHistoryTab");
+    const messages = document.getElementById("messageList");
+    const calls = document.getElementById("callHistoryView");
+    const showCalls = view === "calls";
+
+    messages?.classList.toggle("hidden", showCalls);
+    calls?.classList.toggle("hidden", !showCalls);
+    messagesButton?.classList.toggle("active", !showCalls);
+    callsButton?.classList.toggle("active", showCalls);
+    messagesButton?.setAttribute("aria-selected", String(!showCalls));
+    callsButton?.setAttribute("aria-selected", String(showCalls));
+
+    if (showCalls && currentConversation) {
+        loadConversationCallHistory(currentConversation.id, false);
+    }
+}
+
+document.getElementById("showMessagesTab")?.addEventListener("click", () => {
+    setChatContentView("messages");
+});
+document.getElementById("showCallHistoryTab")?.addEventListener("click", () => {
+    setChatContentView("calls");
+});
 
 async function refreshCurrentCallHistory(conversationId) {
     if (String(currentConversation?.id) !== String(conversationId)) return;
@@ -1791,7 +1817,8 @@ async function openConversation(conversation) {
         const messages = data.messages || [];
 
         messages.forEach(addMessage);
-        await loadConversationCallHistory(conversation.id, true);
+        setChatContentView("messages");
+        await loadConversationCallHistory(conversation.id, false);
 
         messages.forEach(message => {
             if (message.sender_id !== currentUser.id) {
@@ -1924,6 +1951,15 @@ function createMessageActions(message, isMine) {
                         body: JSON.stringify({ content: updated })
                     });
                     message.content = updated;
+                    const messageElement = document.querySelector(`[data-message-id="${message.id}"]`);
+                    const messageContent = messageElement?.querySelector(".message-content");
+                    if (messageContent) {
+                        messageContent.textContent = updated;
+                        const editedLabel = document.createElement("small");
+                        editedLabel.className = "message-edited";
+                        editedLabel.textContent = "Düzenlendi";
+                        messageContent.appendChild(editedLabel);
+                    }
                     close();
                     toast("Mesaj güncellendi.");
                 } catch (error) {
@@ -1942,6 +1978,10 @@ function createMessageActions(message, isMine) {
                 await api(`/api/conversations/${currentConversation.id}/messages/${message.id}`, {
                     method: "DELETE"
                 });
+                const messageElement = document.querySelector(`[data-message-id="${message.id}"]`);
+                const messageContent = messageElement?.querySelector(".message-content");
+                if (messageContent) messageContent.textContent = "Bu mesaj silindi.";
+                messageElement?.querySelector(".message-action-wrapper")?.remove();
                 toast("Mesaj herkesten silindi.");
             } catch (error) {
                 toast(error.message || "Mesaj silinemedi.");
@@ -2512,6 +2552,7 @@ socket.on("message_deleted", message => {
 
     const content = element.querySelector(".message-content");
     if (content) content.textContent = "Bu mesaj silindi.";
+    element.querySelector(".message-action-wrapper")?.remove();
 });
 socket.on("message_read", data => {
     if (!data?.message_id) return;

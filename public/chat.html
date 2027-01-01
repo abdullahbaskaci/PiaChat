@@ -13,8 +13,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/css/chat.css?v=1.2.9">
-<link rel="stylesheet" href="/css/enhancements.css?v=1.2.9">
+<link rel="stylesheet" href="/css/chat.css?v=1.3.0">
+<link rel="stylesheet" href="/css/enhancements.css?v=1.3.0">
 </head>
 <body>
 
@@ -162,34 +162,7 @@
 
 <div id="messageList" class="message-list"></div>
 
-<div id="incomingCallModal" class="call-modal hidden">
-    <div class="call-modal-content">
-        <h3>Gelen arama</h3>
-        <div id="incomingCallerName" class="call-person-name">Kullanici</div>
-        <p id="incomingCallType">Sesli arama</p>
-        <div class="call-modal-actions">
-            <button type="button" id="rejectCallBtn" class="call-reject-btn">Reddet</button>
-            <button type="button" id="acceptCallBtn" class="call-accept-btn">Kabul et</button>
-        </div>
-    </div>
-</div>
 
-<div id="activeCallModal" class="call-modal hidden">
-    <div class="active-call-content">
-        <div class="active-call-header">
-            <strong id="activeCallTitle">PiaChat Arama</strong>
-            <span id="activeCallStatus">Baglaniyor...</span>
-        </div>
-        <div id="remoteVideos" class="remote-videos"></div>
-        <video id="localCallVideo" class="local-call-video hidden" autoplay muted playsinline></video>
-        <div class="active-call-controls">
-            <button type="button" id="muteCallBtn">Mikrofon</button>
-            <button type="button" id="cameraCallBtn">Kamera</button>
-            <button type="button" id="switchCameraBtn">Değiştir</button>
-            <button type="button" id="endCallBtn" class="call-reject-btn">Bitir</button>
-        </div>
-    </div>
-</div>
 
 
             <!-- DOSYA ÖNİZLEME -->
@@ -306,6 +279,35 @@
 
 </div>
 
+<!-- Arama katmanları sohbet penceresinin dışında olmalı; sohbet seçilmeden de açılabilsin. -->
+<div id="incomingCallModal" class="call-modal hidden">
+    <div class="call-modal-content">
+        <h3>Gelen arama</h3>
+        <div id="incomingCallerName" class="call-person-name">Kullanici</div>
+        <p id="incomingCallType">Sesli arama</p>
+        <div class="call-modal-actions">
+            <button type="button" id="rejectCallBtn" class="call-reject-btn">Reddet</button>
+            <button type="button" id="acceptCallBtn" class="call-accept-btn">Kabul et</button>
+        </div>
+    </div>
+</div>
+
+<div id="activeCallModal" class="call-modal hidden">
+    <div class="active-call-content">
+        <div class="active-call-header">
+            <strong id="activeCallTitle">PiaChat Arama</strong>
+            <span id="activeCallStatus">Baglaniyor...</span>
+        </div>
+        <div id="remoteVideos" class="remote-videos"></div>
+        <video id="localCallVideo" class="local-call-video hidden" autoplay muted playsinline></video>
+        <div class="active-call-controls">
+            <button type="button" id="muteCallBtn">Mikrofon</button>
+            <button type="button" id="cameraCallBtn">Kamera</button>
+            <button type="button" id="switchCameraBtn">Değiştir</button>
+            <button type="button" id="endCallBtn" class="call-reject-btn">Bitir</button>
+        </div>
+    </div>
+</div>
 
 <div id="myProfileModal" class="call-modal hidden">
     <div class="call-modal-content profile-edit-content">
@@ -336,9 +338,9 @@
 <div id="toast" class="toast"></div>
 
 <script src="/socket.io/socket.io.js"></script>
-<script src="/js/chat.js?v=1.2.9"></script>
-<script src="/js/enhancements.js?v=1.2.9"></script>
-<script src="/js/version.js?v=1.2.9"></script>
+<script src="/js/chat.js?v=1.3.0"></script>
+<script src="/js/enhancements.js?v=1.3.0"></script>
+<script src="/js/version.js?v=1.3.0"></script>
 
 
 <script>

@@ -3358,6 +3358,7 @@ let piaStatusGroup = [];
 let piaStatusIndex = 0;
 let piaStatusBackground = "#1f2a44";
 let piaStatusTimer = null;
+let piaStatusCountdown = null;
 
 function statusAvatarMarkup(user, own=false) {
     const label = safeText(user.full_name || user.username || "Kullanıcı");
@@ -3461,7 +3462,24 @@ async function showPiaStatus() {
     if (item.text && item.media_url) content.insertAdjacentHTML("beforeend", '<div class="status-viewer-text status-media-caption">' + safeText(item.text) + '</div>');
     document.getElementById("deleteOwnStatusBtn").classList.toggle("hidden", !own);
     document.getElementById("statusViewerViews").textContent = own ? "Görüntülenme: " + (item.views_count || 0) : "";
-    document.getElementById("statusViewerProgress").style.width = ((piaStatusIndex+1)/piaStatusGroup.length*100) + "%";
+    const statusDuration = item.media_type === "video" ? 15000 : 5000;
+    const progressFill = document.getElementById("statusViewerProgressFill");
+    const remainingLabel = document.getElementById("statusViewerRemaining");
+    if (progressFill) {
+        progressFill.style.transition = "none";
+        progressFill.style.width = "0%";
+        requestAnimationFrame(() => {
+            progressFill.style.transition = "width " + statusDuration + "ms linear";
+            progressFill.style.width = "100%";
+        });
+    }
+    if (remainingLabel) remainingLabel.textContent = Math.ceil(statusDuration / 1000) + " sn";
+    clearInterval(piaStatusCountdown);
+    const countdownStarted = Date.now();
+    piaStatusCountdown = setInterval(() => {
+        const remaining = Math.max(0, statusDuration - (Date.now() - countdownStarted));
+        if (remainingLabel) remainingLabel.textContent = Math.ceil(remaining / 1000) + " sn";
+    }, 250);
     if (!own && !item.viewed) {
         item.viewed = true;
         api("/api/status/" + item.id + "/view", {method:"POST"}).catch(console.warn);
@@ -3475,10 +3493,11 @@ async function showPiaStatus() {
         } else {
             closePiaStatusViewer();
         }
-    }, item.media_type === "video" ? 15000 : 5000);
+    }, statusDuration);
 }
 function closePiaStatusViewer() {
     clearTimeout(piaStatusTimer);
+    clearInterval(piaStatusCountdown);
     document.getElementById("statusViewerModal").classList.add("hidden");
     const video = document.querySelector("#statusViewerContent video");
     if (video) video.pause();

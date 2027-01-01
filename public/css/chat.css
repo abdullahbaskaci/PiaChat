@@ -5908,3 +5908,34 @@ textarea {
 .status-prev{left:0}.status-next{right:0}
 @media(max-width:700px){.status-rail{width:60px;min-width:60px;padding:12px 3px;gap:9px}.status-own-button,.status-rail-item{width:54px}.status-ring{width:44px;height:44px}.status-avatar{width:36px;height:36px}.status-rail-item .status-ring{width:46px;height:46px}.status-rail-item .status-avatar{width:38px;height:38px}.status-viewer-card{height:100dvh;border-radius:0}}
 @media(max-width:420px){.status-rail{width:54px;min-width:54px}.status-rail-heading{font-size:8px}.status-own-button small,.status-rail-item small{font-size:9px}}
+
+/* PIA 1.3.30 — durum görüntüleyici ve mobil hizalama */
+.status-viewer-progress{height:4px;background:rgba(255,255,255,.24);flex:0 0 4px;overflow:hidden}
+.status-viewer-progress #statusViewerProgressFill{display:block;width:0;height:100%;background:#fff;border-radius:0 4px 4px 0}
+.status-viewer-top{top:max(12px,env(safe-area-inset-top));align-items:center;padding-right:46px;min-height:38px}
+.status-viewer-top>div{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-shadow:0 1px 4px #000}
+.status-viewer-remaining{font-size:11px;font-weight:700;white-space:nowrap;padding:5px 8px;border-radius:20px;background:#0007;color:#fff}
+.status-viewer-top button{position:absolute;right:0;top:0;width:38px;height:38px;border:1px solid #ffffff55;border-radius:50%;font-size:25px;line-height:1;display:grid;place-items:center;background:#171717b8!important;color:#fff!important;box-shadow:0 2px 12px #0004}
+.status-viewer-content{min-height:0;padding:58px 0 48px}
+.status-viewer-content img,.status-viewer-content video{max-width:100%;max-height:100%;object-fit:contain}
+.status-viewer-content .status-viewer-text{max-height:100%;overflow-y:auto}
+@media(max-width:700px){
+ .status-rail{padding:15px 3px 10px;gap:8px}
+ .status-rail-heading{display:none}
+ .status-own-button{min-height:60px;justify-content:flex-start}
+ .status-own-button .status-ring{width:44px;height:44px}
+ .status-own-button .status-avatar{width:36px;height:36px}
+ .status-rail-item{min-height:66px}
+ .status-viewer-card{width:100%;height:100%;height:100dvh;max-height:100dvh;border-radius:0;padding-bottom:env(safe-area-inset-bottom)}
+ .status-viewer-content{padding:62px 0 calc(54px + env(safe-area-inset-bottom));}
+ .status-viewer-content img,.status-viewer-content video{width:100%;height:100%;max-height:100%;object-fit:contain}
+ .status-viewer-content .status-viewer-text{font-size:clamp(21px,6vw,30px);padding:22px 42px}
+ .status-viewer-footer{bottom:max(12px,env(safe-area-inset-bottom));left:14px;right:14px}
+ .status-nav{width:30px;height:52px;font-size:29px}
+}
+@media(max-width:420px){
+ .status-rail{width:58px;min-width:58px;padding-left:2px;padding-right:2px}
+ .status-own-button,.status-rail-item{width:54px}
+ .status-viewer-top{left:12px;right:12px;padding-right:44px}
+ .status-viewer-content{padding-left:0;padding-right:0}
+}

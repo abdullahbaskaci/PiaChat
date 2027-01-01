@@ -1107,106 +1107,72 @@ async function loadConversations(archived = false) {
 // Sohbet listesini çiz
 function renderConversations() {
     conversationList.innerHTML = "";
-
     if (!conversations.length) {
-        conversationList.innerHTML =
-            '<div class="empty-list">Henüz sohbet bulunmuyor.</div>';
+        conversationList.innerHTML = '<div class="empty-list">Henüz sohbet bulunmuyor.</div>';
         return;
     }
-
     conversations.forEach(conversation => {
         const item = document.createElement("div");
-
         item.className = "conversation-item";
-
-        if (currentConversation?.id === conversation.id) {
-            item.classList.add("selected");
-        }
-
+        if (currentConversation?.id === conversation.id) item.classList.add("selected");
         const name = getConversationName(conversation);
         const unreadCount = Number(conversation.unread_count || 0);
-
         item.innerHTML = `
             <div class="avatar"></div>
-
             <div class="conversation-details">
                 <strong>${safeText(name)}</strong>
                 <small>${safeText(conversation.last_message || "Mesajlaşmaya başlayın")}</small>
             </div>
-
             <div class="conversation-meta">
-                ${conversation.last_message_at
-                    ? `<small>${safeText(formatTime(conversation.last_message_at))}</small>`
-                    : ""}
-
-                ${unreadCount > 0
-                    ? `<span class="unread-count">${unreadCount > 99 ? "99+" : unreadCount}</span>`
-                    : ""}
+                ${conversation.last_message_at ? `<small>${safeText(formatTime(conversation.last_message_at))}</small>` : ""}
+                ${unreadCount > 0 ? `<span class="unread-count">${unreadCount > 99 ? "99+" : unreadCount}</span>` : ""}
             </div>
-        `;
-
+            <div class="conversation-menu-wrap">
+                <button type="button" class="conversation-menu-btn" aria-label="Sohbet seçenekleri" aria-expanded="false">⋮</button>
+                <div class="conversation-menu hidden">
+                    <button type="button" data-chat-action="archive">Arşive al</button>
+                    <button type="button" data-chat-action="clear">Sohbeti temizle</button>
+                    <button type="button" data-chat-action="delete" class="danger">Kalıcı sil</button>
+                </div>
+            </div>`;
         renderConversationListAvatar(item.querySelector(".avatar"), conversation);
-
-        const menuWrap = document.createElement("div");
-        menuWrap.className = "conversation-menu-wrap";
-
-        const menuButton = document.createElement("button");
-        menuButton.type = "button";
-        menuButton.className = "conversation-menu-btn";
-        menuButton.textContent = "⋮";
-        menuButton.setAttribute("aria-label", "Sohbet seçenekleri");
-
-        const menu = document.createElement("div");
-        menu.className = "conversation-menu hidden";
-
-        const archiveOption = document.createElement("button");
-        archiveOption.type = "button";
-        archiveOption.textContent = "Arşivle";
-
-        archiveOption.addEventListener("click", async event => {
-            event.stopPropagation();
-            menu.classList.add("hidden");
-            try {
-                await api(`/api/conversations/${conversation.id}/archive`, { method: "POST" });
-                await loadConversations();
-                toast("Sohbet arşivlendi.");
-            } catch (error) {
-                toast(error.message || "Sohbet arşivlenemedi.");
-            }
-        });
-
+        const menuButton = item.querySelector(".conversation-menu-btn");
+        const menu = item.querySelector(".conversation-menu");
         menuButton.addEventListener("click", event => {
             event.stopPropagation();
-            document.querySelectorAll(".conversation-menu").forEach(element => {
-                if (element !== menu) element.classList.add("hidden");
-            });
+            document.querySelectorAll(".conversation-menu").forEach(el => { if (el !== menu) el.classList.add("hidden"); });
             menu.classList.toggle("hidden");
+            menuButton.setAttribute("aria-expanded", String(!menu.classList.contains("hidden")));
         });
-
         menu.addEventListener("click", event => event.stopPropagation());
-        const deleteOption = document.createElement("button");
-        deleteOption.type = "button";
-        deleteOption.textContent = "Sohbeti sil";
-        deleteOption.addEventListener("click", async event => {
-            event.stopPropagation();
-            menu.classList.add("hidden");
-            if (!confirm("Bu sohbeti kendi listenizden silmek istiyor musunuz?")) return;
+        item.querySelector('[data-chat-action="archive"]').addEventListener("click", async event => {
+            event.stopPropagation(); menu.classList.add("hidden");
             try {
-                await api(`/api/conversations/${conversation.id}`, { method: "DELETE" });
-                await loadConversations();
-                toast("Sohbet listenizden silindi.");
-            } catch (error) {
-                toast(error.message || "Sohbet silinemedi.");
-            }
+                await api(`/api/conversations/${conversation.id}/archive`, {method:"POST"});
+                await loadConversations(); await loadConversations(true); toast("Sohbet arşivlendi.");
+            } catch(error) { toast(error.message || "Sohbet arşivlenemedi."); }
         });
-
-        menu.append(archiveOption, deleteOption);
-        menuWrap.append(menuButton, menu);
-        item.appendChild(menuWrap);
-        item.addEventListener("click", () => {
+        item.querySelector('[data-chat-action="clear"]').addEventListener("click", event => {
+            event.stopPropagation(); menu.classList.add("hidden");
+            toast("Sohbeti temizleme henüz kişiye özel mesaj gizleme desteğine bağlı değil. Mesajlarınız korunuyor.");
+        });
+        item.querySelector('[data-chat-action="delete"]').addEventListener("click", async event => {
+            event.stopPropagation(); menu.classList.add("hidden");
+            if (!confirm("Bu sohbet yalnızca sizin listenizden kalıcı olarak kaldırılacak. Diğer kişinin sohbeti ve arkadaşlığınız etkilenmez. Devam edilsin mi?")) return;
+            try {
+                await api(`/api/conversations/${conversation.id}`, {method:"DELETE"});
+                if (currentConversation?.id === conversation.id) {
+                    currentConversation = null;
+                    document.getElementById("chatWindow")?.classList.add("hidden");
+                    document.getElementById("welcomeScreen")?.classList.remove("hidden");
+                }
+                await loadConversations(); await loadConversations(true); toast("Sohbet listenizden kaldırıldı.");
+            } catch(error) { toast(error.message || "Sohbet silinemedi."); }
+        });
+        item.addEventListener("click", event => {
+            if (event.target.closest(".conversation-menu-wrap")) return;
             openConversation(conversation);
         });
-
         conversationList.appendChild(item);
     });
 }
@@ -1487,8 +1453,10 @@ function renderFriendItems(items, type) {
             actions = `<button class="friend-action-btn secondary" data-action="cancel" data-request-id="${safeText(item.id)}">Geri çek</button>`;
         } else if (type === "friends") {
             actions = `
-                <button class="friend-action-btn secondary" data-action="message" data-user-id="${safeText(user.id)}">Mesaj</button>
-                <button class="friend-action-btn danger" data-action="remove" data-user-id="${safeText(user.id)}">Sil</button>
+                <button class="friend-action-btn secondary" data-action="message" data-user-id="${safeText(user.id)}">Mesaj gönder</button>
+                <button class="friend-action-btn secondary" data-action="audio-call" data-user-id="${safeText(user.id)}">Sesli ara</button>
+                <button class="friend-action-btn secondary" data-action="video-call" data-user-id="${safeText(user.id)}">Görüntülü ara</button>
+                <button class="friend-action-btn danger" data-action="remove" data-user-id="${safeText(user.id)}">Arkadaşlıktan çıkar</button>
                 <button class="friend-action-btn danger" data-action="block" data-user-id="${safeText(user.id)}">Engelle</button>`;
         } else if (type === "blocks") {
             actions = `<button class="friend-action-btn secondary" data-action="unblock" data-user-id="${safeText(user.id)}">Engeli kaldır</button>`;
@@ -1590,6 +1558,9 @@ document.getElementById("friendsListContent").addEventListener("click", async ev
             await setFriendView("outgoing");
         } else if (action === "message") {
             await startDirect(userId);
+        } else if (action === "audio-call" || action === "video-call") {
+            await startDirect(userId);
+            if (currentConversation) await startCall(action === "audio-call" ? "audio" : "video");
         } else if (action === "remove") {
             if (!confirm("Bu kisiyi arkadas listenizden silmek istiyor musunuz?")) return;
             await api(`/api/friends/${userId}`, { method: "DELETE" });

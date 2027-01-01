@@ -949,3 +949,51 @@ html[data-pia-theme="dark"] .pia-search-bar input { background: #2a3942 !importa
     }
 }
 /* END PIACHAT 1.1.9 iOS HOME SCREEN SAFE AREA */
+
+
+/* PIACHAT 1.2.0 - PROFILE AVATAR AND QUICK FRIEND ACTION */
+.profile-bar { min-width:0 !important; box-sizing:border-box !important; }
+.profile-bar .my-avatar {
+    flex:0 0 56px !important; width:56px !important; height:56px !important;
+    min-width:56px !important; min-height:56px !important; max-width:56px !important; max-height:56px !important;
+    aspect-ratio:1 / 1 !important; padding:0 !important; margin:0 !important;
+    border-radius:50% !important; overflow:hidden !important; box-sizing:border-box !important;
+    display:flex !important; align-items:center !important; justify-content:center !important; line-height:1 !important;
+}
+.profile-bar .my-avatar img {
+    display:block !important; width:100% !important; height:100% !important;
+    min-width:100% !important; min-height:100% !important; max-width:none !important; max-height:none !important;
+    object-fit:cover !important; object-position:center !important; border-radius:50% !important;
+}
+.profile-info { flex:1 1 auto !important; min-width:0 !important; }
+.profile-quick-actions {
+    display:flex !important; flex:0 0 auto !important; align-items:center !important;
+    justify-content:center !important; gap:8px !important; margin-left:auto !important;
+}
+.add-friend-quick-btn {
+    flex:0 0 42px !important; width:42px !important; height:42px !important;
+    min-width:42px !important; min-height:42px !important; padding:9px !important;
+    display:flex !important; align-items:center !important; justify-content:center !important;
+    border:1px solid #e5e9ed !important; border-radius:50% !important;
+    background:#fff !important; color:#008069 !important; cursor:pointer !important;
+    box-sizing:border-box !important; transition:background .2s,border-color .2s,transform .15s !important;
+}
+.add-friend-quick-btn:hover { transform:scale(1.06); background:#f0faf6 !important; border-color:#b7e4d2 !important; }
+.add-friend-quick-btn svg {
+    display:block !important; width:24px !important; height:24px !important;
+    fill:none !important; stroke:currentColor !important; stroke-width:2 !important;
+    stroke-linecap:round !important; stroke-linejoin:round !important;
+}
+@media (max-width:700px) {
+    .profile-bar { gap:10px !important; padding-left:16px !important; padding-right:16px !important; }
+    .profile-bar .my-avatar { flex-basis:56px !important; width:56px !important; height:56px !important; min-width:56px !important; min-height:56px !important; }
+    .profile-quick-actions { gap:7px !important; }
+    .notification-bell-btn,.add-friend-quick-btn { flex-basis:42px !important; width:42px !important; height:42px !important; min-width:42px !important; min-height:42px !important; }
+}
+@media (max-width:360px) {
+    .profile-bar { gap:7px !important; padding-left:10px !important; padding-right:10px !important; }
+    .profile-bar .my-avatar { flex-basis:50px !important; width:50px !important; height:50px !important; min-width:50px !important; min-height:50px !important; }
+    .profile-quick-actions { gap:5px !important; }
+    .notification-bell-btn,.add-friend-quick-btn { flex-basis:38px !important; width:38px !important; height:38px !important; min-width:38px !important; min-height:38px !important; }
+}
+/* END PIACHAT 1.2.0 PROFILE AVATAR AND QUICK FRIEND ACTION */

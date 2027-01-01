@@ -4850,3 +4850,16 @@ textarea {
         font-size: 16px;
     }
 }
+
+/* PiaChat 1.2.2 - kişi bilgileri ve menü iyileştirmeleri */
+.conversation-info-panel{top:0!important;bottom:0!important;right:0!important;width:min(390px,100%)!important;max-width:100%!important;height:100%!important;max-height:100%!important;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);box-sizing:border-box!important}
+.conversation-info-header{position:sticky!important;top:0!important;z-index:3!important;flex:0 0 58px!important;min-height:58px!important;height:58px!important;background:#fff!important;padding:0 14px 0 18px!important}
+.conversation-info-header button#closeConversationInfoBtn{display:inline-flex!important;align-items:center!important;justify-content:center!important;flex:0 0 40px!important;width:40px!important;height:40px!important;min-width:40px!important;border:1px solid #e5e9ed!important;border-radius:50%!important;background:#f5f7f8!important;color:#344054!important;font-size:27px!important;line-height:1!important}
+.conversation-info-content{min-height:0!important;overflow-y:auto!important;overscroll-behavior:contain}
+.conversation-info-profile{padding:20px 16px 18px!important}
+.conversation-info-avatar{width:82px!important;height:82px!important;margin-bottom:10px!important}
+#friendsListContent .friend-item-actions{position:absolute!important;top:50px!important;right:10px!important;z-index:160!important;display:none!important;flex-direction:column!important;min-width:190px!important;padding:7px!important;gap:4px!important;background:#fff!important;border:1px solid #e7ebef!important;border-radius:12px!important;box-shadow:0 8px 24px rgba(25,40,55,.14)!important}
+#friendsListContent .friend-item-actions:not(.hidden){display:flex!important}
+#friendsListContent .friend-item-actions .friend-action-btn{min-height:38px!important;padding:8px 11px!important;border-radius:8px!important;font-size:13px!important;text-align:left!important}
+.conversation-menu button.danger{color:#b42318!important}
+@media(max-width:700px){.conversation-info-panel{position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;max-height:100dvh!important;z-index:500!important}.conversation-info-profile{padding-top:14px!important}}

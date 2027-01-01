@@ -536,7 +536,7 @@ async function loadConversationCallHistory(conversationId, renderTimeline = fals
         if (String(currentConversation?.id) !== String(conversationId)) return;
         const calls = data.calls || [];
 
-        const panel = document.getElementById("callHistoryList");
+        const panel = document.getElementById("conversationCallHistory");
         if (panel) renderCallHistoryList(panel, calls, true);
 
         if (renderTimeline) {
@@ -549,32 +549,6 @@ async function loadConversationCallHistory(conversationId, renderTimeline = fals
         console.error("Arama geçmişi yüklenemedi:", error);
     }
 }
-
-function setChatContentView(view) {
-    const messagesButton = document.getElementById("showMessagesTab");
-    const callsButton = document.getElementById("showCallHistoryTab");
-    const messages = document.getElementById("messageList");
-    const calls = document.getElementById("callHistoryView");
-    const showCalls = view === "calls";
-
-    messages?.classList.toggle("hidden", showCalls);
-    calls?.classList.toggle("hidden", !showCalls);
-    messagesButton?.classList.toggle("active", !showCalls);
-    callsButton?.classList.toggle("active", showCalls);
-    messagesButton?.setAttribute("aria-selected", String(!showCalls));
-    callsButton?.setAttribute("aria-selected", String(showCalls));
-
-    if (showCalls && currentConversation) {
-        loadConversationCallHistory(currentConversation.id, false);
-    }
-}
-
-document.getElementById("showMessagesTab")?.addEventListener("click", () => {
-    setChatContentView("messages");
-});
-document.getElementById("showCallHistoryTab")?.addEventListener("click", () => {
-    setChatContentView("calls");
-});
 
 async function refreshCurrentCallHistory(conversationId) {
     if (String(currentConversation?.id) !== String(conversationId)) return;
@@ -1817,8 +1791,7 @@ async function openConversation(conversation) {
         const messages = data.messages || [];
 
         messages.forEach(addMessage);
-        setChatContentView("messages");
-        await loadConversationCallHistory(conversation.id, false);
+        await loadConversationCallHistory(conversation.id, true);
 
         messages.forEach(message => {
             if (message.sender_id !== currentUser.id) {

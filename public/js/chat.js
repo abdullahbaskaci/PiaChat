@@ -3338,6 +3338,14 @@ async function initialize() {
         }
     });
 
+    const pageParams = new URLSearchParams(location.search);
+    if (pageParams.get("new_status") === "1") {
+        pageParams.delete("new_status");
+        const cleanUrl = location.pathname + (pageParams.toString() ? "?" + pageParams.toString() : "") + location.hash;
+        history.replaceState({}, "", cleanUrl);
+        await openStatusCreate();
+    }
+
     const incomingCallId = new URLSearchParams(location.search).get("incoming_call");
     if (incomingCallId) {
         const restoreIncomingCall = () => socket.emit("restore_incoming_call", {

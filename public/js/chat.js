@@ -1936,12 +1936,40 @@ function attachMessageLongPress(messageElement, actions) {
 
     const openMenu = () => {
         document.querySelectorAll(".message-action-menu").forEach(item => {
-            if (item !== menu) item.classList.add("hidden");
+            if (item !== menu) {
+                item.classList.add("hidden");
+                item.style.left = "";
+                item.style.top = "";
+            }
         });
         document.querySelectorAll(".message-action-wrapper").forEach(item => {
             if (item !== actions) item.classList.remove("is-open");
         });
+
+        // Menüyü seçilen mesaj balonunun yanına, ekranın içinde konumlandır.
         menu.classList.remove("hidden");
+        menu.style.position = "fixed";
+        menu.style.right = "auto";
+        menu.style.bottom = "auto";
+        menu.style.transform = "none";
+        menu.style.maxHeight = "min(48vh, 360px)";
+        menu.style.overflowY = "auto";
+        menu.style.zIndex = "9999";
+
+        const rect = messageElement.getBoundingClientRect();
+        const vw = document.documentElement.clientWidth;
+        const vh = document.documentElement.clientHeight;
+        const menuRect = menu.getBoundingClientRect();
+        const width = Math.min(menuRect.width || 190, vw - 28);
+        const height = Math.min(menuRect.height || 180, Math.floor(vh * 0.48));
+        const left = Math.max(14, Math.min(rect.left, vw - width - 14));
+        const below = vh - rect.bottom;
+        const top = below >= height + 14
+            ? rect.bottom + 8
+            : Math.max(12, rect.top - height - 8);
+
+        menu.style.left = left + "px";
+        menu.style.top = top + "px";
         actions.classList.add("is-open");
         longPressOpened = true;
         if (navigator.vibrate) navigator.vibrate(18);

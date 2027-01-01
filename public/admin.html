@@ -610,6 +610,7 @@ body.audit-view #auditMessages {
   <a href="#overview" class="active"><span class="nav-icon">▦</span> Genel Bakış</a>
   <a href="#usersPanel"><span class="nav-icon">♙</span> Kullanıcı Yönetimi</a>
    <a href="#sessionsPanel"><span class="nav-icon">◉</span> Aktif Oturumlar</a>
+  <a href="#statusSettingsPanel"><span class="nav-icon">◷</span> Durum Ayarları</a>
   <a href="#createUser"><span class="nav-icon">＋</span> Yeni Kullanıcı</a>
   <a href="#auditPanel"><span class="nav-icon">⌕</span> Mesaj ve Sohbet Denetimi</a>
  </nav>
@@ -697,6 +698,18 @@ body.audit-view #auditMessages {
    </table>
   </div>
   <div class="footer-note" style="padding:14px 22px">Bir oturum kapatıldığında ilgili cihazdaki sonraki istek reddedilir. Kullanıcı yeniden giriş yapmalıdır.</div>
+ </section>
+
+ <section class="panel" id="statusSettingsPanel" style="margin-top:28px;display:none">
+  <div class="panel-head"><div><h2 class="panel-title">Durum Ayarları</h2><div class="panel-subtitle">Durumların ekranda otomatik ilerlemeden önce bekleyeceği süreyi belirleyin.</div></div></div>
+  <div style="padding:22px;max-width:560px">
+   <div class="field" style="margin:0 0 12px"><label for="statusDisplaySeconds">Durum bekleme süresi (saniye)</label>
+    <input id="statusDisplaySeconds" type="number" min="5" max="300" step="1" value="60" style="width:100%;padding:12px;border:1px solid var(--border);border-radius:10px;background:var(--bg);color:var(--text)">
+   </div>
+   <div class="footer-note" style="margin-bottom:16px">5–300 saniye arasında ayarlayabilirsiniz. Örneğin 60 saniye seçerseniz her fotoğraf, video veya yazı durum 60 saniye görüntülenir. Görüntüleyenler listesi açıkken sayaç durur ve kapatınca kaldığı yerden devam eder.</div>
+   <button class="primary" type="button" id="saveStatusSettings">Ayarı Kaydet</button>
+   <span id="statusSettingsMessage" style="margin-left:12px;font-size:13px"></span>
+  </div>
  </section>
 
  <section class="panel" id="auditPanel" style="margin-top:28px;display:none">
@@ -1035,6 +1048,7 @@ function showAdminView(view){
  const users=$("usersPanel");
  const audit=$("auditPanel");
   const sessions=$("sessionsPanel");
+ const statusSettings=$("statusSettingsPanel");
 
  if(heading) heading.style.display=view==="overview"?"":"none";
  if(stats) stats.style.display=view==="overview"?"":"none";
@@ -1042,10 +1056,11 @@ function showAdminView(view){
  if(users) users.style.display=view==="users"?"":"none";
  if(audit) audit.style.display=view==="audit"?"":"none";
   if(sessions) sessions.style.display=view==="sessions"?"":"none";
+ if(statusSettings) statusSettings.style.display=view==="statusSettings"?"":"none";
 
  document.querySelectorAll(".nav a").forEach(a=>{
   a.classList.toggle("active",a.getAttribute("href")==="#"+(
-   view==="users"?"usersPanel":view==="audit"?"auditPanel":view==="sessions"?"sessionsPanel":"overview"
+   view==="users"?"usersPanel":view==="audit"?"auditPanel":view==="sessions"?"sessionsPanel":view==="statusSettings"?"statusSettingsPanel":"overview"
   ));
  });
 
@@ -1054,6 +1069,16 @@ function showAdminView(view){
 
 $("menuBtn").onclick=()=>$("sidebar").classList.toggle("open");
 $("refreshSessions").addEventListener("click",loadSessions);
+async function loadStatusSettings(){
+ try{const data=await api("/api/admin/status-settings");$("statusDisplaySeconds").value=data.display_seconds||60;$("statusSettingsMessage").textContent="";}
+ catch(error){$("statusSettingsMessage").textContent=error.message;}
+}
+$("saveStatusSettings").addEventListener("click",async()=>{
+ const button=$("saveStatusSettings");button.disabled=true;
+ try{const data=await api("/api/admin/status-settings",{method:"PUT",body:JSON.stringify({display_seconds:Number($("statusDisplaySeconds").value)})});$("statusSettingsMessage").textContent=data.message||"Kaydedildi.";}
+ catch(error){$("statusSettingsMessage").textContent=error.message;}
+ finally{button.disabled=false;}
+});
 document.addEventListener("click",async e=>{
  const one=e.target.closest("[data-session-revoke]");
  const all=e.target.closest("[data-user-sessions-revoke]");
@@ -1079,6 +1104,7 @@ document.querySelectorAll(".nav a").forEach(a=>a.addEventListener("click",e=>{
  if(target==="#usersPanel") showAdminView("users");
  else if(target==="#auditPanel") showAdminView("audit");
   else if(target==="#sessionsPanel"){showAdminView("sessions");loadSessions();}
+ else if(target==="#statusSettingsPanel"){showAdminView("statusSettings");loadStatusSettings();}
  else if(target==="#overview") showAdminView("overview");
  else if(target==="#createUser"){
   $("sidebar").classList.remove("open");

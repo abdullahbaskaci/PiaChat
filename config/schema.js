@@ -78,6 +78,14 @@ module.exports = async function ensureDatabaseSchema(pool) {
                 PRIMARY KEY (status_id, viewer_id)
             )
         `);
+        await client.query(`
+            CREATE TABLE IF NOT EXISTS app_settings (
+                setting_key VARCHAR(100) PRIMARY KEY,
+                setting_value TEXT NOT NULL,
+                updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+            )
+        `);
+        await client.query("INSERT INTO app_settings(setting_key,setting_value) VALUES('status_display_seconds','60') ON CONFLICT(setting_key) DO NOTHING");
         await client.query("CREATE INDEX IF NOT EXISTS idx_statuses_expiry ON statuses (expires_at, user_id)");
         await client.query("CREATE INDEX IF NOT EXISTS idx_status_views_viewer ON status_views (viewer_id, status_id)");
         await client.query("DELETE FROM statuses WHERE expires_at <= NOW()");

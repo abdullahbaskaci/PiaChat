@@ -135,6 +135,30 @@ router.delete("/users/:id/sessions", async (req, res) => {
     }
 });
 
+router.get("/status-settings", async (req,res) => {
+    try {
+        const result = await pool.query("SELECT setting_value FROM app_settings WHERE setting_key='status_display_seconds'");
+        res.json({success:true,display_seconds:Math.max(5,Math.min(300,Number(result.rows[0]?.setting_value)||60))});
+    } catch(error) {
+        console.error("Durum ayarları alınamadı:",error);
+        res.status(500).json({success:false,message:"Durum ayarları alınamadı."});
+    }
+});
+router.put("/status-settings", async (req,res) => {
+    const seconds=Number(req.body.display_seconds);
+    if(!Number.isInteger(seconds)||seconds<5||seconds>300)
+        return res.status(400).json({success:false,message:"Durum süresi 5 ile 300 saniye arasında olmalıdır."});
+    try {
+        await pool.query(`INSERT INTO app_settings(setting_key,setting_value,updated_at)
+            VALUES('status_display_seconds',$1,NOW())
+            ON CONFLICT(setting_key) DO UPDATE SET setting_value=EXCLUDED.setting_value,updated_at=NOW()`,[String(seconds)]);
+        res.json({success:true,display_seconds:seconds,message:"Durum görüntüleme süresi kaydedildi."});
+    } catch(error) {
+        console.error("Durum ayarı kaydedilemedi:",error);
+        res.status(500).json({success:false,message:"Durum ayarı kaydedilemedi."});
+    }
+});
+
 function validPassword(password) {
     return typeof password === "string" &&
         /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9\s]).{8,}$/.test(password);

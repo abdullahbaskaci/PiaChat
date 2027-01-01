@@ -16,6 +16,8 @@ const upload = multer({storage:multer.memoryStorage(),limits:{fileSize:25*1024*1
 }});
 router.get("/",async(req,res)=>{
     try{
+        const settings=await pool.query("SELECT setting_value FROM app_settings WHERE setting_key=$1",["status_display_seconds"]);
+        const displaySeconds=Math.max(5,Math.min(300,Number(settings.rows[0]?.setting_value)||60));
         const result=await pool.query(`
             SELECT s.id,s.user_id,s.text,s.media_url,s.media_type,s.background,s.created_at,s.audience_mode,s.audience_user_ids,
                    u.username,u.full_name,u.avatar_url,
@@ -27,7 +29,7 @@ router.get("/",async(req,res)=>{
             )
             ORDER BY s.created_at ASC
         `,[req.user.id]);
-        res.json({success:true,statuses:result.rows.map(row=>({...row,user:{id:row.user_id,username:row.username,full_name:row.full_name,avatar_url:row.avatar_url}}))});
+        res.json({success:true,display_seconds:displaySeconds,statuses:result.rows.map(row=>({...row,user:{id:row.user_id,username:row.username,full_name:row.full_name,avatar_url:row.avatar_url}}))});
     }catch(error){console.error("Status list:",error);res.status(500).json({success:false,message:"Durumlar alınamadı."});}
 });
 router.post("/",(req,res,next)=>upload.single("file")(req,res,error=>{
@@ -58,9 +60,9 @@ router.get("/:id/views",async(req,res)=>{
     try{
         const status=await pool.query("SELECT id FROM statuses WHERE id=$1 AND user_id=$2 AND expires_at>NOW()",[req.params.id,req.user.id]);
         if(!status.rowCount)return res.status(404).json({success:false,message:"Durum bulunamadı."});
-        const result=await pool.query(`SELECT u.id,u.username,u.full_name,u.avatar_url,sv.viewed_at AS viewed_at
+        const result=await pool.query(`SELECT u.id,u.username,u.full_name,u.avatar_url,sv.viewed_at
             FROM status_views sv JOIN users u ON u.id=sv.viewer_id
-            WHERE sv.status_id=$1 ORDER BY sv.created_at DESC`,[req.params.id]);
+            WHERE sv.status_id=$1 ORDER BY sv.viewed_at DESC`,[req.params.id]);
         res.json({success:true,viewers:result.rows});
     }catch(error){console.error("Status viewers:",error);res.status(500).json({success:false,message:"Görüntüleyenler alınamadı."});}
 });

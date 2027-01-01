@@ -3322,6 +3322,7 @@ async function initialize() {
     }
 
     initializePiaNotifications();
+    loadPiaStatuses();
 
     const results = await Promise.allSettled([
         loadUsers(),
@@ -3348,3 +3349,174 @@ async function initialize() {
 }
 
 initialize();
+
+
+
+/* PIA 1.3.29 — durumlar */
+let piaStatuses = [];
+let piaStatusGroup = [];
+let piaStatusIndex = 0;
+let piaStatusBackground = "#1f2a44";
+let piaStatusTimer = null;
+
+function statusAvatarMarkup(user, own=false) {
+    const label = safeText(user.full_name || user.username || "Kullanıcı");
+    const initialsText = safeText(initials(user.full_name || user.username || "?"));
+    const avatar = user.avatar_url
+        ? '<span class="status-avatar" style="background-image:url(\'' + safeText(user.avatar_url) + '\')"></span>'
+        : '<span class="status-avatar">' + initialsText + '</span>';
+    return '<span class="status-ring ' + (user.viewed ? "is-viewed" : "") + '">' + avatar + '</span>';
+}
+function renderStatusRail() {
+    const list = document.getElementById("statusRailList");
+    const ownAvatar = document.getElementById("statusOwnAvatar");
+    if (!list || !currentUser) return;
+    const own = piaStatuses.find(item => String(item.user_id) === String(currentUser.id));
+    if (ownAvatar) {
+        ownAvatar.style.backgroundImage = currentUser.avatar_url ? "url('" + currentUser.avatar_url + "')" : "";
+        ownAvatar.textContent = currentUser.avatar_url ? "" : initials(currentUser.full_name || currentUser.username || "P");
+    }
+    list.innerHTML = "";
+    const groups = new Map();
+    piaStatuses.filter(item => String(item.user_id) !== String(currentUser.id)).forEach(item => {
+        if (!groups.has(item.user_id)) groups.set(item.user_id, { user:item.user, items:[], viewed:true });
+        const group = groups.get(item.user_id);
+        group.items.push(item);
+        if (!item.viewed) group.viewed = false;
+    });
+    [...groups.values()].forEach(group => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "status-rail-item";
+        button.innerHTML = statusAvatarMarkup({...group.user, viewed:group.viewed}) +
+            '<small>' + safeText((group.user.full_name || group.user.username || "Kullanıcı").split(" ")[0]) + '</small>';
+        button.addEventListener("click", () => openStatusGroup(group.items));
+        list.appendChild(button);
+    });
+    const ownButton = document.getElementById("statusOwnBtn");
+    if (ownButton) ownButton.classList.toggle("has-status", !!own);
+}
+async function loadPiaStatuses() {
+    try {
+        const data = await api("/api/status");
+        piaStatuses = data.statuses || [];
+        renderStatusRail();
+    } catch (error) {
+        console.error("Durumlar yüklenemedi:", error);
+        const list = document.getElementById("statusRailList");
+        if (list) list.innerHTML = '<div class="status-rail-loading">Durumlar açılamadı</div>';
+    }
+}
+function openStatusCreate() {
+    document.getElementById("statusTextInput").value = "";
+    document.getElementById("statusMediaInput").value = "";
+    document.getElementById("statusMediaName").textContent = "İsteğe bağlı";
+    document.getElementById("statusCreateModal").classList.remove("hidden");
+}
+async function publishPiaStatus() {
+    const textValue = document.getElementById("statusTextInput").value.trim();
+    const file = document.getElementById("statusMediaInput").files[0];
+    if (!textValue && !file) return toast("Bir yazı veya fotoğraf/video ekleyin.");
+    const form = new FormData();
+    form.append("text", textValue);
+    form.append("background", piaStatusBackground);
+    if (file) form.append("file", file);
+    const button = document.getElementById("publishStatusBtn");
+    button.disabled = true;
+    button.textContent = "Paylaşılıyor...";
+    try {
+        await api("/api/status", {method:"POST", body:form});
+        document.getElementById("statusCreateModal").classList.add("hidden");
+        await loadPiaStatuses();
+        toast("Durumun paylaşıldı.");
+    } catch (error) {
+        toast(error.message || "Durum paylaşılamadı.");
+    } finally {
+        button.disabled = false;
+        button.textContent = "Paylaş";
+    }
+}
+function openStatusGroup(items) {
+    piaStatusGroup = items;
+    piaStatusIndex = 0;
+    showPiaStatus();
+    document.getElementById("statusViewerModal").classList.remove("hidden");
+}
+async function showPiaStatus() {
+    const item = piaStatusGroup[piaStatusIndex];
+    if (!item) return;
+    const content = document.getElementById("statusViewerContent");
+    const owner = document.getElementById("statusViewerOwner");
+    const own = String(item.user_id) === String(currentUser.id);
+    owner.textContent = (item.user.full_name || item.user.username) + " · " +
+        new Date(item.created_at).toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"});
+    content.style.background = item.background || "#1f2a44";
+    if (item.media_url && item.media_type === "image") {
+        content.innerHTML = '<img src="/api/status/file/' + encodeURIComponent(item.media_url) + '" alt="Durum fotoğrafı">';
+    } else if (item.media_url && item.media_type === "video") {
+        content.innerHTML = '<video src="/api/status/file/' + encodeURIComponent(item.media_url) + '" autoplay controls playsinline></video>';
+    } else {
+        content.innerHTML = '<div class="status-viewer-text">' + safeText(item.text || "") + '</div>';
+    }
+    if (item.text && item.media_url) content.insertAdjacentHTML("beforeend", '<div class="status-viewer-text status-media-caption">' + safeText(item.text) + '</div>');
+    document.getElementById("deleteOwnStatusBtn").classList.toggle("hidden", !own);
+    document.getElementById("statusViewerViews").textContent = own ? "Görüntülenme: " + (item.views_count || 0) : "";
+    document.getElementById("statusViewerProgress").style.width = ((piaStatusIndex+1)/piaStatusGroup.length*100) + "%";
+    if (!own && !item.viewed) {
+        item.viewed = true;
+        api("/api/status/" + item.id + "/view", {method:"POST"}).catch(console.warn);
+        renderStatusRail();
+    }
+    clearTimeout(piaStatusTimer);
+    piaStatusTimer = setTimeout(() => {
+        if (piaStatusIndex < piaStatusGroup.length - 1) {
+            piaStatusIndex++;
+            showPiaStatus();
+        } else {
+            closePiaStatusViewer();
+        }
+    }, item.media_type === "video" ? 15000 : 5000);
+}
+function closePiaStatusViewer() {
+    clearTimeout(piaStatusTimer);
+    document.getElementById("statusViewerModal").classList.add("hidden");
+    const video = document.querySelector("#statusViewerContent video");
+    if (video) video.pause();
+}
+document.getElementById("statusOwnBtn")?.addEventListener("click", () => {
+    const own = piaStatuses.filter(item => String(item.user_id) === String(currentUser?.id));
+    if (own.length) openStatusGroup(own);
+    else openStatusCreate();
+});
+document.getElementById("closeStatusCreate")?.addEventListener("click", () => document.getElementById("statusCreateModal").classList.add("hidden"));
+document.getElementById("publishStatusBtn")?.addEventListener("click", publishPiaStatus);
+document.getElementById("statusMediaInput")?.addEventListener("change", event => {
+    document.getElementById("statusMediaName").textContent = event.target.files[0]?.name || "İsteğe bağlı";
+});
+document.querySelectorAll("[data-status-bg]").forEach(button => button.addEventListener("click", () => {
+    piaStatusBackground = button.dataset.statusBg;
+    document.querySelectorAll("[data-status-bg]").forEach(item => item.classList.toggle("active", item === button));
+}));
+document.getElementById("closeStatusViewer")?.addEventListener("click", closePiaStatusViewer);
+document.getElementById("statusNextBtn")?.addEventListener("click", () => {
+    if (piaStatusIndex < piaStatusGroup.length-1) { piaStatusIndex++; showPiaStatus(); } else closePiaStatusViewer();
+});
+document.getElementById("statusPrevBtn")?.addEventListener("click", () => {
+    if (piaStatusIndex > 0) { piaStatusIndex--; showPiaStatus(); }
+});
+document.getElementById("deleteOwnStatusBtn")?.addEventListener("click", async () => {
+    const item = piaStatusGroup[piaStatusIndex];
+    if (!item || !confirm("Bu durumu silmek istiyor musunuz?")) return;
+    try {
+        await api("/api/status/" + item.id, {method:"DELETE"});
+        piaStatuses = piaStatuses.filter(status => status.id !== item.id);
+        renderStatusRail();
+        if (piaStatusGroup.length > 1) {
+            piaStatusGroup.splice(piaStatusIndex,1);
+            piaStatusIndex = Math.min(piaStatusIndex,piaStatusGroup.length-1);
+            showPiaStatus();
+        } else closePiaStatusViewer();
+        toast("Durum silindi.");
+    } catch (error) { toast(error.message); }
+});
+

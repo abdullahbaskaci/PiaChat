@@ -5863,3 +5863,48 @@ textarea {
         padding: 7px 10px !important;
     }
 }
+
+
+/* PIA 1.3.29 — WhatsApp tarzı dikey durum şeridi */
+.status-rail{width:76px;min-width:76px;height:100%;display:flex;flex-direction:column;align-items:center;gap:12px;padding:16px 7px;background:#f8f8f6;border-right:1px solid #e8e6e0;overflow-y:auto;z-index:4}
+.status-rail-heading{font-size:9px;letter-spacing:1.3px;font-weight:800;color:#9b927f;margin:2px 0 5px}
+.status-own-button,.status-rail-item{position:relative;width:60px;min-height:72px;padding:3px 0;border:0;background:transparent;display:flex;flex-direction:column;align-items:center;gap:5px;color:#514d45}
+.status-own-button small,.status-rail-item small{font-size:10px;max-width:66px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.status-ring{width:48px;height:48px;padding:3px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(#b18a45,#d8b86d,#b18a45)}
+.status-ring.is-viewed{background:#c9c9c5}
+.status-avatar{width:40px;height:40px;border-radius:50%;background:#e8e4da;color:#51442c;display:grid;place-items:center;font-size:13px;font-weight:700;overflow:hidden;border:2px solid #f8f8f6;background-size:cover;background-position:center}
+.status-avatar img{width:100%;height:100%;object-fit:cover}
+.status-plus{position:absolute;top:33px;right:3px;width:19px;height:19px;border:2px solid #f8f8f6;border-radius:50%;background:#b18a45;color:white;font-size:16px;line-height:15px;font-weight:500}
+.status-rail-divider{width:34px;height:1px;background:#e4e0d7;margin:0 0 2px}
+.status-rail-list{display:flex;flex-direction:column;align-items:center;gap:10px;width:100%}
+.status-rail-loading{font-size:9px;color:#a29b90;text-align:center;line-height:1.4}
+.status-rail-item{min-height:68px}
+.status-rail-item .status-avatar{width:42px;height:42px}
+.status-rail-item .status-ring{width:50px;height:50px}
+.status-rail-item .status-ring.is-viewed{background:#c9c9c5}
+.status-create-card{width:min(430px,calc(100vw - 28px));background:#fff;border-radius:20px;padding:20px;box-shadow:0 22px 70px #0003;color:#292824}
+.status-modal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.status-modal-head strong{font-size:18px}
+.status-modal-head button,.status-viewer-top button{border:0;background:#f1f0ed;border-radius:50%;width:34px;height:34px;font-size:23px;color:#555}
+#statusTextInput{width:100%;height:150px;resize:none;border:1px solid #e8e5df;border-radius:14px;padding:14px;outline:none;font-size:16px}
+#statusTextInput:focus{border-color:#b18a45}
+.status-create-tools{display:flex;align-items:center;gap:10px;margin:13px 0;color:#82796a;font-size:12px}
+.status-create-tools label{cursor:pointer;color:#9a7435;font-weight:700}
+#statusMediaName{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.status-backgrounds{display:flex;gap:9px;margin:14px 0}
+.status-backgrounds button{width:25px;height:25px;border-radius:50%;border:2px solid white;outline:1px solid #ddd;background:var(--status-bg)}
+.status-backgrounds button.active{outline:2px solid #b18a45}
+.status-publish-btn{width:100%;height:44px;border:0;border-radius:12px;background:#b18a45;color:white;font-weight:700}
+.status-viewer-card{position:relative;width:min(430px,100vw);height:min(780px,100dvh);background:#151515;border-radius:18px;overflow:hidden;color:white;display:flex;flex-direction:column}
+.status-viewer-progress{height:3px;background:#ffffff40;position:relative;z-index:2}
+.status-viewer-top{position:absolute;z-index:3;top:12px;left:14px;right:14px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.status-viewer-top button{background:#0005;color:white}
+.status-viewer-content{flex:1;display:grid;place-items:center;text-align:center;overflow:hidden}
+.status-viewer-content img,.status-viewer-content video{width:100%;height:100%;object-fit:contain}
+.status-viewer-content .status-viewer-text{font-size:clamp(24px,6vw,36px);font-weight:700;line-height:1.3;padding:30px;overflow-wrap:anywhere}
+.status-viewer-footer{position:absolute;z-index:3;bottom:12px;left:14px;right:14px;display:flex;justify-content:space-between;align-items:center;font-size:12px}
+.status-viewer-footer button{border:0;border-radius:9px;padding:8px 12px;background:#ffffff24;color:white}
+.status-nav{position:absolute;z-index:4;top:50%;transform:translateY(-50%);width:38px;height:60px;border:0;background:#0001;color:#fff;font-size:35px}
+.status-prev{left:0}.status-next{right:0}
+@media(max-width:700px){.status-rail{width:60px;min-width:60px;padding:12px 3px;gap:9px}.status-own-button,.status-rail-item{width:54px}.status-ring{width:44px;height:44px}.status-avatar{width:36px;height:36px}.status-rail-item .status-ring{width:46px;height:46px}.status-rail-item .status-avatar{width:38px;height:38px}.status-viewer-card{height:100dvh;border-radius:0}}
+@media(max-width:420px){.status-rail{width:54px;min-width:54px}.status-rail-heading{font-size:8px}.status-own-button small,.status-rail-item small{font-size:9px}}

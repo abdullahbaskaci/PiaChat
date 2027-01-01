@@ -56,6 +56,29 @@ module.exports = async function ensureDatabaseSchema(pool) {
             CREATE INDEX IF NOT EXISTS idx_user_blocks_blocker
             ON user_blocks (blocker_id, created_at DESC)
         `);
+        await client.query(`
+            CREATE TABLE IF NOT EXISTS statuses (
+                id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+                user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                text TEXT,
+                media_url TEXT,
+                media_type VARCHAR(10) NOT NULL DEFAULT 'text' CHECK (media_type IN ('text','image','video')),
+                background VARCHAR(20) NOT NULL DEFAULT '#1f2a44',
+                created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+                expires_at TIMESTAMPTZ NOT NULL DEFAULT (NOW() + INTERVAL '24 hours')
+            )
+        `);
+        await client.query(`
+            CREATE TABLE IF NOT EXISTS status_views (
+                status_id UUID NOT NULL REFERENCES statuses(id) ON DELETE CASCADE,
+                viewer_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                viewed_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+                PRIMARY KEY (status_id, viewer_id)
+            )
+        `);
+        await client.query("CREATE INDEX IF NOT EXISTS idx_statuses_expiry ON statuses (expires_at, user_id)");
+        await client.query("CREATE INDEX IF NOT EXISTS idx_status_views_viewer ON status_views (viewer_id, status_id)");
+        await client.query("DELETE FROM statuses WHERE expires_at <= NOW()");
         await client.query("COMMIT");
         const inventory = await client.query(`
             SELECT table_name, column_name, data_type

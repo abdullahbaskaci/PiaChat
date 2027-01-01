@@ -89,6 +89,7 @@ app.use("/api/friends", require("./routes/friends"));
 app.use("/api/push", require("./routes/push"));
 app.use("/api/admin", require("./routes/admin"));
 app.use("/api/uploads", require("./routes/uploads"));
+app.use("/api/status", require("./routes/status"));
 
 // Sağlık kontrolü
 app.get("/api/version", (req, res) => {

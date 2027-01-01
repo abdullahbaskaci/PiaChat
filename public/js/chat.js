@@ -1172,8 +1172,16 @@ function setupProfileMenu() {
         openMyProfile();
     });
 
-    profileLogout?.addEventListener("click", () => {
-        document.getElementById("logoutBtn")?.click();
+    profileLogout?.addEventListener("click", async () => {
+        menu.classList.add("hidden");
+        try {
+            await api("/api/auth/logout", { method: "POST" });
+        } catch (error) {
+            console.error("Çıkış işlemi tamamlanamadı:", error);
+            toast(error.message || "Çıkış işlemi tamamlanamadı.");
+        } finally {
+            location.href = "/";
+        }
     });
 
     setupProfileEditor();
@@ -2595,7 +2603,7 @@ document.getElementById("messageInput")
     });
 
 // Yeni sohbet butonu
-document.getElementById("newChatBtn").addEventListener("click", () => openFriendsPanel("search"));
+document.getElementById("newChatBtn")?.addEventListener("click", () => openFriendsPanel("search"));
 
 // Sekmeler
 document.querySelectorAll(".tab").forEach(button => {
@@ -2644,17 +2652,7 @@ document.getElementById("searchInput")
         });
     });
 
-// Çıkış
-document.getElementById("logoutBtn")
-    .addEventListener("click", async () => {
-        try {
-            await api("/api/auth/logout", {
-                method: "POST"
-            });
-        } finally {
-            location.href = "/";
-        }
-    });
+// Çıkış işlemi profil menüsündeki profileLogout düğmesinden yönetilir.
 
 // Dosya seçme
 const attachBtn = document.getElementById("attachBtn");

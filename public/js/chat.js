@@ -1926,9 +1926,13 @@ function createMessageActions(message, isMine) {
 }
 function attachMessageLongPress(messageElement, actions) {
     if (!messageElement || !actions) return;
-
     const menu = actions.querySelector(".message-action-menu");
     if (!menu) return;
+
+    let holdTimer = null;
+    let startX = 0;
+    let startY = 0;
+    let longPressOpened = false;
 
     const openMenu = () => {
         document.querySelectorAll(".message-action-menu").forEach(item => {
@@ -1936,45 +1940,66 @@ function attachMessageLongPress(messageElement, actions) {
         });
         menu.classList.remove("hidden");
         actions.classList.add("is-open");
+        longPressOpened = true;
+        if (navigator.vibrate) navigator.vibrate(18);
     };
-
-    let holdTimer = null;
-    let startX = 0;
-    let startY = 0;
-    let activePointerId = null;
 
     const cancelHold = () => {
         if (holdTimer) clearTimeout(holdTimer);
         holdTimer = null;
-        activePointerId = null;
     };
 
-    messageElement.addEventListener("pointerdown", event => {
-        if (event.pointerType === "mouse" && event.button !== 0) return;
+    // iOS Safari/PWA için Touch Events: pointerdown tek başına güvenilir değil.
+    messageElement.addEventListener("touchstart", event => {
+        if (event.touches.length !== 1) return;
         if (event.target.closest(".message-action-menu, button, a, audio, video, input")) return;
 
+        const touch = event.touches[0];
+        startX = touch.clientX;
+        startY = touch.clientY;
+        longPressOpened = false;
         cancelHold();
-        startX = event.clientX;
-        startY = event.clientY;
-        activePointerId = event.pointerId;
 
         holdTimer = setTimeout(() => {
             holdTimer = null;
-            activePointerId = null;
             openMenu();
-            if (navigator.vibrate) navigator.vibrate(15);
-        }, 550);
-    });
+        }, 500);
+    }, { passive: true });
 
-    messageElement.addEventListener("pointermove", event => {
-        if (!holdTimer || (activePointerId !== null && event.pointerId !== activePointerId)) return;
-        if (Math.abs(event.clientX - startX) > 12 || Math.abs(event.clientY - startY) > 12) {
+    messageElement.addEventListener("touchmove", event => {
+        if (!holdTimer || !event.touches.length) return;
+        const touch = event.touches[0];
+        if (Math.abs(touch.clientX - startX) > 10 || Math.abs(touch.clientY - startY) > 10) {
             cancelHold();
         }
     }, { passive: true });
 
-    ["pointerup", "pointercancel", "lostpointercapture"].forEach(type => {
-        messageElement.addEventListener(type, cancelHold, { passive: true });
+    messageElement.addEventListener("touchend", cancelHold, { passive: true });
+    messageElement.addEventListener("touchcancel", cancelHold, { passive: true });
+
+    // Masaüstü ve destekleyen tarayıcılar için pointer fallback.
+    let pointerTimer = null;
+    let pointerX = 0;
+    let pointerY = 0;
+    messageElement.addEventListener("pointerdown", event => {
+        if (event.pointerType !== "mouse" || event.button !== 0) return;
+        if (event.target.closest(".message-action-menu, button, a, audio, video, input")) return;
+        pointerX = event.clientX;
+        pointerY = event.clientY;
+        clearTimeout(pointerTimer);
+        pointerTimer = setTimeout(openMenu, 500);
+    });
+    messageElement.addEventListener("pointermove", event => {
+        if (pointerTimer && (Math.abs(event.clientX - pointerX) > 10 || Math.abs(event.clientY - pointerY) > 10)) {
+            clearTimeout(pointerTimer);
+            pointerTimer = null;
+        }
+    });
+    ["pointerup", "pointercancel", "pointerleave"].forEach(type => {
+        messageElement.addEventListener(type, () => {
+            clearTimeout(pointerTimer);
+            pointerTimer = null;
+        });
     });
 
     messageElement.addEventListener("contextmenu", event => {

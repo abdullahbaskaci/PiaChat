@@ -3414,9 +3414,10 @@ async function loadStatusAudience(){try{const data=await api("/api/status/audien
 function renderStatusAudience(ids){const list=document.getElementById("statusAudienceList");if(!list)return;list.innerHTML=piaStatusFriends.length?piaStatusFriends.map(friend=>'<label class="status-audience-person"><input type="checkbox" value="'+safeText(friend.id)+'"'+(ids.includes(String(friend.id))?' checked':'')+'><span>'+safeText(friend.full_name||friend.username)+'</span></label>').join(""):'<small>Henüz arkadaş eklenmemiş.</small>';}
 function selectedStatusAudience(){return [...document.querySelectorAll("#statusAudienceList input:checked")].map(input=>input.value);}
 let piaStatusComposerObjectUrl = null;
+let piaStatusSelectedFiles = [];
 function updateStatusComposerPreview() {
     const input = document.getElementById("statusMediaInput");
-    const files = Array.from(input?.files || []);
+    const files = piaStatusSelectedFiles.slice();
     const editor = document.getElementById("statusMediaEditor");
     const image = document.getElementById("statusMediaEditorImage");
     const queue = document.getElementById("statusMediaQueue");
@@ -3445,15 +3446,17 @@ function updateStatusComposerPreview() {
 }
 function removeStatusMediaAt(index) {
     const input=document.getElementById("statusMediaInput");
+    piaStatusSelectedFiles.splice(index,1);
     const transfer=new DataTransfer();
-    Array.from(input.files).forEach((file,i)=>{if(i!==index)transfer.items.add(file);});
+    piaStatusSelectedFiles.forEach(file=>transfer.items.add(file));
     input.files=transfer.files;
-    document.getElementById("statusMediaName").textContent=transfer.files.length?transfer.files.length+" medya seçildi":"İsteğe bağlı";
+    document.getElementById("statusMediaName").textContent=piaStatusSelectedFiles.length?piaStatusSelectedFiles.length+" medya seçildi":"İsteğe bağlı";
     updateStatusComposerPreview();
 }
 async function openStatusCreate(){piaStatusEditingId=null;document.querySelector("#statusCreateModal .status-modal-head strong").textContent="Durum paylaş";document.getElementById("publishStatusBtn").textContent="Paylaş";
     document.getElementById("statusTextInput").value = "";
     document.getElementById("statusMediaInput").value = "";
+    piaStatusSelectedFiles = [];
     updateStatusComposerPreview();
     document.getElementById("statusMediaName").textContent="İsteğe bağlı";
     piaStatusBackground="#1f2a44";
@@ -3462,7 +3465,7 @@ async function openStatusCreate(){piaStatusEditingId=null;document.querySelector
 }
 async function publishPiaStatus() {
     const textValue = document.getElementById("statusTextInput").value.trim();
-    const files = Array.from(document.getElementById("statusMediaInput").files || []);
+    const files = piaStatusSelectedFiles.slice();
     if (!textValue && !files.length) return toast("Bir yazı veya fotoğraf/video ekleyin.");
     const button = document.getElementById("publishStatusBtn");
     const audienceMode = document.getElementById("statusAudienceMode").value;
@@ -3508,6 +3511,8 @@ async function publishPiaStatus() {
         else toast("Durumun paylaşıldı.");
         piaStatusEditingId = null;
         document.getElementById("statusMediaInput").value = "";
+        piaStatusSelectedFiles = [];
+        updateStatusComposerPreview();
         document.getElementById("statusMediaName").textContent = "İsteğe bağlı";
     } catch (error) {
         toast(error.message || "Durum paylaşılamadı.");
@@ -3553,7 +3558,7 @@ async function showPiaStatus() {
 function startPiaStatusPlayback(duration,own=false){clearTimeout(piaStatusTimer);clearInterval(piaStatusCountdown);piaStatusPaused=false;const progress=document.getElementById("statusViewerProgress"),fill=document.getElementById("statusViewerProgressFill"),label=document.getElementById("statusViewerRemaining");progress?.classList.toggle("hidden",own);if(label)label.classList.toggle("hidden",own);if(own){piaStatusRemaining=0;return;}piaStatusRemaining=duration;if(fill){fill.style.transition="none";fill.style.width="0%";}requestAnimationFrame(()=>{if(fill){fill.style.transition="width "+duration+"ms linear";fill.style.width="100%";}});piaStatusDeadline=Date.now()+duration;if(label)label.textContent=Math.ceil(duration/1000)+" sn";piaStatusCountdown=setInterval(()=>{if(label&&!piaStatusPaused)label.textContent=Math.ceil(Math.max(0,piaStatusDeadline-Date.now())/1000)+" sn";},200);piaStatusTimer=setTimeout(()=>{if(piaStatusIndex<piaStatusGroup.length-1){piaStatusIndex++;showPiaStatus();}else closePiaStatusViewer();},duration);}
 function pausePiaStatusPlayback(){if(piaStatusPaused||document.getElementById("statusViewerModal").classList.contains("hidden"))return;piaStatusPaused=true;piaStatusRemaining=Math.max(0,piaStatusDeadline-Date.now());clearTimeout(piaStatusTimer);clearInterval(piaStatusCountdown);const fill=document.getElementById("statusViewerProgressFill");if(fill){const track=fill.parentElement.getBoundingClientRect();const percent=track.width?fill.getBoundingClientRect().width/track.width*100:0;fill.style.transition="none";fill.style.width=percent+"%";}const label=document.getElementById("statusViewerRemaining");if(label)label.textContent=Math.ceil(piaStatusRemaining/1000)+" sn · Duraklatıldı";const video=document.querySelector("#statusViewerContent video");if(video)video.pause();}
 function resumePiaStatusPlayback(){if(!piaStatusPaused)return;piaStatusPaused=false;const remaining=piaStatusRemaining;const fill=document.getElementById("statusViewerProgressFill");if(fill){fill.style.transition="width "+remaining+"ms linear";fill.style.width="100%";}piaStatusDeadline=Date.now()+remaining;const label=document.getElementById("statusViewerRemaining");clearInterval(piaStatusCountdown);piaStatusCountdown=setInterval(()=>{if(label)label.textContent=Math.ceil(Math.max(0,piaStatusDeadline-Date.now())/1000)+" sn";},200);piaStatusTimer=setTimeout(()=>{if(piaStatusIndex<piaStatusGroup.length-1){piaStatusIndex++;showPiaStatus();}else closePiaStatusViewer();},remaining);const video=document.querySelector("#statusViewerContent video");if(video)video.play().catch(()=>{});}
-async function editCurrentPiaStatus(){const item=piaStatusGroup[piaStatusIndex];if(!item)return;piaStatusEditingId=item.id;document.querySelector("#statusCreateModal .status-modal-head strong").textContent="Durumu düzenle";document.getElementById("publishStatusBtn").textContent="Değişiklikleri kaydet";document.getElementById("statusTextInput").value=item.text||"";document.getElementById("statusMediaInput").value="";updateStatusComposerPreview();document.getElementById("statusMediaName").textContent=item.media_url?"Mevcut medya korunacak":"İsteğe bağlı";piaStatusBackground=item.background||"#1f2a44";document.querySelectorAll("[data-status-bg]").forEach(btn=>btn.classList.toggle("active",btn.dataset.statusBg===piaStatusBackground));await loadStatusAudience();document.getElementById("statusAudienceMode").value=item.audience_mode||"friends";renderStatusAudience((item.audience_user_ids||[]).map(String));document.getElementById("statusAudienceList").classList.toggle("hidden",item.audience_mode!=="selected");document.getElementById("statusViewerModal").classList.add("hidden");document.getElementById("statusCreateModal").classList.remove("hidden");document.getElementById("statusCreateModal").style.zIndex="10020";}
+async function editCurrentPiaStatus(){const item=piaStatusGroup[piaStatusIndex];if(!item)return;piaStatusEditingId=item.id;document.querySelector("#statusCreateModal .status-modal-head strong").textContent="Durumu düzenle";document.getElementById("publishStatusBtn").textContent="Değişiklikleri kaydet";document.getElementById("statusTextInput").value=item.text||"";document.getElementById("statusMediaInput").value="";piaStatusSelectedFiles=[];updateStatusComposerPreview();document.getElementById("statusMediaName").textContent=item.media_url?"Mevcut medya korunacak":"İsteğe bağlı";piaStatusBackground=item.background||"#1f2a44";document.querySelectorAll("[data-status-bg]").forEach(btn=>btn.classList.toggle("active",btn.dataset.statusBg===piaStatusBackground));await loadStatusAudience();document.getElementById("statusAudienceMode").value=item.audience_mode||"friends";renderStatusAudience((item.audience_user_ids||[]).map(String));document.getElementById("statusAudienceList").classList.toggle("hidden",item.audience_mode!=="selected");document.getElementById("statusViewerModal").classList.add("hidden");document.getElementById("statusCreateModal").classList.remove("hidden");document.getElementById("statusCreateModal").style.zIndex="10020";}
 function closePiaStatusViewer() {
     clearTimeout(piaStatusTimer);
     clearInterval(piaStatusCountdown);clearTimeout(piaStatusHoldTimer);piaStatusPaused=false;
@@ -3569,7 +3574,15 @@ document.getElementById("statusOwnBtn")?.addEventListener("click", () => {
 document.getElementById("closeStatusCreate")?.addEventListener("click", () => document.getElementById("statusCreateModal").classList.add("hidden"));
 document.getElementById("publishStatusBtn")?.addEventListener("click", publishPiaStatus);
 document.getElementById("statusMediaInput")?.addEventListener("change", event => {
-    const files = Array.from(event.target.files || []); document.getElementById("statusMediaName").textContent = files.length ? files.length + " medya seçildi" : "İsteğe bağlı"; updateStatusComposerPreview();
+    const incoming = Array.from(event.target.files || []);
+    const remaining = Math.max(0, 10 - piaStatusSelectedFiles.length);
+    piaStatusSelectedFiles = piaStatusSelectedFiles.concat(incoming.slice(0, remaining));
+    const transfer = new DataTransfer();
+    piaStatusSelectedFiles.forEach(file => transfer.items.add(file));
+    event.target.files = transfer.files;
+    document.getElementById("statusMediaName").textContent = piaStatusSelectedFiles.length ? piaStatusSelectedFiles.length + " medya seçildi" : "İsteğe bağlı";
+    if (incoming.length > remaining) toast("En fazla 10 medya ekleyebilirsin.");
+    updateStatusComposerPreview();
 });
 document.getElementById("statusMediaQueue")?.addEventListener("click",event=>{const button=event.target.closest("[data-remove-status-media]");if(button)removeStatusMediaAt(Number(button.dataset.removeStatusMedia));});
 document.getElementById("statusTextInput")?.addEventListener("input", () => { document.getElementById("statusMediaEditor")?.classList.toggle("has-caption", !!document.getElementById("statusTextInput").value.trim()); });

@@ -1824,7 +1824,9 @@ function createMessageActions(message, isMine) {
     trigger.type = "button";
     trigger.className = "message-menu-trigger";
     trigger.textContent = "⋯";
-    trigger.title = "Mesaj işlemleri";
+    trigger.setAttribute("aria-label", "Mesaj işlemleri");
+    trigger.setAttribute("aria-haspopup", "true");
+    trigger.setAttribute("aria-expanded", "false");
 
     const menu = document.createElement("div");
     menu.className = "message-action-menu hidden";
@@ -1930,7 +1932,10 @@ function createMessageActions(message, isMine) {
             if (item !== menu) item.classList.add("hidden");
         });
 
+        const willOpen = menu.classList.contains("hidden");
         menu.classList.toggle("hidden");
+        trigger.setAttribute("aria-expanded", String(willOpen));
+        wrapper.classList.toggle("is-open", willOpen);
     });
 
     menu.addEventListener("click", event => event.stopPropagation());
@@ -1940,6 +1945,10 @@ function createMessageActions(message, isMine) {
             if (!event.target.closest(".message-action-wrapper")) {
                 document.querySelectorAll(".message-action-menu").forEach(item => {
                     item.classList.add("hidden");
+                });
+                document.querySelectorAll(".message-action-wrapper").forEach(item => {
+                    item.classList.remove("is-open");
+                    item.querySelector(".message-menu-trigger")?.setAttribute("aria-expanded", "false");
                 });
             }
         });

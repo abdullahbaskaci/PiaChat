@@ -1217,3 +1217,61 @@ html[data-pia-theme="dark"] .pia-search-bar input { background: #2a3942 !importa
     padding: 7px 11px !important;
     font-size: 11px !important;
 }
+
+
+/* PiaChat 1.2.6 - Etkilesimli alanlarda mobil uygulama hissi */
+/* Buton ve tiklanabilir kontrollerde metin imleci/secimi olusmasin. */
+#app button,
+#app a,
+#app [role="button"],
+#app [onclick],
+#app .tab,
+#app .friend-nav,
+#app .conversation-item,
+#app .profile-menu-item,
+#app .clickable,
+#app .action-menu,
+#app .action-menu *,
+#app .dropdown-menu,
+#app .dropdown-menu *,
+#friendsPanel button,
+#friendsPanel a,
+#friendsPanel [role="button"],
+#friendsPanel .friend-nav,
+.conversation-info-panel button,
+.conversation-info-panel a,
+.conversation-info-panel [role="button"],
+button,
+a,
+[role="button"],
+[onclick],
+.tab,
+.friend-nav,
+.conversation-item,
+.profile-menu-item,
+.clickable {
+    -webkit-user-select: none !important;
+    -moz-user-select: none !important;
+    -ms-user-select: none !important;
+    user-select: none !important;
+    -webkit-touch-callout: none !important;
+    -webkit-tap-highlight-color: transparent !important;
+    caret-color: transparent !important;
+    touch-action: manipulation;
+}
+/* Yazı yazılan ve düzenlenebilir alanlarda normal seçim/imleç korunsun. */
+input,
+textarea,
+select,
+[contenteditable="true"],
+[contenteditable=""],
+.message-text,
+.message-content,
+.selectable-text {
+    -webkit-user-select: text !important;
+    -moz-user-select: text !important;
+    -ms-user-select: text !important;
+    user-select: text !important;
+    -webkit-touch-callout: default !important;
+    caret-color: auto !important;
+}

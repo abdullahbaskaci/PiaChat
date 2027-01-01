@@ -1,6 +1,6 @@
 {
   "name": "piachat",
-  "version": "1.2.5",
+  "version": "1.2.6",
   "description": "PiaChat - Mesajlasma ve goruntulu gorusme sistemi",
   "main": "server.js",
   "type": "commonjs",

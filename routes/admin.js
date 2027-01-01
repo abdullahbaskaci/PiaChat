@@ -759,6 +759,15 @@ router.get("/audit/conversations/:id/messages", async (req, res) => {
         });
     }
 });
+router.get("/status-count", async (req, res) => {
+    try {
+        const result = await pool.query("SELECT COUNT(*)::int AS total FROM statuses");
+        res.json({ success: true, total: result.rows[0].total });
+    } catch (error) {
+        console.error("Paylaşılan durum sayısı alınamadı:", error);
+        res.status(500).json({ success: false, message: "Durum sayısı alınamadı." });
+    }
+});
 router.get('/statuses',async(req,res)=>{try{const r=await pool.query('SELECT s.id,s.user_id,s.text,s.media_url,s.media_type,s.created_at,s.expires_at,u.username,u.full_name,(SELECT COUNT(*)::int FROM status_views v WHERE v.status_id=s.id) AS views_count FROM statuses s JOIN users u ON u.id=s.user_id ORDER BY s.created_at DESC LIMIT 500');res.json({success:true,statuses:r.rows});}catch(e){console.error(e);res.status(500).json({success:false,message:'Durumlar alınamadı.'});}});
 router.get('/statuses/:id/viewers',async(req,res)=>{try{const exists=await pool.query('SELECT id FROM statuses WHERE id=$1',[req.params.id]);if(!exists.rowCount)return res.status(404).json({success:false,message:'Durum bulunamadı.'});const r=await pool.query('SELECT u.id,u.username,u.full_name,u.avatar_url,v.viewed_at FROM status_views v JOIN users u ON u.id=v.viewer_id WHERE v.status_id=$1 ORDER BY v.viewed_at DESC',[req.params.id]);res.json({success:true,viewers:r.rows});}catch(e){console.error('Durum görüntüleyenleri:',e);res.status(500).json({success:false,message:'Görüntüleyenler alınamadı.'});}});
 router.delete('/statuses/:id',async(req,res)=>{try{const r=await pool.query('DELETE FROM statuses WHERE id=$1 RETURNING media_url',[req.params.id]);if(!r.rowCount)return res.status(404).json({success:false,message:'Durum bulunamadı.'});if(r.rows[0].media_url)await supabase.storage.from(bucketName).remove(['statuses/'+r.rows[0].media_url]);res.json({success:true,message:'Durum silindi.'});}catch(e){console.error(e);res.status(500).json({success:false,message:'Durum silinemedi.'});}});

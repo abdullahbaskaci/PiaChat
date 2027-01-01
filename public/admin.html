@@ -664,7 +664,9 @@ body.audit-view #auditMessages {
     <div class="stat-top"><span>Çevrimiçi Kullanıcı</span><span class="stat-icon">●</span></div>
     <div class="stat-number" id="onlineTotal">0</div>
     <div class="stat-note">Listeyi görmek için tıklayın</div>
-   </div>  </section>
+   </div>
+   <div class="stat"><div class="stat-top"><span>Paylaşılan Durum</span><span class="stat-icon">◉</span></div><div class="stat-number" id="statusTotal">-</div><div class="stat-note">Toplam paylaşılan durum sayısı</div></div>
+  </section>
 
   <section class="panel" id="onlinePanel" style="display:none;margin-bottom:25px">
  <div class="panel-head">
@@ -936,6 +938,12 @@ async function load(){
   $("total").textContent=adminUsers.length;
   $("active").textContent=adminUsers.filter(u=>u.is_active).length;
   $("passive").textContent=adminUsers.filter(u=>!u.is_active).length;
+  try {
+   const statusCount = await api("/api/admin/status-count");
+   $("statusTotal").textContent = Number(statusCount.total || 0).toLocaleString("tr-TR");
+  } catch (error) {
+   $("statusTotal").textContent = "—";
+  }
   renderUsers();
   await loadPendingRegistrations();
  }catch(e){showMessage(e.message,"error");}

@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/css/chat.css">
-<link rel="stylesheet" href="/css/enhancements.css?v=1.1.9">
+<link rel="stylesheet" href="/css/enhancements.css?v=1.2.0">
 </head>
 <body>
 
@@ -40,18 +40,24 @@
         <small>Çevrimiçi</small>
     </div>
 
-    <button type="button" id="notificationBellBtn"
-        class="notification-bell-btn" aria-label="Bildirimleri aç" title="Bildirimleri aç">
-    </button>
+    <div class="profile-quick-actions">
+        <button type="button" id="notificationBellBtn"
+            class="notification-bell-btn" aria-label="Bildirimleri aç" title="Bildirimleri aç">
+        </button>
+        <button type="button" id="addFriendQuickBtn"
+            class="add-friend-quick-btn" aria-label="Arkadaş ekle" title="Arkadaş ekle">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+                <circle cx="10" cy="7" r="4"/>
+                <path d="M19 8v6M16 11h6"/>
+            </svg>
+        </button>
+    </div>
 
     <div class="profile-menu hidden" id="profileMenu">
         <button type="button" class="profile-menu-item" id="myProfileBtn">
             <span class="profile-menu-icon">●</span>
             <span>Profilim</span>
-        </button>
-        <button type="button" class="profile-menu-item" id="newFriendBtn">
-            <span class="profile-menu-icon">+</span>
-            <span>Yeni arkadaş ekle</span>
         </button>
 
         <a href="/admin.html" id="adminPanelLink" class="profile-menu-item hidden">
@@ -331,8 +337,8 @@
 
 <script src="/socket.io/socket.io.js"></script>
 <script src="/js/chat.js"></script>
-<script src="/js/enhancements.js?v=1.1.9"></script>
-<script src="/js/version.js?v=1.1.9"></script>
+<script src="/js/enhancements.js?v=1.2.0"></script>
+<script src="/js/version.js?v=1.2.0"></script>
 
 
 <script>

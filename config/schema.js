@@ -109,24 +109,6 @@ module.exports = async function ensureDatabaseSchema(pool) {
         await client.query("CREATE INDEX IF NOT EXISTS idx_access_event_logs_user ON access_event_logs (user_id, created_at DESC)");
         await client.query("CREATE INDEX IF NOT EXISTS idx_access_event_logs_type ON access_event_logs (event_type, created_at DESC)");
 
-        await client.query(`
-            CREATE TABLE IF NOT EXISTS meeting_rooms (
-                id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-                code VARCHAR(24) NOT NULL UNIQUE,
-                title VARCHAR(120) NOT NULL,
-                host_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-                room_type VARCHAR(16) NOT NULL DEFAULT 'meeting' CHECK (room_type IN ('meeting','webinar')),
-                visibility VARCHAR(16) NOT NULL DEFAULT 'link' CHECK (visibility IN ('link','private')),
-                max_participants INTEGER NOT NULL DEFAULT 100 CHECK (max_participants BETWEEN 2 AND 1000),
-                status VARCHAR(16) NOT NULL DEFAULT 'scheduled' CHECK (status IN ('scheduled','live','ended')),
-                scheduled_at TIMESTAMPTZ,
-                created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-                started_at TIMESTAMPTZ,
-                ended_at TIMESTAMPTZ
-            )
-        `);
-        await client.query("CREATE INDEX IF NOT EXISTS idx_meeting_rooms_host_created ON meeting_rooms(host_id, created_at DESC)");
-        await client.query("CREATE INDEX IF NOT EXISTS idx_meeting_rooms_status_created ON meeting_rooms(status, created_at DESC)");
         await client.query("COMMIT");
         const inventory = await client.query(`
             SELECT table_name, column_name, data_type

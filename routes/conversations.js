@@ -59,6 +59,7 @@ router.get("/", async (req, res) => {
                 c.id,
                 c.title,
                 c.type,
+                c.created_by,
                 c.created_at,
 
                 (
@@ -327,12 +328,26 @@ router.post("/group", async (req, res) => {
     try {
         await client.query("BEGIN");
 
+        if (memberIds.includes(req.user.id)) {
+            await client.query("ROLLBACK");
+            return res.status(400).json({ success: false, message: "Kendinizi tekrar seçemezsiniz." });
+        }
         const validUsers = await client.query(`
-            SELECT id
-            FROM users
-            WHERE id = ANY($1::uuid[])
-              AND is_active = TRUE
-        `, [memberIds]);
+            SELECT u.id
+            FROM users u
+            WHERE u.id = ANY($2::uuid[])
+              AND u.is_active = TRUE
+              AND EXISTS (
+                  SELECT 1 FROM friendships f
+                  WHERE f.user_a = LEAST($1::uuid, u.id)
+                    AND f.user_b = GREATEST($1::uuid, u.id)
+              )
+              AND NOT EXISTS (
+                  SELECT 1 FROM user_blocks b
+                  WHERE (b.blocker_id = $1 AND b.blocked_id = u.id)
+                     OR (b.blocker_id = u.id AND b.blocked_id = $1)
+              )
+        `, [req.user.id, memberIds]);
 
         if (validUsers.rowCount !== memberIds.length) {
             await client.query("ROLLBACK");
@@ -361,6 +376,12 @@ router.post("/group", async (req, res) => {
 
         await client.query("COMMIT");
 
+        const io = req.app.get("io");
+        for (const userId of allMembers) {
+            if (String(userId) !== String(req.user.id)) {
+                io?.to("user:" + userId).emit("conversation_added", { conversation_id: conversationId });
+            }
+        }
         res.status(201).json({
             success: true,
             conversation_id: conversationId

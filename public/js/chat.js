@@ -1456,6 +1456,79 @@ function renderUsers() {
     });
 }
 
+
+let groupFriendsCache = [];
+function openGroupCreateModal() {
+    const modal = document.getElementById("groupCreateModal");
+    if (!modal) return;
+    modal.classList.remove("hidden");
+    document.getElementById("groupTitleInput").value = "";
+    document.getElementById("groupCreateError").textContent = "";
+    document.getElementById("groupFriendsList").innerHTML = '<div class="empty-list">Arkadaşlar yükleniyor...</div>';
+    document.getElementById("groupSelectedCount").textContent = "0 kişi seçildi";
+    loadGroupFriends();
+    window.setTimeout(() => document.getElementById("groupTitleInput")?.focus(), 40);
+}
+function closeGroupCreateModal() {
+    document.getElementById("groupCreateModal")?.classList.add("hidden");
+}
+function renderGroupFriendChoices() {
+    const list = document.getElementById("groupFriendsList");
+    if (!list) return;
+    if (!groupFriendsCache.length) {
+        list.innerHTML = '<div class="empty-list">Grup oluşturmak için önce arkadaş eklemelisin.</div>';
+        return;
+    }
+    list.innerHTML = groupFriendsCache.map(user => {
+        const name = user.full_name || user.username || "Kullanıcı";
+        const avatar = user.avatar_url ? '<img src="' + safeText(user.avatar_url) + '" alt="">' : '<span>' + safeText(initials(name)) + '</span>';
+        return '<label class="group-friend-option"><input type="checkbox" value="' + safeText(user.id) + '"><span class="group-friend-avatar">' + avatar + '</span><span class="group-friend-name"><strong>' + safeText(name) + '</strong><small>@' + safeText(user.username || "") + '</small></span><span class="group-friend-check">✓</span></label>';
+    }).join("");
+    list.querySelectorAll('input[type="checkbox"]').forEach(input => input.addEventListener("change", updateGroupSelectedCount));
+}
+async function loadGroupFriends() {
+    try {
+        const data = await api("/api/friends");
+        groupFriendsCache = data.friends || [];
+        renderGroupFriendChoices();
+    } catch (error) {
+        document.getElementById("groupFriendsList").innerHTML = '<div class="empty-list">' + safeText(error.message || "Arkadaşlar yüklenemedi.") + '</div>';
+    }
+}
+function updateGroupSelectedCount() {
+    const count = document.querySelectorAll("#groupFriendsList input[type='checkbox']:checked").length;
+    const label = document.getElementById("groupSelectedCount");
+    if (label) label.textContent = count + " kişi seçildi";
+}
+async function submitGroupCreate(event) {
+    event.preventDefault();
+    const title = document.getElementById("groupTitleInput").value.trim();
+    const user_ids = [...document.querySelectorAll("#groupFriendsList input[type='checkbox']:checked")].map(input => input.value);
+    const button = document.getElementById("submitGroupCreate");
+    const errorBox = document.getElementById("groupCreateError");
+    errorBox.textContent = "";
+    if (!title) { errorBox.textContent = "Grup adı gerekli."; return; }
+    if (!user_ids.length) { errorBox.textContent = "En az bir arkadaş seçmelisin."; return; }
+    button.disabled = true;
+    button.textContent = "Oluşturuluyor...";
+    try {
+        const data = await api("/api/conversations/group", {
+            method: "POST",
+            body: JSON.stringify({ title, user_ids })
+        });
+        closeGroupCreateModal();
+        await loadConversations();
+        const conversation = conversations.find(item => String(item.id) === String(data.conversation_id));
+        if (conversation) await openConversation(conversation);
+        toast("Grup oluşturuldu.");
+    } catch (error) {
+        errorBox.textContent = error.message || "Grup oluşturulamadı.";
+    } finally {
+        button.disabled = false;
+        button.textContent = "Grubu oluştur";
+    }
+}
+
 // Birebir sohbet başlat
 let activeFriendView = "friends";
 let friendSearchTimer = null;
@@ -2513,6 +2586,9 @@ async function sendAttachment() {
     }
 }
 
+// Yeni gruba eklendiğinde sohbet listesini yenile
+socket.on("conversation_added", () => { loadConversations().catch(() => {}); });
+
 // Yeni mesaj geldiğinde
 socket.on("new_message", message => {
     if (String(message.sender_id) !== String(currentUser?.id)) {
@@ -2630,8 +2706,13 @@ document.getElementById("messageInput")
         }
     });
 
-// Yeni sohbet butonu
+// Yeni sohbet ve grup oluşturma
 document.getElementById("newChatBtn")?.addEventListener("click", openFriendFinderModal);
+document.getElementById("createGroupBtn")?.addEventListener("click", openGroupCreateModal);
+document.getElementById("closeGroupCreate")?.addEventListener("click", closeGroupCreateModal);
+document.getElementById("cancelGroupCreate")?.addEventListener("click", closeGroupCreateModal);
+document.getElementById("groupCreateModal")?.addEventListener("click", event => { if (event.target.id === "groupCreateModal") closeGroupCreateModal(); });
+document.getElementById("groupCreateForm")?.addEventListener("submit", submitGroupCreate);
 
 // Sekmeler
 document.querySelectorAll(".tab").forEach(button => {

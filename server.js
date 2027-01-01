@@ -27,7 +27,7 @@ app.use(helmet({
         useDefaults: true,
         directives: {
             defaultSrc: ["'self'"],
-            scriptSrc: ["'self'", "'unsafe-inline'", "https://cdn.jsdelivr.net","'self'", "'unsafe-inline'"],
+            scriptSrc: ["'self'", "'unsafe-inline'"],
             // Yönetici panelindeki mevcut satır içi onclick/onerror vb. için.
             scriptSrcAttr: ["'unsafe-inline'"],
             styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
@@ -90,7 +90,6 @@ app.use("/api/push", require("./routes/push"));
 app.use("/api/admin", require("./routes/admin"));
 app.use("/api/uploads", require("./routes/uploads"));
 app.use("/api/status", require("./routes/status"));
-app.use("/api/meetings", require("./routes/meetings"));
 
 // Sağlık kontrolü
 app.get("/api/version", (req, res) => {

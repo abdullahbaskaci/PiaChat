@@ -5461,3 +5461,90 @@ textarea {
         font-size: 12.5px !important;
     }
 }
+
+
+/* PIA 1.3.7 — iOS uzun basma ve dar arama/işlem kartları */
+.message {
+    -webkit-touch-callout: none !important;
+    -webkit-user-select: none !important;
+    user-select: none !important;
+    touch-action: pan-y !important;
+}
+.message-action-menu {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    width: max-content !important;
+    min-width: 0 !important;
+    max-width: min(205px, calc(100vw - 32px)) !important;
+    padding: 4px !important;
+}
+.message-action-item {
+    display: inline-flex !important;
+    align-self: flex-start !important;
+    width: max-content !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    min-height: 31px !important;
+    padding: 5px 8px !important;
+    gap: 7px !important;
+    font-size: 12px !important;
+    white-space: nowrap !important;
+}
+.message-action-icon {
+    width: 18px !important;
+    min-width: 18px !important;
+    height: 18px !important;
+    flex: 0 0 18px !important;
+}
+.message-list > .call-history-item {
+    width: fit-content !important;
+    max-width: min(260px, 76%) !important;
+    min-height: 0 !important;
+    padding: 7px 10px !important;
+    gap: 8px !important;
+    margin-top: 6px !important;
+    margin-bottom: 6px !important;
+    border-radius: 12px !important;
+}
+.message-list > .call-history-item .call-history-icon {
+    width: 27px !important;
+    height: 27px !important;
+    flex-basis: 27px !important;
+    font-size: 15px !important;
+}
+.message-list > .call-history-item .call-history-details {
+    flex: 0 1 auto !important;
+    min-width: 0 !important;
+}
+.message-list > .call-history-item .call-history-details strong {
+    font-size: 11.5px !important;
+}
+.message-list > .call-history-item .call-history-details small,
+.message-list > .call-history-item time {
+    font-size: 10px !important;
+}
+@media (max-width: 700px), (hover: none) {
+    .message-action-menu {
+        position: fixed !important;
+        top: auto !important;
+        right: 50% !important;
+        bottom: max(12px, env(safe-area-inset-bottom)) !important;
+        left: auto !important;
+        width: max-content !important;
+        min-width: 0 !important;
+        max-width: calc(100vw - 36px) !important;
+        transform: translateX(50%) !important;
+        align-items: flex-start !important;
+    }
+    .message-action-item {
+        width: max-content !important;
+        align-self: flex-start !important;
+        min-height: 32px !important;
+        padding: 5px 8px !important;
+        font-size: 12px !important;
+    }
+    .message-list > .call-history-item {
+        max-width: min(245px, 72%) !important;
+    }
+}

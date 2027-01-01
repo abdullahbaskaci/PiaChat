@@ -582,7 +582,7 @@ function renderConversationInfoPanel() {
             </div>
             <div class="conversation-info-section">
                 <div class="group-members-head"><strong>Katılımcılar (${participants.length + 1})</strong>${canManageGroup ? '<button type="button" id="addGroupMembersBtn">＋ Katılımcı ekle</button>' : ""}</div>
-                <div id="groupAddMembersArea" class="group-add-members-area hidden"><div id="groupAddFriendsList"></div><button type="button" id="confirmAddGroupMembersBtn">Seçilenleri ekle</button></div>
+                <div id="groupAddMembersArea" class="group-add-form-overlay hidden" aria-hidden="true"><form id="groupAddMembersForm" class="group-add-form" role="dialog" aria-modal="true" aria-labelledby="groupAddFormTitle"><div class="group-add-form-head"><div><strong id="groupAddFormTitle">Gruba katılımcı ekle</strong><small>Eklemek istediğiniz arkadaşları seçin.</small></div><button type="button" id="cancelAddGroupMembersBtn" aria-label="Formu kapat">×</button></div><input type="search" id="groupAddSearch" class="group-add-search" placeholder="Arkadaşlarda ara..." autocomplete="off"><div id="groupAddSelectionCount" class="group-add-selection-count">0 kişi seçildi</div><div id="groupAddFriendsList" class="group-add-friends-list"></div><div class="group-add-form-actions"><button type="button" id="cancelAddGroupMembersBtnBottom" class="group-add-cancel">Vazgeç</button><button type="submit" id="confirmAddGroupMembersBtn" class="group-add-submit" disabled>Gruba ekle</button></div></form></div>
                 <div class="conversation-info-members">
                     ${participants.map(user => {
                         const name = user.full_name || user.username || "Kullanıcı";
@@ -667,13 +667,79 @@ function renderConversationInfoPanel() {
 
 
     content.querySelector("#addGroupMembersBtn")?.addEventListener("click", async () => {
-        const area=content.querySelector("#groupAddMembersArea");area?.classList.toggle("hidden");const list=content.querySelector("#groupAddFriendsList");
-        if(!area||area.classList.contains("hidden")||area.dataset.loaded==="true")return;
-        try{const data=await api("/api/friends");const existing=new Set((currentConversation.participants||[]).map(user=>String(user.id)));existing.add(String(currentUser?.id));const choices=(data.friends||[]).filter(user=>!existing.has(String(user.id)));list.innerHTML=choices.length?choices.map(user=>'<label class="group-add-friend-option"><input type="checkbox" value="'+safeText(user.id)+'"><span>'+safeText(user.full_name||user.username||"Kullanıcı")+'</span></label>').join(""):'<div class="empty-list">Eklenecek yeni arkadaş bulunamadı.</div>';area.dataset.loaded="true";}catch(error){list.textContent=error.message||"Arkadaşlar yüklenemedi.";}
+        const area = content.querySelector("#groupAddMembersArea");
+        const list = content.querySelector("#groupAddFriendsList");
+        const search = content.querySelector("#groupAddSearch");
+        if (!area || !list) return;
+        area.classList.remove("hidden");
+        area.setAttribute("aria-hidden", "false");
+        if (area.dataset.loaded !== "true") {
+            list.innerHTML = '<div class="group-add-loading">Arkadaşlar yükleniyor...</div>';
+            try {
+                const data = await api("/api/friends");
+                const existing = new Set((currentConversation?.participants || []).map(user => String(user.id)));
+                existing.add(String(currentUser?.id));
+                const choices = (data.friends || []).filter(user => !existing.has(String(user.id)));
+                list.innerHTML = choices.length ? choices.map(user => {
+                    const name = user.full_name || user.username || "Kullanıcı";
+                    const avatar = user.avatar_url
+                        ? '<img src="' + safeText(user.avatar_url) + '" alt="">'
+                        : '<span>' + safeText(initials(name)) + '</span>';
+                    return '<label class="group-add-friend-option"><input type="checkbox" value="' + safeText(user.id) + '"><span class="group-add-friend-avatar">' + avatar + '</span><span class="group-add-friend-name"><strong>' + safeText(name) + '</strong><small>@' + safeText(user.username || "") + '</small></span><span class="group-add-checkmark">✓</span></label>';
+                }).join("") : '<div class="empty-list">Eklenecek yeni arkadaş bulunamadı.</div>';
+                area.dataset.loaded = "true";
+            } catch (error) {
+                list.textContent = error.message || "Arkadaşlar yüklenemedi.";
+            }
+        }
+        if (search) { search.value = ""; search.focus(); }
+        updateGroupAddSelection();
     });
-    content.querySelector("#confirmAddGroupMembersBtn")?.addEventListener("click",async event=>{
-        const button=event.currentTarget;const user_ids=[...content.querySelectorAll("#groupAddFriendsList input:checked")].map(input=>input.value);if(!user_ids.length)return toast("Önce eklenecek arkadaşları seç.");button.disabled=true;
-        try{const result=await api('/api/conversations/'+encodeURIComponent(currentConversation.id)+'/members',{method:"POST",body:{user_ids}});currentConversation.participants=[...(currentConversation.participants||[]),...(result.users||[])];renderConversationInfoPanel();await loadConversations();toast("Katılımcılar gruba eklendi.");}catch(error){toast(error.message||"Katılımcılar eklenemedi.");}finally{button.disabled=false;}
+    function updateGroupAddSelection() {
+        const area = content.querySelector("#groupAddMembersArea");
+        const list = content.querySelector("#groupAddFriendsList");
+        const search = content.querySelector("#groupAddSearch");
+        const count = content.querySelector("#groupAddSelectionCount");
+        const submit = content.querySelector("#confirmAddGroupMembersBtn");
+        if (!area || !list) return;
+        const query = String(search?.value || "").trim().toLocaleLowerCase("tr-TR");
+        list.querySelectorAll(".group-add-friend-option").forEach(option => {
+            const label = option.querySelector(".group-add-friend-name")?.textContent || option.textContent;
+            option.classList.toggle("is-filtered-out", !!query && !label.toLocaleLowerCase("tr-TR").includes(query));
+        });
+        const selected = list.querySelectorAll('input[type="checkbox"]:checked').length;
+        if (count) count.textContent = selected + " kişi seçildi";
+        if (submit) submit.disabled = selected === 0;
+    }
+    const closeGroupAddForm = () => {
+        const area = content.querySelector("#groupAddMembersArea");
+        if (!area) return;
+        area.classList.add("hidden");
+        area.setAttribute("aria-hidden", "true");
+    };
+    content.querySelector("#cancelAddGroupMembersBtn")?.addEventListener("click", closeGroupAddForm);
+    content.querySelector("#cancelAddGroupMembersBtnBottom")?.addEventListener("click", closeGroupAddForm);
+    content.querySelector("#groupAddSearch")?.addEventListener("input", updateGroupAddSelection);
+    content.querySelector("#groupAddFriendsList")?.addEventListener("change", updateGroupAddSelection);
+    content.querySelector("#groupAddMembersForm")?.addEventListener("submit", async event => {
+        event.preventDefault();
+        const button = content.querySelector("#confirmAddGroupMembersBtn");
+        const user_ids = [...content.querySelectorAll("#groupAddFriendsList input:checked")].map(input => input.value);
+        if (!user_ids.length) return;
+        button.disabled = true;
+        button.textContent = "Ekleniyor...";
+        try {
+            const result = await api('/api/conversations/' + encodeURIComponent(currentConversation.id) + '/members', { method: "POST", body: { user_ids } });
+            currentConversation.participants = [...(currentConversation.participants || []), ...(result.users || [])];
+            closeGroupAddForm();
+            renderConversationInfoPanel();
+            await loadConversations();
+            toast("Katılımcılar gruba eklendi.");
+        } catch (error) {
+            toast(error.message || "Katılımcılar eklenemedi.");
+        } finally {
+            if (button.isConnected) { button.disabled = false; button.textContent = "Gruba ekle"; updateGroupAddSelection(); }
+        }
     });
     content.querySelector("#leaveGroupBtn")?.addEventListener("click",async()=>{
         if(!window.confirm("Bu gruptan ayrılmak istediğinize emin misiniz?"))return;

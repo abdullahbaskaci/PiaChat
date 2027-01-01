@@ -576,7 +576,7 @@ function renderConversationInfoPanel() {
                 <span>Grup sohbeti</span>
             </div>
             <div class="conversation-info-section">
-                <strong>Katılımcılar (${participants.length})</strong>
+                <strong>Katılımcılar (${participants.length + 1})</strong>
                 <div class="conversation-info-members">
                     ${participants.map(user => {
                         const name = user.full_name || user.username || "Kullanıcı";
@@ -1517,6 +1517,12 @@ async function submitGroupCreate(event) {
             body: JSON.stringify({ title, user_ids })
         });
         closeGroupCreateModal();
+        activeTab = "chats";
+        document.querySelectorAll(".tab").forEach(tab => tab.classList.toggle("active", tab.dataset.tab === "chats"));
+        conversationList.classList.remove("hidden");
+        userList.classList.add("hidden");
+        archivedList.classList.add("hidden");
+        document.getElementById("friendsPanel")?.classList.add("hidden");
         await loadConversations();
         const conversation = conversations.find(item => String(item.id) === String(data.conversation_id));
         if (conversation) await openConversation(conversation);

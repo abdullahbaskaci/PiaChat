@@ -1243,7 +1243,13 @@ html[data-pia-theme="dark"] .pia-search-bar input { background: #2a3942 !importa
 .conversation-info-panel [role="button"],
 button,
 a,
-[role="button"] {
+[role="button"],
+[onclick],
+.tab,
+.friend-nav,
+.conversation-item,
+.profile-menu-item,
+.clickable {
     -webkit-user-select: none !important;
     -moz-user-select: none !important;
     -ms-user-select: none !important;

@@ -1275,3 +1275,31 @@ select,
     -webkit-touch-callout: default !important;
     caret-color: auto !important;
 }
+
+
+/* PiaChat 1.2.7 - Arkadas ve arsiv listelerinde uygulama tipi dokunma */
+#friendsListContent .friend-contact-card,
+#friendsListContent .friend-contact-card *,
+#archivedList .conversation-item,
+#archivedList .conversation-item * {
+    -webkit-user-select: none !important;
+    -moz-user-select: none !important;
+    -ms-user-select: none !important;
+    user-select: none !important;
+    -webkit-touch-callout: none !important;
+    -webkit-tap-highlight-color: transparent !important;
+    caret-color: transparent !important;
+}
+#friendsListContent .friend-contact-card,
+#archivedList .conversation-item {
+    touch-action: manipulation !important;
+}
+/* Arkadas arama kutusu ve diger form alanlari metin secilebilir kalir. */
+#friendsPanel input,
+#friendsPanel textarea,
+#archivedList input,
+#archivedList textarea {
+    -webkit-user-select: text !important;
+    user-select: text !important;
+    caret-color: auto !important;
+}

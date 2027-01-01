@@ -2363,6 +2363,8 @@ function addMessage(message) {
     // Normal metin
     } else {
         content.textContent = message.content || "";
+        element.classList.add("has-text");
+        content.classList.add("message-text-content");
     }
 
     const footer = document.createElement("div");

@@ -3531,7 +3531,7 @@ async function openStatusViews(){
     const item=piaStatusGroup[piaStatusIndex];
     if(!item||String(item.user_id)!==String(currentUser?.id))return;
     const modal=document.getElementById("statusViewsModal"),list=document.getElementById("statusViewsList"),total=document.getElementById("statusViewsTotal");
-    pausePiaStatusPlayback();piaStatusViewsPaused=true;modal.classList.remove("hidden");list.innerHTML='<div class="status-views-empty">Yükleniyor...</div>';
+    piaStatusViewsPaused=false;modal.classList.remove("hidden");list.innerHTML='<div class="status-views-empty">Yükleniyor...</div>';
     try{
         const data=await api("/api/status/"+item.id+"/views");
         const viewers=data.viewers||[];
@@ -3546,7 +3546,7 @@ async function openStatusViews(){
 }
 document.getElementById("statusViewerViews")?.addEventListener("click",openStatusViews);
 document.getElementById("statusViewerViews")?.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();openStatusViews();}});
-function closeStatusViewsModal(){document.getElementById("statusViewsModal").classList.add("hidden");if(piaStatusViewsPaused){piaStatusViewsPaused=false;resumePiaStatusPlayback();}}
+function closeStatusViewsModal(){document.getElementById("statusViewsModal").classList.add("hidden");piaStatusViewsPaused=false;}
 document.getElementById("closeStatusViews")?.addEventListener("click",closeStatusViewsModal);
 document.getElementById("statusViewsModal")?.addEventListener("click",event=>{if(event.target.id==="statusViewsModal")closeStatusViewsModal();});
 

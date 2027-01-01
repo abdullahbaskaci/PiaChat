@@ -6,6 +6,12 @@ const pool = require("../config/database");
 const { sendPushNotification } = require("./push");
 
 const onlineUsers = new Map();
+const callSchemaReady = pool.query(`
+    ALTER TABLE calls ADD COLUMN IF NOT EXISTS missed_at TIMESTAMPTZ
+`).catch(error => {
+    console.error("Arama geçmişi şeması hazırlanamadı:", error);
+    throw error;
+});
 
 function getCookie(header, name) {
     if (!header) return null;
@@ -26,6 +32,44 @@ module.exports = function initializeSocket(server) {
         cors: false,
         maxHttpBufferSize: 1e6
     });
+
+    // Cevaplanmayan aramaları sunucu tarafında 60 saniyede sonlandır.
+    const expireUnansweredCalls = async () => {
+        try {
+            await callSchemaReady;
+            const expired = await pool.query(`
+                UPDATE calls
+                SET status = 'rejected',
+                    missed_at = NOW(),
+                    ended_at = NOW(),
+                    duration_seconds = 0
+                WHERE status = 'ringing'
+                  AND created_at <= NOW() - INTERVAL '60 seconds'
+                RETURNING id, conversation_id
+            `);
+            for (const call of expired.rows) {
+                const participants = await pool.query(`
+                    SELECT user_id FROM call_participants WHERE call_id = $1
+                `, [call.id]);
+                await pool.query(`
+                    UPDATE call_participants
+                    SET left_at = COALESCE(left_at, NOW())
+                    WHERE call_id = $1
+                `, [call.id]);
+                for (const participant of participants.rows) {
+                    io.to("user:" + participant.user_id).emit("call_ended", {
+                        call_id: call.id,
+                        conversation_id: call.conversation_id,
+                        reason: "no_answer"
+                    });
+                }
+            }
+        } catch (error) {
+            console.error("Cevapsız arama zaman aşımı hatası:", error);
+        }
+    };
+    const callExpiryInterval = setInterval(expireUnansweredCalls, 1000);
+    callExpiryInterval.unref?.();
 
     // Socket oturum doğrulama
     io.use(async (socket, next) => {
@@ -73,6 +117,7 @@ module.exports = function initializeSocket(server) {
     });
 
     io.on("connection", async (socket) => {
+        await callSchemaReady;
         const userId = socket.user.id;
 
         const firstConnection = !onlineUsers.has(userId);
@@ -406,6 +451,7 @@ module.exports = function initializeSocket(server) {
         }
         socket.on("call_start", async (payload, callback) => {
             try {
+                await callSchemaReady;
                 const conversationId = payload?.conversation_id;
                 const callType = payload?.call_type;
 
@@ -531,18 +577,25 @@ module.exports = function initializeSocket(server) {
                     throw new Error("Arama bulunamadi veya artik aktif degil.");
                 }
 
+                const acceptedCall = await pool.query(`
+                    UPDATE calls
+                    SET status = 'answered',
+                        answered_at = COALESCE(answered_at, NOW())
+                    WHERE id = $1
+                      AND status IN ('ringing', 'answered')
+                      AND (status = 'answered'
+                           OR created_at > NOW() - INTERVAL '60 seconds')
+                    RETURNING id
+                `, [callId]);
+                if (!acceptedCall.rowCount) {
+                    throw new Error("Aramanın 60 saniyelik süresi doldu.");
+                }
+
                 await pool.query(`
                     UPDATE call_participants
                     SET joined_at = COALESCE(joined_at, NOW())
                     WHERE call_id = $1 AND user_id = $2
                 `, [callId, userId]);
-
-                await pool.query(`
-                    UPDATE calls
-                    SET status = 'answered',
-                        answered_at = COALESCE(answered_at, NOW())
-                    WHERE id = $1 AND status = 'ringing'
-                `, [callId]);
 
                 const participantsResult = await pool.query(`
                     SELECT cp.user_id, u.username, u.full_name
@@ -625,6 +678,19 @@ module.exports = function initializeSocket(server) {
                     busy: !!busy
                 });
 
+                if (call.type !== "group") {
+                    const participants = await pool.query(`
+                        SELECT user_id FROM call_participants WHERE call_id = $1
+                    `, [callId]);
+                    for (const participant of participants.rows) {
+                        io.to("user:" + participant.user_id).emit("call_ended", {
+                            call_id: callId,
+                            conversation_id: call.conversation_id,
+                            reason: busy ? "busy" : "rejected"
+                        });
+                    }
+                }
+
                 if (typeof callback === "function") {
                     callback({ success: true });
                 }
@@ -649,7 +715,7 @@ module.exports = function initializeSocket(server) {
                 const callId = payload?.call_id;
 
                 const result = await pool.query(`
-                    SELECT c.id
+                    SELECT c.id, c.conversation_id
                     FROM calls c
                     JOIN call_participants cp ON cp.call_id = c.id
                     WHERE c.id = $1
@@ -689,7 +755,9 @@ module.exports = function initializeSocket(server) {
                 for (const participant of participants.rows) {
                     io.to("user:" + participant.user_id).emit("call_ended", {
                         call_id: callId,
-                        ended_by: userId
+                        conversation_id: result.rows[0].conversation_id,
+                        ended_by: userId,
+                        reason: "ended"
                     });
                 }
 

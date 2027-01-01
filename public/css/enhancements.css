@@ -1386,3 +1386,132 @@ select,
     display: none !important;
     content: none !important;
 }
+
+
+/* PIA 1.3.12 — modern mesaj eylem ikonlari ve duzenleme penceresi */
+#chatWindow .message-action-menu {
+    width: 196px !important;
+    min-width: 196px !important;
+    padding: 6px !important;
+    border: 1px solid rgba(31,42,68,.09) !important;
+    border-radius: 15px !important;
+    background: rgba(255,255,255,.98) !important;
+    box-shadow: 0 12px 34px rgba(24,35,52,.18) !important;
+}
+#chatWindow .message-action-item {
+    display: flex !important;
+    align-items: center !important;
+    gap: 11px !important;
+    min-height: 40px !important;
+    padding: 7px 10px !important;
+    border-radius: 10px !important;
+    color: #26344a !important;
+    font-size: 13px !important;
+    font-weight: 550 !important;
+    background: transparent !important;
+}
+#chatWindow .message-action-item:active {
+    background: #f1f4f7 !important;
+}
+#chatWindow .message-action-icon {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex: 0 0 28px !important;
+    width: 28px !important;
+    height: 28px !important;
+    border-radius: 9px !important;
+    background: #f2f5f7 !important;
+    color: #526176 !important;
+}
+#chatWindow .message-action-icon svg {
+    display: block;
+    width: 17px;
+    height: 17px;
+}
+#chatWindow .message-action-item.danger {
+    margin-top: 4px !important;
+    border-top: 1px solid #f0eeee !important;
+    color: #c04444 !important;
+}
+#chatWindow .message-action-item.danger .message-action-icon {
+    background: #fff0ef !important;
+    color: #c04444 !important;
+}
+.pia-message-edit-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 10050;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: rgba(18,27,40,.38);
+    backdrop-filter: blur(5px);
+    -webkit-backdrop-filter: blur(5px);
+}
+.pia-message-edit-dialog {
+    width: min(420px, 100%);
+    padding: 18px;
+    border: 1px solid rgba(31,42,68,.08);
+    border-radius: 18px;
+    background: #fff;
+    box-shadow: 0 18px 55px rgba(18,27,40,.22);
+}
+.pia-message-edit-title {
+    margin: 0 0 12px;
+    color: #1f2a44;
+    font-size: 16px;
+    font-weight: 650;
+}
+.pia-message-edit-input {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 112px;
+    max-height: 42vh;
+    resize: vertical;
+    padding: 12px 13px;
+    border: 1px solid #e1e6eb;
+    border-radius: 12px;
+    outline: none;
+    color: #26344a;
+    background: #f8fafb;
+    font: inherit;
+    font-size: 15px;
+    line-height: 1.45;
+}
+.pia-message-edit-input:focus {
+    border-color: #c9a24d;
+    box-shadow: 0 0 0 3px rgba(201,162,77,.13);
+}
+.pia-message-edit-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 13px;
+}
+.pia-message-edit-actions button {
+    min-height: 38px;
+    padding: 0 15px;
+    border: 0;
+    border-radius: 10px;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+}
+.pia-message-edit-cancel {
+    color: #526176;
+    background: #f1f3f5;
+}
+.pia-message-edit-save {
+    color: #fff;
+    background: #39836a;
+}
+.pia-message-edit-save:disabled {
+    opacity: .6;
+}
+@media (max-width: 700px) {
+    .pia-message-edit-dialog { padding: 16px; border-radius: 16px; }
+    #chatWindow .message-action-menu { width: 196px !important; min-width: 196px !important; }
+}

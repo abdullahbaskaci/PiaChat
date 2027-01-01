@@ -1012,7 +1012,7 @@ function setupProfileMenu() {
     const menu = document.getElementById("profileMenu");
     const adminLink = document.getElementById("adminPanelLink");
     const profileLogout = document.getElementById("profileLogoutBtn");
-    const newFriendButton = document.getElementById("newFriendBtn");
+    const addFriendQuickButton = document.getElementById("addFriendQuickBtn");
     const myProfileButton = document.getElementById("myProfileBtn");
 
     if (!avatar || !menu) return;
@@ -1041,7 +1041,8 @@ function setupProfileMenu() {
         avatar.setAttribute("aria-expanded", "false");
     });
 
-    newFriendButton?.addEventListener("click", () => {
+    addFriendQuickButton?.addEventListener("click", event => {
+        event.stopPropagation();
         menu.classList.add("hidden");
         avatar.setAttribute("aria-expanded", "false");
         openFriendsPanel("search");

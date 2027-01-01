@@ -13,8 +13,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/css/chat.css?v=1.3.59">
-<link rel="stylesheet" href="/css/enhancements.css?v=1.3.59">
+<link rel="stylesheet" href="/css/chat.css?v=1.3.60">
+<link rel="stylesheet" href="/css/enhancements.css?v=1.3.60">
 </head>
 <body>
 
@@ -108,19 +108,12 @@
 <div id="archivedList" class="conversation-list hidden"></div>
 
 <section id="friendsPanel" class="friends-panel hidden">
-    
-
+    <div class="friends-panel-head"><div><strong>Arkadaşlar</strong><small>Kişilerini ve isteklerini yönet</small></div><button type="button" id="friendsAddBtn"><span aria-hidden="true">＋</span> Arkadaş ekle</button></div>
     <div class="friends-navigation">
         <button type="button" class="friend-nav active" data-friend-view="friends">Kişilerim <span id="friendCount">(0)</span></button>
         <button type="button" class="friend-nav" data-friend-view="incoming">Gelen İstekler <span id="incomingCount">(0)</span></button>
         <button type="button" class="friend-nav" data-friend-view="outgoing">Gönderilenler <span id="outgoingCount">(0)</span></button>
         <button type="button" class="friend-nav" data-friend-view="blocks">Engellenenler <span id="blocksCount">(0)</span></button>
-    </div>
-
-    <div id="friendSearchArea" class="friend-search-area">
-        <input id="friendSearchInput" type="search"
-               placeholder="Kullan&#305;c&#305; ad&#305; ile ara"
-               autocomplete="off">
     </div>
 
     <div id="friendsListContent" class="friends-list-content">
@@ -137,11 +130,7 @@
             <h2>PiaChat'e Hoş Geldiniz</h2>
             <p>Mesajlaşmaya başlamak için bir işlem seçin.</p>
             <div class="welcome-quick-actions" aria-label="Hızlı işlemler">
-                <button type="button" class="welcome-action-primary" onclick="document.getElementById('searchInput').focus();document.getElementById('searchInput').scrollIntoView({block:'nearest'});">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.2 4.2"/></svg>
-                    <span>Kişi veya sohbet ara</span>
-                </button>
-                <button type="button" onclick="openFriendsPanel('search')">
+                <button type="button" class="welcome-action-primary" onclick="openFriendFinderModal()">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 20v-1.5a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4V20"/><circle cx="9.5" cy="7" r="3.5"/><path d="M19 8v6m-3-3h6"/></svg>
                     <span>Arkadaş bul</span>
                 </button>
@@ -351,6 +340,20 @@
     </div>
 </div>
 
+<div id="friendFinderModal" class="call-modal hidden" role="dialog" aria-modal="true" aria-labelledby="friendFinderTitle">
+    <div class="friend-finder-card">
+        <div class="friend-finder-head">
+            <div><span>PIACHAT · KİŞİLER</span><h3 id="friendFinderTitle">Arkadaş bul</h3><p>Kullanıcı adı veya isimle ara, arkadaşlık isteği gönder.</p></div>
+            <button type="button" id="closeFriendFinder" aria-label="Kapat">×</button>
+        </div>
+        <label class="friend-finder-search">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.2 4.2"/></svg>
+            <input id="friendSearchInput" type="search" placeholder="İsim veya kullanıcı adı yaz..." autocomplete="off">
+        </label>
+        <div id="friendFinderResults" class="friend-finder-results" aria-live="polite"><div class="empty-list">Aramak için en az 2 karakter yazın.</div></div>
+    </div>
+</div>
+
 <div id="statusCreateModal" class="call-modal hidden">
     <div class="status-create-card">
         <div class="status-modal-head"><div class="status-modal-title"><span class="status-modal-kicker">PAYLAŞIM OLUŞTUR</span><strong>Durum paylaş</strong></div><button type="button" id="closeStatusCreate" aria-label="Kapat">×</button></div>
@@ -379,9 +382,9 @@
 <div id="toast" class="toast"></div>
 
 <script src="/socket.io/socket.io.js"></script>
-<script src="/js/chat.js?v=1.3.59"></script>
-<script src="/js/enhancements.js?v=1.3.59"></script>
-<script src="/js/version.js?v=1.3.59"></script>
+<script src="/js/chat.js?v=1.3.60"></script>
+<script src="/js/enhancements.js?v=1.3.60"></script>
+<script src="/js/version.js?v=1.3.60"></script>
 
 
 <script>

@@ -1657,3 +1657,35 @@ body{color:var(--pia-ink);background:var(--pia-canvas)}
  .status-create-section-head{margin-top:14px}
  .status-backgrounds button{width:27px!important;height:27px!important}
 }
+
+
+/* PIA 1.3.60 — tek merkezden arkadaş bulma formu */
+.friends-panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px 16px 12px;border-bottom:1px solid #e8edf2;background:#fff}
+.friends-panel-head>div{display:flex;flex-direction:column;gap:3px}
+.friends-panel-head strong{color:#202b3d;font-size:15px;font-weight:800}
+.friends-panel-head small{color:#657184;font-size:11px}
+.friends-panel-head button{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;border:0;border-radius:10px;background:#1f2a44;color:#fff;font-size:12px;font-weight:750;cursor:pointer}
+.friends-panel-head button span{font-size:18px;line-height:1}
+#friendFinderModal{z-index:10080;padding:18px;background:rgba(13,22,36,.62);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.friend-finder-card{display:flex;flex-direction:column;width:min(470px,calc(100vw - 28px));max-height:min(78dvh,680px);padding:22px;border:1px solid rgba(255,255,255,.8);border-radius:22px;background:#fff;box-shadow:0 26px 80px rgba(8,17,31,.3);overflow:hidden}
+.friend-finder-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:18px}
+.friend-finder-head>div>span{color:#9a7838;font-size:9px;font-weight:850;letter-spacing:.15em}
+.friend-finder-head h3{margin:5px 0 4px;color:#1f2a44;font-size:22px;font-weight:800;letter-spacing:-.03em}
+.friend-finder-head p{margin:0;color:#657184;font-size:12px;line-height:1.5}
+.friend-finder-head>button{flex:0 0 36px;width:36px;height:36px;border:1px solid #e3e8ee;border-radius:11px;background:#f6f8fa;color:#34445a;font-size:23px;cursor:pointer}
+.friend-finder-search{display:flex;align-items:center;gap:10px;min-height:48px;padding:0 14px;border:1px solid #d9e1e9;border-radius:13px;background:#f8fafc}
+.friend-finder-search:focus-within{border-color:#a68a50;box-shadow:0 0 0 3px rgba(201,162,77,.13)}
+.friend-finder-search svg{flex:0 0 19px;width:19px;height:19px;fill:none;stroke:#526176;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.friend-finder-search input{width:100%;min-width:0;border:0;outline:0;background:transparent;color:#202b3d;font:inherit;font-size:14px}
+.friend-finder-search input::placeholder{color:#788496;opacity:1}
+.friend-finder-results{min-height:100px;max-height:calc(min(78dvh,680px) - 150px);margin-top:12px;overflow-y:auto;overscroll-behavior:contain}
+.friend-finder-results .friend-contact-card{background:#fff;border:1px solid #edf0f3;border-radius:13px;margin-bottom:7px}
+.friend-finder-results .friend-actions-toggle{color:#34445a}
+.friend-finder-results .empty-list{padding:28px 12px;color:#657184;text-align:center;font-size:13px}
+@media(max-width:600px){
+ #friendFinderModal{padding:9px}
+ .friend-finder-card{width:calc(100vw - 18px);max-height:calc(100dvh - 18px - env(safe-area-inset-top) - env(safe-area-inset-bottom));padding:18px;border-radius:19px}
+ .friend-finder-head h3{font-size:20px}
+ .friend-finder-results{max-height:calc(100dvh - 210px)}
+ .friends-panel-head{padding:12px}
+}

@@ -1163,7 +1163,7 @@ function setupProfileMenu() {
         event.stopPropagation();
         menu.classList.add("hidden");
         avatar.setAttribute("aria-expanded", "false");
-        openFriendsPanel("search");
+        openFriendFinderModal();
     });
 
     myProfileButton?.addEventListener("click", () => {
@@ -1457,23 +1457,39 @@ function renderUsers() {
 }
 
 // Birebir sohbet başlat
-let activeFriendView = "search";
+let activeFriendView = "friends";
 let friendSearchTimer = null;
 
-async function openFriendsPanel(view = "search") {
-    activeTab = "friends";
+function openFriendFinderModal() {
+    const modal = document.getElementById("friendFinderModal");
+    const input = document.getElementById("friendSearchInput");
+    const results = document.getElementById("friendFinderResults");
+    if (!modal || !input || !results) return;
+    modal.classList.remove("hidden");
+    input.value = "";
+    results.innerHTML = '<div class="empty-list">Aramak için en az 2 karakter yazın.</div>';
+    window.setTimeout(() => input.focus(), 40);
+}
 
+function closeFriendFinderModal() {
+    document.getElementById("friendFinderModal")?.classList.add("hidden");
+}
+
+async function openFriendsPanel(view = "friends") {
+    if (view === "search") {
+        openFriendFinderModal();
+        return;
+    }
+    activeTab = "friends";
     conversationList.classList.add("hidden");
     userList.classList.add("hidden");
     archivedList.classList.add("hidden");
     document.getElementById("friendsPanel").classList.remove("hidden");
     await refreshFriendCounts();
-
     document.querySelectorAll(".tab").forEach(tab => {
         tab.classList.toggle("active", tab.dataset.tab === "friends");
     });
-
-    setFriendView(view);
+    await setFriendView(view);
 }
 
 
@@ -1527,19 +1543,8 @@ async function setFriendView(view) {
         button.classList.toggle("active", button.dataset.friendView === view);
     });
 
-    const searchArea = document.getElementById("friendSearchArea");
-    const searchInput = document.getElementById("friendSearchInput");
     const content = document.getElementById("friendsListContent");
-
-    searchArea.classList.toggle("hidden", view !== "search");
-    content.innerHTML = '<div class="empty-list">Yukleniyor...</div>';
-
-    if (view === "search") {
-        searchInput.value = "";
-        content.innerHTML = '<div class="empty-list">Kullanici adi yazarak arayin.</div>';
-        searchInput.focus();
-        return;
-    }
+    content.innerHTML = '<div class="empty-list">Yükleniyor...</div>';
 
     try {
         let data;
@@ -1563,8 +1568,9 @@ async function setFriendView(view) {
     }
 }
 
-function renderFriendItems(items, type) {
-    const content = document.getElementById("friendsListContent");
+function renderFriendItems(items, type, targetId = "friendsListContent") {
+    const content = document.getElementById(targetId);
+    if (!content) return;
     content.innerHTML = "";
 
     if (!items.length) {
@@ -1621,19 +1627,19 @@ function renderFriendItems(items, type) {
         content.appendChild(row);
     });
 }
-async function searchFriendUsers(term) {
-    const content = document.getElementById("friendsListContent");
-
+async function searchFriendUsers(term, targetId = "friendFinderResults") {
+    const content = document.getElementById(targetId);
+    if (!content) return;
     if (term.trim().length < 2) {
-        content.innerHTML = '<div class="empty-list">En az iki karakter yazin.</div>';
+        content.innerHTML = '<div class="empty-list">Aramak için en az 2 karakter yazın.</div>';
         return;
     }
-
+    content.innerHTML = '<div class="empty-list">Aranıyor...</div>';
     try {
         const data = await api("/api/friends/search?q=" + encodeURIComponent(term.trim()));
-        renderFriendItems(data.users || [], "search");
+        renderFriendItems(data.users || [], "search", targetId);
     } catch (error) {
-        content.innerHTML = "";
+        content.innerHTML = '<div class="empty-list">Arama yapılamadı. Tekrar deneyin.</div>';
         toast(error.message);
     }
 }
@@ -1645,8 +1651,16 @@ document.querySelectorAll(".friend-nav").forEach(button => {
 document.getElementById("friendSearchInput").addEventListener("input", event => {
     clearTimeout(friendSearchTimer);
     const term = event.target.value;
-    friendSearchTimer = setTimeout(() => searchFriendUsers(term), 300);
+    friendSearchTimer = setTimeout(() => searchFriendUsers(term, "friendFinderResults"), 300);
 });
+document.getElementById("closeFriendFinder")?.addEventListener("click", closeFriendFinderModal);
+document.getElementById("friendFinderModal")?.addEventListener("click", event => {
+    if (event.target.id === "friendFinderModal") closeFriendFinderModal();
+});
+document.addEventListener("keydown", event => {
+    if (event.key === "Escape") closeFriendFinderModal();
+});
+document.getElementById("friendsAddBtn")?.addEventListener("click", openFriendFinderModal);
 
 
 // Açık üç nokta işlem menüsünü, menü dışındaki herhangi bir yere basıldığında kapat.
@@ -1662,7 +1676,7 @@ if (!document.documentElement.dataset.friendMenuOutside) {
     document.documentElement.dataset.friendMenuOutside = "1";
 }
 
-document.getElementById("friendsListContent").addEventListener("click", async event => {
+async function handleFriendResultAction(event) {
     const toggle = event.target.closest(".friend-actions-toggle");
     if (toggle) {
         const card = toggle.closest(".friend-contact-card");
@@ -1688,7 +1702,7 @@ document.getElementById("friendsListContent").addEventListener("click", async ev
                 body: JSON.stringify({ user_id: userId })
             });
             toast("Arkadaslik istegi gonderildi.");
-            await searchFriendUsers(document.getElementById("friendSearchInput").value);
+            await searchFriendUsers(document.getElementById("friendSearchInput").value, "friendFinderResults");
         } else if (action === "accept") {
             await api(`/api/friends/requests/${requestId}/accept`, { method: "POST" });
             toast("Arkadaslik istegi kabul edildi.");
@@ -1724,7 +1738,10 @@ document.getElementById("friendsListContent").addEventListener("click", async ev
     } catch (error) {
         toast(error.message || "Islem tamamlanamadi.");
     }
-});
+}
+
+document.getElementById("friendsListContent").addEventListener("click", handleFriendResultAction);
+document.getElementById("friendFinderResults").addEventListener("click", handleFriendResultAction);
 
 socket.on("friend_request_received", () => {
     toast("Yeni bir arkadaşlık isteğiniz var.");
@@ -2614,7 +2631,7 @@ document.getElementById("messageInput")
     });
 
 // Yeni sohbet butonu
-document.getElementById("newChatBtn")?.addEventListener("click", () => openFriendsPanel("search"));
+document.getElementById("newChatBtn")?.addEventListener("click", openFriendFinderModal);
 
 // Sekmeler
 document.querySelectorAll(".tab").forEach(button => {

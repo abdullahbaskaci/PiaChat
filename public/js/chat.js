@@ -591,6 +591,7 @@ function renderConversationInfoPanel() {
                             ? `<img src="${safeText(user.avatar_url)}" alt="">`
                             : safeText(initials(name));
                         const canRemove = String(currentConversation.created_by) === String(currentUser?.id);
+                        const canTransfer = canManageGroup;
                         return `
                             <div class="conversation-info-member">
                                 <div class="conversation-info-member-avatar">${avatar}</div>

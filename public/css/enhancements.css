@@ -1166,3 +1166,24 @@ html[data-pia-theme="dark"] .pia-search-bar input { background: #2a3942 !importa
     }
     .conversation-info-content { min-height: 0 !important; }
 }
+
+
+/* PiaChat 1.2.4 - Kişi bilgileri paneli başlangıçta kapalı olmalı */
+.conversation-info-panel.hidden {
+    display: none !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+}
+.conversation-info-panel:not(.hidden) {
+    display: flex !important;
+    visibility: visible !important;
+    pointer-events: auto !important;
+}
+.conversation-info-panel:not(.hidden) #closeConversationInfoBtn {
+    display: inline-flex !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    pointer-events: auto !important;
+    cursor: pointer !important;
+    z-index: 30 !important;
+}

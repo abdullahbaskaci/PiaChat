@@ -785,15 +785,28 @@ function refreshOpenConversationMedia(message) {
 document.getElementById("conversationInfoBtn")?.addEventListener("click", async () => {
     if (!currentConversation) return;
 
+    const panel = document.getElementById("conversationInfoPanel");
     renderConversationInfoPanel();
-    document.getElementById("conversationInfoPanel")?.classList.remove("hidden");
+    panel?.classList.remove("hidden");
+    panel?.setAttribute("aria-hidden", "false");
 
     await loadConversationMedia();
 });
 
-document.getElementById("closeConversationInfoBtn")?.addEventListener("click", () => {
-    document.getElementById("conversationInfoPanel")?.classList.add("hidden");
-});
+function closeConversationInfoPanel(event) {
+    event?.preventDefault();
+    event?.stopPropagation();
+
+    const panel = document.getElementById("conversationInfoPanel");
+    panel?.classList.add("hidden");
+    panel?.setAttribute("aria-hidden", "true");
+}
+
+document.getElementById("closeConversationInfoBtn")?.addEventListener(
+    "click",
+    closeConversationInfoPanel,
+    true
+);
 
 // Profil avatarini guncelle
 function renderProfileAvatar(element, user) {

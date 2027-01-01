@@ -482,7 +482,7 @@ function createCallHistoryElement(call, inPanel = false) {
     const icon = document.createElement("span");
     icon.className = "call-history-icon";
     icon.setAttribute("aria-hidden", "true");
-    icon.innerHTML = '<svg viewBox="0 0 24 24" focusable="false"><path d="M7.2 3.8 10 7.2 8.1 9.1a14.2 14.2 0 0 0 6.8 6.8l1.9-1.9 3.4 2.8-.8 3.2c-.2.7-.9 1.1-1.6 1C10.2 19.8 4.2 13.8 3 6.2c-.1-.7.3-1.4 1-1.6l3.2-.8Z"/><path d="${outgoing?'M14 4h6v6M20 4l-6 6':'M10 4H4v6M4 4l6 6'}"/></svg>';
+    icon.innerHTML = `<svg viewBox="0 0 24 24" focusable="false"><path d="M7.2 3.8 10 7.2 8.1 9.1a14.2 14.2 0 0 0 6.8 6.8l1.9-1.9 3.4 2.8-.8 3.2c-.2.7-.9 1.1-1.6 1C10.2 19.8 4.2 13.8 3 6.2c-.1-.7.3-1.4 1-1.6l3.2-.8Z"/><path d="${outgoing ? "M14 4h6v6M20 4l-6 6" : "M10 4H4v6M4 4l6 6"}"/></svg>`;
 
     const details = document.createElement("div");
     details.className = "call-history-details";

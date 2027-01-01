@@ -1,5 +1,5 @@
 (() => {
-    const BUILD_VERSION = "1.3.32";
+    const BUILD_VERSION = "1.3.33";
 
     async function checkPiaChatVersion() {
         const element = document.getElementById("piaVersionStatus");

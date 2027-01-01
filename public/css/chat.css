@@ -5942,3 +5942,20 @@ textarea {
 
 /* PIA 1.3.31 */
 .status-viewer-card,.status-viewer-card *,.status-rail,.status-rail *{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important;caret-color:transparent!important}.status-viewer-content{cursor:default;touch-action:pan-y}.status-audience-box{margin:12px 0 14px;padding:12px;border:1px solid #e7e3da;border-radius:13px;background:#faf9f6}.status-audience-box>label{display:block;margin-bottom:8px;font-size:12px;font-weight:700;color:#514d45}.status-audience-box select{width:100%;height:40px;padding:0 10px;border:1px solid #ded9ce;border-radius:9px;background:white;color:#292824}.status-audience-list{max-height:150px;overflow:auto;margin-top:9px;display:grid;gap:5px}.status-audience-person{display:flex;align-items:center;gap:9px;padding:7px 5px;font-size:13px;border-radius:8px}.status-audience-person input{accent-color:#b18a45;width:16px;height:16px}.status-owner-actions{display:flex;gap:7px}.status-owner-actions button{border:0;border-radius:9px;padding:8px 11px;background:#ffffff24;color:white}@media(max-width:700px){.status-owner-actions button{padding:8px 9px;font-size:11px}}
+
+/* PIA 1.3.33 — durum görüntüleyenler listesi */
+.status-viewer-views.status-views-clickable,#statusViewerViews.status-views-clickable{cursor:pointer;text-decoration:underline;text-underline-offset:3px;font-weight:700;padding:7px 10px;border-radius:9px;background:#ffffff20}
+#statusViewerViews.status-views-clickable:active{background:#ffffff38}
+.status-views-card{width:min(420px,calc(100vw - 28px));max-height:min(620px,82dvh);background:#fff;border-radius:18px;overflow:hidden;color:#252525;display:flex;flex-direction:column;box-shadow:0 18px 60px #0004}
+.status-views-header{display:flex;align-items:center;justify-content:space-between;padding:17px 18px;border-bottom:1px solid #eee9e1}
+.status-views-header>div{display:grid;gap:3px}.status-views-header strong{font-size:16px;color:#1f2a44}.status-views-header small{font-size:12px;color:#89847b}
+.status-views-header button{width:34px;height:34px;border:0;border-radius:50%;background:#f1f0ed;color:#555;font-size:23px}
+.status-views-list{overflow-y:auto;padding:7px 12px 12px;min-height:70px}
+.status-viewer-person{display:flex;align-items:center;gap:11px;padding:10px 5px;border-bottom:1px solid #f0eee9}
+.status-viewer-person:last-child{border-bottom:0}
+.status-viewer-person-avatar{width:42px;height:42px;flex:0 0 42px;border-radius:50%;overflow:hidden;background:#1f2a44;color:#fff;display:grid;place-items:center;font-weight:700}
+.status-viewer-person-avatar img{width:100%;height:100%;object-fit:cover}
+.status-viewer-person-info{min-width:0;display:grid;gap:3px;flex:1}.status-viewer-person-info strong{font-size:13px;color:#292929;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.status-viewer-person-info small{font-size:11px;color:#89847b}
+.status-viewer-person time{font-size:10px;color:#8b877f;white-space:nowrap}
+.status-views-empty{padding:28px 14px;text-align:center;color:#89847b;font-size:13px}
+@media(max-width:700px){.status-views-card{width:calc(100vw - 30px);max-height:75dvh;border-radius:16px}}

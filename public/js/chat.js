@@ -3492,7 +3492,14 @@ async function showPiaStatus() {
     }
     if (item.text && item.media_url) content.insertAdjacentHTML("beforeend", '<div class="status-viewer-text status-media-caption">' + safeText(item.text) + '</div>');
     document.getElementById("deleteOwnStatusBtn").classList.toggle("hidden", !own);
-    document.getElementById("statusViewerViews").textContent=own?"Görüntülenme: "+(item.views_count||0):"";document.getElementById("editOwnStatusBtn").classList.toggle("hidden",!own);
+    const viewsButton=document.getElementById("statusViewerViews");
+    viewsButton.textContent=own?"Görüntülenme: "+(item.views_count||0):"";
+    viewsButton.classList.toggle("status-views-clickable",own);
+    viewsButton.setAttribute("role",own?"button":"");
+    viewsButton.setAttribute("tabindex",own?"0":"-1");
+    viewsButton.setAttribute("aria-label",own?"Durumu görenleri görüntüle":"");
+    document.getElementById("editOwnStatusBtn").classList.toggle("hidden",!own);
+    if (!own) api("/api/status/"+item.id+"/view",{method:"POST"}).catch(error=>console.warn("Durum görüntülenmesi kaydedilemedi:",error));
     startPiaStatusPlayback(item.media_type==="video"?15000:5000);
 }
 function startPiaStatusPlayback(duration){clearTimeout(piaStatusTimer);clearInterval(piaStatusCountdown);piaStatusPaused=false;piaStatusRemaining=duration;const fill=document.getElementById("statusViewerProgressFill"),label=document.getElementById("statusViewerRemaining");if(fill){fill.style.transition="none";fill.style.width="0%";}requestAnimationFrame(()=>{if(fill){fill.style.transition="width "+duration+"ms linear";fill.style.width="100%";}});piaStatusDeadline=Date.now()+duration;if(label)label.textContent=Math.ceil(duration/1000)+" sn";piaStatusCountdown=setInterval(()=>{if(label&&!piaStatusPaused)label.textContent=Math.ceil(Math.max(0,piaStatusDeadline-Date.now())/1000)+" sn";},200);piaStatusTimer=setTimeout(()=>{if(piaStatusIndex<piaStatusGroup.length-1){piaStatusIndex++;showPiaStatus();}else closePiaStatusViewer();},duration);}
@@ -3521,6 +3528,28 @@ document.querySelectorAll("[data-status-bg]").forEach(button => button.addEventL
     document.querySelectorAll("[data-status-bg]").forEach(item => item.classList.toggle("active", item === button));
 }));
 document.getElementById("closeStatusViewer")?.addEventListener("click",closePiaStatusViewer);
+async function openStatusViews(){
+    const item=piaStatusGroup[piaStatusIndex];
+    if(!item||String(item.user_id)!==String(currentUser?.id))return;
+    const modal=document.getElementById("statusViewsModal"),list=document.getElementById("statusViewsList"),total=document.getElementById("statusViewsTotal");
+    modal.classList.remove("hidden");list.innerHTML='<div class="status-views-empty">Yükleniyor...</div>';
+    try{
+        const data=await api("/api/status/"+item.id+"/views");
+        const viewers=data.viewers||[];
+        total.textContent=viewers.length+" görüntülenme";
+        list.innerHTML=viewers.length?viewers.map(person=>{
+            const initials=(person.full_name||person.username||"?").trim().split(/\\s+/).slice(0,2).map(x=>x[0]||"").join("").toUpperCase();
+            const avatar=person.avatar_url?'<img src="'+safeText(person.avatar_url)+'" alt="">':'<span>'+safeText(initials)+'</span>';
+            const date=person.viewed_at?new Date(person.viewed_at).toLocaleString("tr-TR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}):"";
+            return '<div class="status-viewer-person"><div class="status-viewer-person-avatar">'+avatar+'</div><div class="status-viewer-person-info"><strong>'+safeText(person.full_name||person.username)+'</strong><small>@'+safeText(person.username||"")+'</small></div><time>'+safeText(date)+'</time></div>';
+        }).join(""):'<div class="status-views-empty">Bu durumu henüz kimse görüntülemedi.</div>';
+    }catch(error){list.innerHTML='<div class="status-views-empty">'+safeText(error.message||"Görüntüleyenler alınamadı.")+'</div>';}
+}
+document.getElementById("statusViewerViews")?.addEventListener("click",openStatusViews);
+document.getElementById("statusViewerViews")?.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();openStatusViews();}});
+document.getElementById("closeStatusViews")?.addEventListener("click",()=>document.getElementById("statusViewsModal").classList.add("hidden"));
+document.getElementById("statusViewsModal")?.addEventListener("click",event=>{if(event.target.id==="statusViewsModal")event.currentTarget.classList.add("hidden");});
+
 document.getElementById("statusAudienceMode")?.addEventListener("change",e=>document.getElementById("statusAudienceList").classList.toggle("hidden",e.target.value!=="selected"));
 document.getElementById("editOwnStatusBtn")?.addEventListener("click",editCurrentPiaStatus);
 const statusViewerCard=document.querySelector(".status-viewer-card");statusViewerCard?.addEventListener("pointerdown",e=>{if(e.target.closest("button"))return;clearTimeout(piaStatusHoldTimer);piaStatusHoldTimer=setTimeout(pausePiaStatusPlayback,180);});["pointerup","pointercancel","pointerleave"].forEach(t=>statusViewerCard?.addEventListener(t,()=>{clearTimeout(piaStatusHoldTimer);resumePiaStatusPlayback();}));

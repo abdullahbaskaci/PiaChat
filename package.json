@@ -1,6 +1,6 @@
 {
   "name": "piachat",
-  "version": "1.3.79",
+  "version": "1.3.80",
   "description": "PiaChat - Mesajlasma sistemi",
   "main": "server.js",
   "type": "commonjs",

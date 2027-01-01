@@ -1606,7 +1606,8 @@ function exportAuditCsv() {
     document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
 }
 
-$("auditRefresh").addEventListener("click", loadAuditConversations);
+const auditRefreshButton = $("auditRefresh");
+if (auditRefreshButton) auditRefreshButton.addEventListener("click", loadAuditConversations);
 $("auditSearchBtn").addEventListener("click", loadAuditConversations);
 $("auditSearch").addEventListener("keydown", e => { if (e.key === "Enter") loadAuditConversations(); });
 $("auditType").addEventListener("change", loadAuditConversations);

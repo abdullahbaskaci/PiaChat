@@ -13,6 +13,14 @@ const callHistorySchemaReady = pool.query(`
     throw error;
 });
 
+const pinnedConversationSchemaReady = pool.query(`
+    ALTER TABLE conversation_members
+    ADD COLUMN IF NOT EXISTS pinned_at TIMESTAMPTZ
+`).catch(error => {
+    console.error("conversation_members.pinned_at sütunu hazırlanamadı:", error);
+    throw error;
+});
+
 const messageHideSchemaReady = pool.query(`
     CREATE TABLE IF NOT EXISTS conversation_message_hides (
         conversation_id UUID NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,
@@ -54,6 +62,7 @@ router.get("/users", async (req, res) => {
 // Sohbet listesi
 router.get("/", async (req, res) => {
     try {
+        await pinnedConversationSchemaReady;
         const result = await pool.query(`
             SELECT
                 c.id,
@@ -61,6 +70,7 @@ router.get("/", async (req, res) => {
                 c.type,
                 c.created_by,
                 c.created_at,
+                cm.pinned_at,
 
                 (
                     SELECT m.content
@@ -166,14 +176,15 @@ router.get("/", async (req, res) => {
               AND cm.archived_at ${req.query.archived === "true" ? "IS NOT NULL" : "IS NULL"}
               AND cm.deleted_at IS NULL
 
-            ORDER BY COALESCE(
-                (
-                    SELECT MAX(m.created_at)
-                    FROM messages m
-                    WHERE m.conversation_id = c.id
-                ),
-                c.created_at
-            ) DESC
+            ORDER BY cm.pinned_at DESC NULLS LAST,
+                     COALESCE(
+                        (
+                            SELECT MAX(m.created_at)
+                            FROM messages m
+                            WHERE m.conversation_id = c.id
+                        ),
+                        c.created_at
+                     ) DESC
         `, [req.user.id]);
 
         console.info("PIACHAT_USER_CONVERSATIONS", JSON.stringify({ role: req.user.role, total: result.rowCount }));
@@ -803,6 +814,26 @@ router.post("/:id/clear", async (req, res) => {
     } catch (error) {
         console.error("Kisisel sohbet temizleme hatasi:", error);
         res.status(500).json({ success: false, message: "Sohbet temizlenemedi." });
+    }
+});
+
+// Sohbeti yalnizca bu kullanicinin listesinde sabitle / sabitlemeyi kaldir
+router.post("/:id/pin", async (req, res) => {
+    try {
+        await pinnedConversationSchemaReady;
+        const pinned = req.body?.pinned === true;
+        const result = await pool.query(`
+            UPDATE conversation_members
+            SET pinned_at = CASE WHEN $3 THEN NOW() ELSE NULL END
+            WHERE conversation_id = $1 AND user_id = $2
+              AND left_at IS NULL AND archived_at IS NULL AND deleted_at IS NULL
+            RETURNING pinned_at
+        `, [req.params.id, req.user.id, pinned]);
+        if (!result.rowCount) return res.status(404).json({ success: false, message: "Sohbet bulunamadi." });
+        res.json({ success: true, pinned: !!result.rows[0].pinned_at, pinned_at: result.rows[0].pinned_at });
+    } catch (error) {
+        console.error("Sohbet sabitleme hatasi:", error);
+        res.status(500).json({ success: false, message: "Sohbet sabitlenemedi." });
     }
 });
 

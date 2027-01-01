@@ -1232,6 +1232,16 @@ async function loadConversations(archived = false) {
 
 // Sohbet listesini çiz
 function renderConversations() {
+    if (!document.body.dataset.piaConversationMenuOutsideHandler) {
+        document.body.dataset.piaConversationMenuOutsideHandler = "1";
+        document.addEventListener("pointerdown", event => {
+            if (event.target.closest(".conversation-menu-wrap")) return;
+            document.querySelectorAll(".conversation-menu:not(.hidden)").forEach(menu => {
+                menu.classList.add("hidden");
+                menu.closest(".conversation-menu-wrap")?.querySelector(".conversation-menu-btn")?.setAttribute("aria-expanded", "false");
+            });
+        }, true);
+    }
     conversationList.innerHTML = "";
     if (!conversations.length) {
         conversationList.innerHTML = '<div class="empty-list">Henüz sohbet bulunmuyor.</div>';
@@ -1262,6 +1272,7 @@ function renderConversations() {
             <div class="conversation-menu-wrap">
                 <button type="button" class="conversation-menu-btn" aria-label="${safeText(name)} sohbet seçenekleri" aria-expanded="false">⋮</button>
                 <div class="conversation-menu hidden">
+                    <button type="button" data-chat-action="pin">${conversation.pinned_at ? "Sabitlemeyi kaldır" : "Sohbeti sabitle"}</button>
                     <button type="button" data-chat-action="archive">Arşive al</button>
                     <button type="button" data-chat-action="clear">Sohbeti temizle</button>
                     <button type="button" data-chat-action="delete" class="danger">Kalıcı sil</button>
@@ -1282,6 +1293,23 @@ function renderConversations() {
             menuButton.setAttribute("aria-expanded", String(!menu.classList.contains("hidden")));
         });
         menu.addEventListener("click", event => event.stopPropagation());
+        item.querySelector('[data-chat-action="pin"]').addEventListener("click", async event => {
+            event.stopPropagation();
+            menu.classList.add("hidden");
+            menuButton.setAttribute("aria-expanded", "false");
+            const shouldPin = !conversation.pinned_at;
+            try {
+                await api(`/api/conversations/${conversation.id}/pin`, { method: "POST", body: { pinned: shouldPin } });
+                conversation.pinned_at = shouldPin ? new Date().toISOString() : null;
+                conversations.sort((a, b) => {
+                    const ap = a.pinned_at ? 1 : 0, bp = b.pinned_at ? 1 : 0;
+                    if (ap !== bp) return bp - ap;
+                    return new Date(b.last_message_at || b.created_at || 0) - new Date(a.last_message_at || a.created_at || 0);
+                });
+                renderConversations();
+                toast(shouldPin ? "Sohbet listenin en üstüne sabitlendi." : "Sohbet sabitlemesi kaldırıldı.");
+            } catch (error) { toast(error.message || "Sohbet sabitlenemedi."); }
+        });
         item.querySelector('[data-chat-action="archive"]').addEventListener("click", async event => {
             event.stopPropagation(); menu.classList.add("hidden");
             try {

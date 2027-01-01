@@ -797,6 +797,7 @@ body.audit-view #auditMessages {
  </div>
 </div>
 
+<div class="status-media-lightbox" id="statusMediaLightbox" role="dialog" aria-modal="true" aria-label="Durum medyası"><button type="button" class="status-media-close" id="closeStatusMedia" aria-label="Kapat">×</button><div id="statusMediaLightboxContent"></div></div>
 <script>
 async function api(url,options={}){
  const response=await fetch(url,{...options,credentials:"same-origin",headers:{"Content-Type":"application/json",...(options.headers||{})}});
@@ -1366,6 +1367,6 @@ load().then(async () => {
 refreshOnlineUsers();
 setInterval(refreshOnlineUsers,5000);
 </script>
-<div class="status-media-lightbox" id="statusMediaLightbox" role="dialog" aria-modal="true" aria-label="Durum medyası"><button type="button" class="status-media-close" id="closeStatusMedia" aria-label="Kapat">×</button><div id="statusMediaLightboxContent"></div></div></body>
+</body>
 </html>
 

@@ -2267,6 +2267,16 @@ function addMessage(message) {
     element.dataset.messageId = message.id;
     element.dataset.timestamp = String(new Date(message.created_at).getTime());
 
+    // Grup sohbetlerinde gönderen adını mesaj balonunun üstünde göster.
+    if (currentConversation?.type === "group") {
+        const sender = document.createElement("div");
+        sender.className = "message-sender";
+        sender.textContent = isMine
+            ? "Sen"
+            : (message.sender_name || message.full_name || "Kullanıcı");
+        element.appendChild(sender);
+    }
+
     const content = document.createElement("div");
     content.className = "message-content";
 

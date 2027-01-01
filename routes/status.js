@@ -39,6 +39,8 @@ router.post("/",(req,res,next)=>upload.single("file")(req,res,error=>{
     try{
         const text=String(req.body.text||"").trim().slice(0,700);
         const background=/^#[0-9a-f]{6}$/i.test(String(req.body.background||""))?req.body.background:"#1f2a44";
+        const restriction=await pool.query("SELECT status_block_permanent,status_blocked_until FROM users WHERE id=$1",[req.user.id]);
+        if(restriction.rows[0]?.status_block_permanent || (restriction.rows[0]?.status_blocked_until && new Date(restriction.rows[0].status_blocked_until)>new Date()))return res.status(403).json({success:false,message:"Yönetici tarafından durum paylaşmanız engellendi."});
         const audience=await resolveAudience(req.user.id,req.body.audience_mode,req.body.audience_user_ids);
         if(!text&&!req.file)return res.status(400).json({success:false,message:"Bir yazı veya medya ekleyin."});
         let mediaType="text";
@@ -50,7 +52,8 @@ router.post("/",(req,res,next)=>upload.single("file")(req,res,error=>{
             if(error)throw error;
             mediaType=req.file.mimetype.startsWith("video/")?"video":"image";
         }
-        const result=await pool.query(`INSERT INTO statuses(user_id,text,media_url,media_type,background,audience_mode,audience_user_ids) VALUES($1,$2,$3,$4,$5,$6,$7::uuid[]) RETURNING id,user_id,text,media_url,media_type,background,created_at,audience_mode,audience_user_ids`,[req.user.id,text||null,stored?stored.split("/")[1]:null,mediaType,background,audience.audienceMode,audience.ids]);
+        const life=await pool.query("SELECT setting_value FROM app_settings WHERE setting_key=$1",["status_lifetime_hours"]);const hours=Math.max(1,Math.min(720,Number(life.rows[0]?.setting_value)||24));
+        const result=await pool.query(`INSERT INTO statuses(user_id,text,media_url,media_type,background,audience_mode,audience_user_ids,expires_at) VALUES($1,$2,$3,$4,$5,$6,$7::uuid[],NOW()+($8::int*INTERVAL '1 hour')) RETURNING id,user_id,text,media_url,media_type,background,created_at,expires_at,audience_mode,audience_user_ids`,[req.user.id,text||null,stored?stored.split("/")[1]:null,mediaType,background,audience.audienceMode,audience.ids,hours]);
         res.status(201).json({success:true,status:result.rows[0]});
     }catch(error){if(stored)await supabase.storage.from(bucketName).remove([stored]).catch(()=>{});if(error.message&&(/arkadaş|seçmelisiniz/i.test(error.message)))return res.status(400).json({success:false,message:error.message});console.error("Status create:",error);res.status(500).json({success:false,message:"Durum paylaşılamadı."});}
 });
@@ -68,7 +71,7 @@ router.get("/:id/views",async(req,res)=>{
 });
 router.post("/:id/view",async(req,res)=>{
     try{
-        const allowed=await pool.query(`SELECT 1 FROM statuses s WHERE s.id=$1 AND s.expires_at>NOW() AND (s.user_id=$2 OR (s.audience_mode='friends' AND EXISTS(SELECT 1 FROM friendships f WHERE f.user_a=LEAST($2::uuid,s.user_id) AND f.user_b=GREATEST($2::uuid,s.user_id))) OR (s.audience_mode='selected' AND $2::uuid=ANY(s.audience_user_ids)))`,[req.params.id,req.user.id]);
+        const allowed=await pool.query(`SELECT 1 FROM statuses s WHERE s.id=$1 AND s.expires_at>NOW() AND ($3='admin' OR s.user_id=$2 OR (s.audience_mode='friends' AND EXISTS(SELECT 1 FROM friendships f WHERE f.user_a=LEAST($2::uuid,s.user_id) AND f.user_b=GREATEST($2::uuid,s.user_id))) OR (s.audience_mode='selected' AND $2::uuid=ANY(s.audience_user_ids)))`,[req.params.id,req.user.id]);
         if(!allowed.rowCount)return res.status(404).json({success:false,message:"Durum bulunamadı."});
         await pool.query("INSERT INTO status_views(status_id,viewer_id) VALUES($1,$2) ON CONFLICT DO NOTHING",[req.params.id,req.user.id]);
         res.json({success:true});
@@ -86,7 +89,7 @@ router.get("/file/:filename",async(req,res)=>{
     try{
         const filename=String(req.params.filename||"");
         if(!/^[a-f0-9-]{36}\.(jpg|png|webp|gif|mp4|webm|mov)$/i.test(filename))return res.status(400).send("Geçersiz dosya.");
-        const result=await pool.query(`SELECT s.media_type FROM statuses s WHERE s.media_url=$1 AND s.expires_at>NOW() AND (s.user_id=$2 OR (s.audience_mode='friends' AND EXISTS(SELECT 1 FROM friendships f WHERE f.user_a=LEAST($2::uuid,s.user_id) AND f.user_b=GREATEST($2::uuid,s.user_id))) OR (s.audience_mode='selected' AND $2::uuid=ANY(s.audience_user_ids))) LIMIT 1`,[filename,req.user.id]);
+        const result=await pool.query(`SELECT s.media_type FROM statuses s WHERE s.media_url=$1 AND s.expires_at>NOW() AND (s.user_id=$2 OR (s.audience_mode='friends' AND EXISTS(SELECT 1 FROM friendships f WHERE f.user_a=LEAST($2::uuid,s.user_id) AND f.user_b=GREATEST($2::uuid,s.user_id))) OR (s.audience_mode='selected' AND $2::uuid=ANY(s.audience_user_ids))) LIMIT 1`,[filename,req.user.id,req.user.role]);
         if(!result.rowCount)return res.status(404).send("Durum bulunamadı.");
         const {data,error}=await supabase.storage.from(bucketName).download("statuses/"+filename);
         if(error||!data)return res.status(404).send("Medya bulunamadı.");

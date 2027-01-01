@@ -85,7 +85,8 @@ module.exports = async function ensureDatabaseSchema(pool) {
                 updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
             )
         `);
-        await client.query("INSERT INTO app_settings(setting_key,setting_value) VALUES('status_display_seconds','60') ON CONFLICT(setting_key) DO NOTHING");
+        await client.query("INSERT INTO app_settings(setting_key,setting_value) VALUES('status_display_seconds','60'),('status_lifetime_hours','24') ON CONFLICT(setting_key) DO NOTHING");
+        await client.query("ALTER TABLE users ADD COLUMN IF NOT EXISTS status_blocked_until TIMESTAMPTZ, ADD COLUMN IF NOT EXISTS status_block_reason TEXT, ADD COLUMN IF NOT EXISTS status_block_permanent BOOLEAN NOT NULL DEFAULT FALSE");
         await client.query("CREATE INDEX IF NOT EXISTS idx_statuses_expiry ON statuses (expires_at, user_id)");
         await client.query("CREATE INDEX IF NOT EXISTS idx_status_views_viewer ON status_views (viewer_id, status_id)");
         await client.query("DELETE FROM statuses WHERE expires_at <= NOW()");

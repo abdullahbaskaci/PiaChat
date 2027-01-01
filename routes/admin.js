@@ -2,6 +2,7 @@
 const bcrypt = require("bcrypt");
 const pool = require("../config/database");
 const auth = require("../middleware/auth");
+const { supabase, bucketName } = require("../services/storage");
 
 const router = express.Router();
 
@@ -138,7 +139,8 @@ router.delete("/users/:id/sessions", async (req, res) => {
 router.get("/status-settings", async (req,res) => {
     try {
         const result = await pool.query("SELECT setting_value FROM app_settings WHERE setting_key='status_display_seconds'");
-        res.json({success:true,display_seconds:Math.max(5,Math.min(300,Number(result.rows[0]?.setting_value)||60))});
+        const life=await pool.query("SELECT setting_value FROM app_settings WHERE setting_key=$1",["status_lifetime_hours"]);
+        res.json({success:true,display_seconds:Math.max(5,Math.min(300,Number(result.rows[0]?.setting_value)||60)),lifetime_hours:Math.max(1,Math.min(720,Number(life.rows[0]?.setting_value)||24))});
     } catch(error) {
         console.error("Durum ayarları alınamadı:",error);
         res.status(500).json({success:false,message:"Durum ayarları alınamadı."});
@@ -146,12 +148,11 @@ router.get("/status-settings", async (req,res) => {
 });
 router.put("/status-settings", async (req,res) => {
     const seconds=Number(req.body.display_seconds);
-    if(!Number.isInteger(seconds)||seconds<5||seconds>300)
+    const lifetimeHours=Number(req.body.lifetime_hours);
+    if(!Number.isInteger(seconds)||seconds<5||seconds>300||!Number.isInteger(lifetimeHours)||lifetimeHours<1||lifetimeHours>720)
         return res.status(400).json({success:false,message:"Durum süresi 5 ile 300 saniye arasında olmalıdır."});
     try {
-        await pool.query(`INSERT INTO app_settings(setting_key,setting_value,updated_at)
-            VALUES('status_display_seconds',$1,NOW())
-            ON CONFLICT(setting_key) DO UPDATE SET setting_value=EXCLUDED.setting_value,updated_at=NOW()`,[String(seconds)]);
+        await pool.query(`INSERT INTO app_settings(setting_key,setting_value,updated_at) VALUES('status_display_seconds',$1,NOW()),('status_lifetime_hours',$2,NOW()) ON CONFLICT(setting_key) DO UPDATE SET setting_value=EXCLUDED.setting_value,updated_at=NOW()`,[String(seconds),String(lifetimeHours)]);
         res.json({success:true,display_seconds:seconds,message:"Durum görüntüleme süresi kaydedildi."});
     } catch(error) {
         console.error("Durum ayarı kaydedilemedi:",error);
@@ -758,5 +759,8 @@ router.get("/audit/conversations/:id/messages", async (req, res) => {
         });
     }
 });
+router.get('/statuses',async(req,res)=>{try{const r=await pool.query('SELECT s.id,s.user_id,s.text,s.media_url,s.media_type,s.created_at,s.expires_at,u.username,u.full_name,(SELECT COUNT(*)::int FROM status_views v WHERE v.status_id=s.id) AS views_count FROM statuses s JOIN users u ON u.id=s.user_id ORDER BY s.created_at DESC LIMIT 500');res.json({success:true,statuses:r.rows});}catch(e){console.error(e);res.status(500).json({success:false,message:'Durumlar alınamadı.'});}});
+router.delete('/statuses/:id',async(req,res)=>{try{const r=await pool.query('DELETE FROM statuses WHERE id=$1 RETURNING media_url',[req.params.id]);if(!r.rowCount)return res.status(404).json({success:false,message:'Durum bulunamadı.'});if(r.rows[0].media_url)await supabase.storage.from(bucketName).remove(['statuses/'+r.rows[0].media_url]);res.json({success:true,message:'Durum silindi.'});}catch(e){console.error(e);res.status(500).json({success:false,message:'Durum silinemedi.'});}});
+router.put('/users/:id/status-restriction',async(req,res)=>{const permanent=req.body.permanent===true,release=req.body.release===true,hours=Number(req.body.duration_hours);if(!release&&!permanent&&(!Number.isInteger(hours)||hours<1||hours>8760))return res.status(400).json({success:false,message:'Süre 1 saat ile 365 gün arasında olmalıdır.'});try{const r=await pool.query('UPDATE users SET status_block_permanent=$2,status_blocked_until=CASE WHEN $2 OR $3 THEN NULL ELSE NOW()+make_interval(hours=>$4) END,status_block_reason=CASE WHEN $3 THEN NULL ELSE $5 END WHERE id=$1 AND role<>$6 RETURNING id,username,status_block_permanent,status_blocked_until',[req.params.id,permanent&&!release,release,hours||null,String(req.body.reason||'Yönetici kararı').slice(0,250),'admin']);if(!r.rowCount)return res.status(404).json({success:false,message:'Kullanıcı bulunamadı veya yönetici hesabı.'});res.json({success:true,user:r.rows[0],message:release?'Engel kaldırıldı.':permanent?'Kalıcı paylaşım engeli uygulandı.':hours+' saat paylaşım engeli uygulandı.'});}catch(e){console.error(e);res.status(500).json({success:false,message:'Engel kaydedilemedi.'});}});
 module.exports = router;
 
